@@ -1,4 +1,4 @@
-name: Build Lost Sound APK
+Name: Build Lost Sound APK
 
 on:
   workflow_dispatch:
@@ -109,7 +109,7 @@ jobs:
 
               <application
                   android:theme="@style/AppTheme"
-                  android:label="LOST SOUND"
+                  android:label="LostSound"
                   android:icon="@drawable/app_icon"
                   android:hardwareAccelerated="true"
                   android:usesCleartextTraffic="true">
@@ -283,11 +283,13 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Verify APK Output
-        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
+      - name: Rename and Verify APK Output
+        run: |
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/LostSound.apk
+          ls -lh app/build/outputs/apk/debug/LostSound.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Lost-Sound-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: LostSound
+          path: app/build/outputs/apk/debug/LostSound.apk
