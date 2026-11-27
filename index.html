@@ -26,9 +26,9 @@
   --line: rgba(255, 255, 255, 0.12);
   --red: #ff4d4d;
   --shadow: 0 14px 35px rgba(0, 0, 0, 0.6);
-  --pill-bg: rgba(30, 30, 30, 0.85);
+  --pill-bg: rgba(30, 30, 30, 0.88);
   --pill-glider: #ffffff;
-  --pill-text: rgba(255, 255, 255, 0.6);
+  --pill-text: rgba(255, 255, 255, 0.62);
   --pill-active: #000000;
   --search-glow: 0 0 25px rgba(255, 255, 255, 0.18);
 }
@@ -43,9 +43,9 @@ body.morning-mode {
   --line: rgba(0, 0, 0, 0.1);
   --red: #e53935;
   --shadow: 0 14px 35px rgba(0, 0, 0, 0.12);
-  --pill-bg: rgba(235, 230, 220, 0.88);
+  --pill-bg: rgba(235, 230, 220, 0.9);
   --pill-glider: #000000;
-  --pill-text: rgba(0, 0, 0, 0.6);
+  --pill-text: rgba(0, 0, 0, 0.62);
   --pill-active: #ffffff;
   --search-glow: 0 0 25px rgba(0, 0, 0, 0.12);
 }
@@ -79,9 +79,7 @@ img { max-width: 100%; display: block; }
 a { text-decoration: none; color: inherit; }
 audio { display: none; }
 
-/* ==========================================================================
-   SMOOTH SPLASH LOADING SCREEN (LOST SOUND + 3 PULSING DOTS)
-   ========================================================================== */
+/* SPLASH LOADING SCREEN */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -91,19 +89,19 @@ audio { display: none; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.65s;
+  gap: 16px;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.6s;
 }
 .splash-screen.hidden {
   opacity: 0;
-  transform: scale(1.04);
+  transform: scale(1.03);
   visibility: hidden;
   pointer-events: none;
 }
 .splash-logo-title {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 900;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--black);
 }
@@ -133,12 +131,10 @@ audio { display: none; }
   min-height: 100vh;
   padding-bottom: 135px;
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.55s ease;
 }
 .app.ready {
   opacity: 1;
-  transform: translateY(0);
 }
 
 /* SPINNERS */
@@ -162,15 +158,14 @@ audio { display: none; }
 .social-item:hover { background: var(--paper-sub); }
 .social-item.highlight { background: var(--black); color: var(--white); margin-bottom: 4px; }
 .top-title { font-size: 11px; letter-spacing: .22em; font-weight: 800; text-transform: uppercase; }
-.top-menu-btn { font-size: 20px; padding: 4px; line-height: 1; color: var(--black); }
+.top-menu-btn { font-size: 20px; padding: 4px; line-height: 1; color: var(--black); display: inline-flex; align-items: center; justify-content: center; }
 #siteBackButton { visibility: hidden; opacity: .35; transition: .2s; font-size: 22px; }
 #siteBackButton.visible { visibility: visible; opacity: 1; }
 
 /* PAGES */
 .page { width: 100%; max-width: 920px; margin: auto; padding: 12px 18px; }
 .view { display: none; }
-.view.active { display: block; animation: viewFade 0.25s ease; }
-@keyframes viewFade { from { opacity: 0; } to { opacity: 1; } }
+.view.active { display: block; }
 
 /* HERO */
 .hero-layout { display: grid; grid-template-columns: 1fr 185px; align-items: center; gap: 15px; margin: 8px 0 28px; position: relative; }
@@ -215,12 +210,12 @@ audio { display: none; }
 .cf-meta h4 { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-meta p { font-size: 8.5px; color: #ccc; margin-top: 1px; }
 
-/* SEARCH PILL */
-.search-pill-container { display: flex; justify-content: center; margin: 15px 0 25px; }
-.search-pill { width: 50px; height: 50px; border-radius: 30px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--search-glow); display: flex; align-items: center; padding: 0 14px; gap: 10px; overflow: hidden; transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease; margin: 0 auto; }
-.search-pill.expanded { width: 100%; max-width: 400px; }
-.search-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: var(--black); opacity: 0.85; }
-.search-pill input { width: 100%; border: none; background: transparent; font-size: 15px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
+/* SEARCH PILL INSIDE LOST TIME */
+.search-pill-container { display: flex; justify-content: center; margin: 10px 0 18px; }
+.search-pill { width: 50px; height: 46px; border-radius: 30px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--search-glow); display: flex; align-items: center; padding: 0 14px; gap: 10px; overflow: hidden; transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease; margin: 0 auto; }
+.search-pill.expanded { width: 100%; max-width: 440px; }
+.search-icon { width: 19px; height: 19px; flex: 0 0 auto; fill: var(--black); opacity: 0.85; }
+.search-pill input { width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
 .search-pill.expanded input { opacity: 1; }
 
 /* TRACK ROWS */
@@ -242,9 +237,9 @@ audio { display: none; }
 .load-more-wrap { text-align: center; margin: 22px 0 10px; }
 .load-more-btn { padding: 10px 22px; border-radius: 24px; border: 1px solid var(--line); background: var(--paper); color: var(--black); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 
-/* LOST TIME (TWEETS) FEED & DELETE */
+/* LOST TIME (TWEETS) */
 .tweet-composer { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 18px; }
-.tweet-composer textarea { width: 100%; min-height: 68px; resize: none; font-size: 13.5px; line-height: 1.45; color: var(--black); outline: none; }
+.tweet-composer textarea { width: 100%; min-height: 66px; resize: none; font-size: 13.5px; line-height: 1.45; color: var(--black); outline: none; }
 .tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .tweet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -255,7 +250,7 @@ audio { display: none; }
 .tweet-actions { display: flex; align-items: center; gap: 18px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tweet-act-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gray); transition: 0.15s; }
 .tweet-act-btn.liked { color: var(--red); }
-.tweet-delete-btn { font-size: 11px; font-weight: 800; color: var(--red); padding: 4px 10px; border-radius: 12px; background: rgba(255, 77, 77, 0.12); }
+.tweet-delete-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--red); padding: 4px 10px; border-radius: 12px; background: rgba(255, 77, 77, 0.12); }
 
 /* DOCK PLAYER */
 .dock-player { display: none; position: fixed; left: 14px; right: 14px; bottom: 78px; z-index: 400; padding: 8px 12px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; }
@@ -269,9 +264,32 @@ audio { display: none; }
 .dock-times { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--gray); font-weight: 700; margin-top: 3px; }
 .dock-play-circle { width: 38px; height: 38px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; margin-left: auto; }
 
-/* FULL-SCREEN PLAYER (FIXED BUTTON VISIBILITY & ICONS) */
-.full-player-overlay { position: fixed; inset: 0; z-index: 8000; background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; padding: 24px 28px calc(28px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), background 0.28s ease; overflow-y: auto; }
-.full-player-overlay.open { transform: translateY(0); }
+/* FULL-SCREEN PLAYER (STRICTLY FIXED OVERLAY) */
+.full-player-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 8000;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 28px calc(28px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.full-player-overlay.open {
+  display: flex;
+  animation: slideUpPlayer 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes slideUpPlayer {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .full-player-top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
 .full-player-close { width: 40px; height: 40px; border-radius: 50%; background: var(--paper-sub); display: flex; align-items: center; justify-content: center; color: var(--black); }
 .full-player-stage { width: 100%; max-width: 340px; margin: 16px auto; aspect-ratio: 1; position: relative; border-radius: 18px; overflow: hidden; background: #111; box-shadow: var(--shadow); border: 1px solid var(--line); }
@@ -298,11 +316,11 @@ audio { display: none; }
 .full-play-btn { width: 66px; height: 66px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
 .full-play-btn:active { transform: scale(0.94); }
 
-/* FLOATING PILL TABBAR (6 ITEMS INCLUDING LOST TIME) */
+/* FLOATING PILL TABBAR (5 ITEMS: Home, Discover, Lost Time, Library, Profile) */
 .pill-nav-container { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 350; display: flex; justify-content: center; pointer-events: none; }
-.pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(410px, 94vw); }
-.pill-glider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 6); background: var(--pill-glider); border-radius: 30px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.28s ease; z-index: 1; pointer-events: none; }
-.pill-item { flex: 1; position: relative; z-index: 2; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; color: var(--pill-text); border-radius: 30px; transition: color 0.22s ease; user-select: none; white-space: nowrap; }
+.pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(390px, 93vw); }
+.pill-glider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); background: var(--pill-glider); border-radius: 30px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.28s ease; z-index: 1; pointer-events: none; }
+.pill-item { flex: 1; position: relative; z-index: 2; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--pill-text); border-radius: 30px; transition: color 0.22s ease; user-select: none; white-space: nowrap; }
 .pill-item.active { color: var(--pill-active); }
 
 /* FORMS, DRAWER, AUTH, CROPPER */
@@ -354,7 +372,7 @@ audio { display: none; }
 .track-options-box button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; font-size: 12px; font-weight: bold; text-align: left; background: var(--paper-sub); color: var(--black); }
 .track-options-box button.danger { color: var(--red); }
 
-.search-group-title { font-size: 10px; letter-spacing: .16em; font-weight: bold; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--gray); }
+.search-group-title { font-size: 10px; letter-spacing: .16em; font-weight: bold; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--gray); }
 .artist-result { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .artist-result img, .artist-result .artist-fallback { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .artist-fallback { display: grid; place-items: center; background: var(--paper-sub); color: var(--black); font-weight: 800; font-size: 14px; border: 1px solid var(--line); }
@@ -381,7 +399,7 @@ audio { display: none; }
 </head>
 <body>
 
-<!-- SPLASH LOADING SCREEN -->
+<!-- SPLASH SCREEN -->
 <div id="splashScreen" class="splash-screen">
   <div class="splash-logo-title">LOST SOUND</div>
   <div class="splash-dots">
@@ -403,7 +421,7 @@ audio { display: none; }
       </div>
       <div id="socialPopup" class="social-popup">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" class="social-item highlight">
-          <span>Download App (APK)</span>
+          <span>✦ Download App (APK)</span>
         </a>
       </div>
     </div>
@@ -412,7 +430,9 @@ audio { display: none; }
 
     <div class="top-right">
       <button id="themeToggleBtn" class="theme-toggle-btn" title="Toggle Mode">🌙</button>
-      <button id="menuButton" class="top-menu-btn">☰</button>
+      <button id="menuButton" class="top-menu-btn" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
     </div>
   </header>
 
@@ -502,19 +522,29 @@ audio { display: none; }
       <div id="discoverList"></div>
     </section>
 
-    <!-- LOST TIME (TWEETS FEED) -->
+    <!-- LOST TIME (WITH SEARCH INSIDE + TWEETS + OWNER DELETE) -->
     <section id="losttime" class="view">
-      <div class="hero-meta-top">COMMUNITY STREAM</div>
-      <h1 class="hero-title" style="font-size:32px;margin-bottom:14px">LOST TIME</h1>
+      <div class="hero-meta-top">LOST TIME • SEARCH & FEED</div>
+      <h1 class="hero-title" style="font-size:32px;margin-bottom:10px">LOST TIME</h1>
 
+      <!-- Search Pill inside Lost Time -->
+      <div class="search-pill-container">
+        <div id="searchPill" class="search-pill">
+          <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search artist, track, post...">
+        </div>
+      </div>
+      <div id="searchResults"></div>
+
+      <!-- Tweet Composer -->
       <div class="tweet-composer">
-        <textarea id="tweetContentInput" placeholder="Share a thought, lyric, or update..."></textarea>
+        <textarea id="tweetContentInput" placeholder="Share a thought, lyric, or moment..."></textarea>
         <div id="tweetPhotoPreviewWrap" style="display:none;margin-top:8px;">
           <img id="tweetPhotoPreview" style="max-height:160px;border-radius:10px;" alt="">
         </div>
         <div class="tweet-composer-bar">
           <label class="small-btn" style="cursor:pointer;">
-            + Photo
+            ✦ Photo
             <input id="tweetImageInput" type="file" accept="image/*" style="display:none;">
           </label>
           <button id="postTweetBtn" class="small-btn" style="background:var(--black);color:var(--white);padding:8px 18px;">POST</button>
@@ -534,18 +564,6 @@ audio { display: none; }
       <h1 class="hero-title" style="font-size:36px;margin-bottom:15px">ADMIN</h1>
       <p style="font-size:11px;color:var(--gray);margin-bottom:20px;">Manage Promoted Tracks for Discover Page</p>
       <div id="adminTrackList"></div>
-    </section>
-
-    <!-- SEARCH -->
-    <section id="search" class="view">
-      <div class="hero-meta-top">SEARCH</div>
-      <div class="search-pill-container">
-        <div id="searchPill" class="search-pill">
-          <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
-          <input id="searchInput" type="text" placeholder="Search artist, track...">
-        </div>
-      </div>
-      <div id="searchResults"></div>
     </section>
 
     <!-- LIBRARY -->
@@ -650,12 +668,12 @@ audio { display: none; }
         </div>
       </div>
       <button id="dockPlayBtn" class="dock-play-circle" aria-label="Play or Pause">
-        <svg id="dockPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
       </button>
     </div>
   </div>
 
-  <!-- FULL-SCREEN EXPANDED MODAL PLAYER (FIXED BUTTONS & HEART LIKE) -->
+  <!-- FULL-SCREEN PLAYER OVERLAY -->
   <div id="fullPlayerOverlay" class="full-player-overlay">
     <div class="full-player-top">
       <button id="fullPlayerClose" class="full-player-close" aria-label="Close">
@@ -709,16 +727,15 @@ audio { display: none; }
     </div>
   </div>
 
-  <!-- FLOATING PILL TABBAR -->
+  <!-- FLOATING PILL TABBAR (5 ITEMS) -->
   <div class="pill-nav-container">
     <nav class="pill-nav" id="pillNav">
       <div class="pill-glider" id="pillGlider"></div>
-      <button class="pill-item active" data-view="home" data-index="0">Music</button>
+      <button class="pill-item active" data-view="home" data-index="0">Home</button>
       <button class="pill-item" data-view="discover" data-index="1">Discover</button>
-      <button class="pill-item" data-view="losttime" data-index="2">Time</button>
-      <button class="pill-item" data-view="search" data-index="3">Search</button>
-      <button class="pill-item" data-view="library" data-index="4">Library</button>
-      <button class="pill-item" data-view="profile" data-index="5">Profile</button>
+      <button class="pill-item" data-view="losttime" data-index="2">Lost Time</button>
+      <button class="pill-item" data-view="library" data-index="3">Library</button>
+      <button class="pill-item" data-view="profile" data-index="4">Profile</button>
     </nav>
   </div>
 
@@ -731,12 +748,11 @@ audio { display: none; }
       </div>
       <div class="drawer-list">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" style="font-weight:bold;color:var(--black)">
-          Download App
+          ✦ Download App
         </a>
         <button data-go="home">Home</button>
         <button data-go="discover">Discover</button>
         <button data-go="losttime">Lost Time</button>
-        <button data-go="search">Search</button>
         <button data-go="library">Library</button>
         <button data-go="profile">Profile</button>
         <button data-go="upload">Upload</button>
@@ -833,7 +849,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   bindButtons();
   setupPullToRefresh();
 
-  // ۱. خواندن فوری کش قبلی (تا کاربر در مراجعات بعدی اصلاً معطل لودینگ نشود)
   hydrateFromCache();
 
   const hasCachedTracks = tracks.length > 0;
@@ -842,7 +857,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     revealAppSmoothly();
   }
 
-  // ۲. همگام‌سازی جلسه کاربر و دریافت فقط ۶ موزیک اول برای ورود سریع
   await checkSession();
   await loadArtists();
   await loadTracksBatch(true);
@@ -1213,7 +1227,6 @@ async function loadArtists(){
   } catch(e){}
 }
 
-// لود تدریجی و سریع موزیک‌ها (در ابتدا فقط ۶ موزیک اول)
 async function loadTracksBatch(reset = false){
   const loader = document.getElementById("homeLoader");
   const moreWrap = document.getElementById("homeLoadMoreWrap");
@@ -1337,9 +1350,7 @@ function bindTrackClicks(container){
 
 function artistById(id){ return artists.find(a => String(a.id) === String(id)); }
 
-// ==========================================================================
-// LOST TIME (TWEETS) - WITH LIKE & OWNER DELETE
-// ==========================================================================
+// LOST TIME TWEETS
 async function loadTweetsBatch(reset = false){
   const loader = document.getElementById("tweetsLoader");
   const moreWrap = document.getElementById("tweetsLoadMoreWrap");
@@ -1427,7 +1438,7 @@ function renderTweetsFeed(){
               <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
             </div>
           </div>
-          ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">Delete</button>` : ""}
+          ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">✕ Delete</button>` : ""}
         </div>
         ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
         ${tw.imageUrl ? `<img class="tweet-img" src="${safeURL(tw.imageUrl)}" alt="" loading="lazy">` : ""}
@@ -1535,9 +1546,7 @@ async function toggleTweetLike(tweetId){
   saveCache();
 }
 
-// ==========================================================================
 // DISCOVER, LIBRARY, PLAYER & UPLOAD
-// ==========================================================================
 function renderDiscover(){
   const promoSection = document.getElementById("featuredPromoSection");
   const promoTrack = tracks.find(t => t.isFeatured) || tracks[0];
@@ -1849,7 +1858,7 @@ function animateSearchPill(){
   const pill = document.getElementById("searchPill"), input = document.getElementById("searchInput");
   if (!pill) return;
   pill.classList.remove("expanded");
-  setTimeout(() => { pill.classList.add("expanded"); if (input) input.focus(); }, 80);
+  setTimeout(() => { pill.classList.add("expanded"); }, 80);
 }
 
 function runSearch(){
@@ -1868,7 +1877,7 @@ function runSearch(){
     `).join("");
   }
   if (tr.length) out += `<div class="search-group-title">TRACKS</div>` + tr.map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
-  box.innerHTML = out || "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No results.</p>";
+  box.innerHTML = out || "<p style='font-size:11px;color:var(--gray);margin:10px 0;'>No matching results.</p>";
   bindTrackClicks(box);
 }
 
@@ -2061,7 +2070,7 @@ function navigate(view, opts = {}){
 }
 
 function updatePillGlider(viewName){
-  const navMap = { "home": 0, "discover": 1, "losttime": 2, "search": 3, "library": 4, "profile": 5 };
+  const navMap = { "home": 0, "discover": 1, "losttime": 2, "library": 3, "profile": 4 };
   const idx = navMap[viewName] !== undefined ? navMap[viewName] : 0;
   const glider = document.getElementById("pillGlider");
   if (glider) glider.style.transform = `translateX(${idx * 100}%)`;
@@ -2082,15 +2091,13 @@ async function applyRoute(fromPop = true){
   } else if (view === "discover") {
     renderDiscover();
   } else if (view === "losttime") {
-    // اگر توییت‌ها قبلاً لود شده باشند، دوباره از نو لود نمی‌شوند
+    animateSearchPill();
     if (tweets.length) renderTweetsFeed();
     if (!loadedPages.has("losttime")) {
       await loadTweetsBatch(tweets.length === 0);
     }
   } else if (view === "admin") {
     renderAdminPanel();
-  } else if (view === "search") {
-    animateSearchPill();
   } else if (view === "library") {
     renderLibrary();
   } else if (view === "profile") {
