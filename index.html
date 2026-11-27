@@ -218,6 +218,11 @@ audio { display: none; }
 .search-pill input { width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
 .search-pill.expanded input { opacity: 1; }
 
+/* PROFILE & CHANNEL SUB-TABS */
+.profile-tabs { display: flex; gap: 8px; margin: 16px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.profile-tab-btn { padding: 7px 14px; border-radius: 20px; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: var(--paper-sub); color: var(--gray); border: 1px solid var(--line); transition: 0.2s; }
+.profile-tab-btn.active { background: var(--black); color: var(--white); }
+
 /* TRACK ROWS */
 .section-title-line { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
 .section-title { font-size: 10px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; color: var(--gray); }
@@ -243,7 +248,7 @@ audio { display: none; }
 .tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .tweet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.tweet-user { display: flex; align-items: center; gap: 10px; }
+.tweet-user { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .tweet-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
 .tweet-body { font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
 .tweet-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--line); }
@@ -264,7 +269,9 @@ audio { display: none; }
 .dock-times { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--gray); font-weight: 700; margin-top: 3px; }
 .dock-play-circle { width: 38px; height: 38px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; margin-left: auto; }
 
-/* FULL-SCREEN PLAYER (STRICTLY FIXED OVERLAY) */
+/* ==========================================================================
+   FULL-SCREEN PLAYER OVERLAY + FULL-SCREEN CANVAS VIDEO WITH CONTROLS ON TOP
+   ========================================================================== */
 .full-player-overlay {
   position: fixed;
   top: 0;
@@ -290,18 +297,85 @@ audio { display: none; }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Fullscreen Background Video Canvas */
+.full-bg-video-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+  background: #000;
+}
+.full-bg-video-wrap.visible {
+  opacity: 1;
+}
+.full-bg-video-wrap video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.full-bg-video-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.82) 100%);
+}
+
+/* Keep all player controls & text clearly above the fullscreen video */
+.full-player-top,
+.full-player-stage,
+.full-player-bottom-block {
+  position: relative;
+  z-index: 2;
+}
+
+.full-player-overlay.has-video-playing {
+  color: #ffffff;
+}
+.full-player-overlay.has-video-playing .full-player-stage {
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+.full-player-overlay.has-video-playing .full-player-close {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+}
+.full-player-overlay.has-video-playing .hero-meta-top,
+.full-player-overlay.has-video-playing .full-player-titles p,
+.full-player-overlay.has-video-playing .full-scrub-times {
+  color: rgba(255, 255, 255, 0.8);
+}
+.full-player-overlay.has-video-playing .full-scrub-bar {
+  background: rgba(255, 255, 255, 0.28);
+}
+.full-player-overlay.has-video-playing .full-scrub-fill {
+  background: #ffffff;
+}
+.full-player-overlay.has-video-playing .full-ctrl-btn {
+  color: #ffffff;
+}
+.full-player-overlay.has-video-playing .full-play-btn {
+  background: #ffffff;
+  color: #000000;
+}
+.full-player-overlay.has-video-playing .full-player-like-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .full-player-top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
-.full-player-close { width: 40px; height: 40px; border-radius: 50%; background: var(--paper-sub); display: flex; align-items: center; justify-content: center; color: var(--black); }
-.full-player-stage { width: 100%; max-width: 340px; margin: 16px auto; aspect-ratio: 1; position: relative; border-radius: 18px; overflow: hidden; background: #111; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.full-player-close { width: 40px; height: 40px; border-radius: 50%; background: var(--paper-sub); display: flex; align-items: center; justify-content: center; color: var(--black); transition: 0.25s; }
+.full-player-stage { width: 100%; max-width: 340px; margin: 16px auto; aspect-ratio: 1; position: relative; border-radius: 18px; overflow: hidden; background: #111; box-shadow: var(--shadow); border: 1px solid var(--line); transition: opacity 0.65s ease, transform 0.65s ease; }
 .full-player-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.full-player-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 2; }
 .full-player-meta { width: 100%; max-width: 340px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .full-player-titles { min-width: 0; flex: 1; }
 .full-player-titles h2 { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .full-player-titles p { font-size: 14px; color: var(--gray); margin-top: 4px; font-weight: 600; }
 .full-player-like-btn { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--gray); cursor: pointer; transition: transform 0.15s, color 0.15s; flex: 0 0 auto; }
 .full-player-like-btn:active { transform: scale(0.88); }
-.full-player-like-btn.liked { color: var(--red); }
+.full-player-like-btn.liked { color: var(--red) !important; }
 .full-player-like-btn.liked svg { fill: var(--red); stroke: var(--red); }
 
 .full-player-scrub { width: 100%; max-width: 340px; margin: 12px auto 0; }
@@ -312,11 +386,11 @@ audio { display: none; }
 .full-player-controls { width: 100%; max-width: 340px; margin: 18px auto 10px; display: flex; align-items: center; justify-content: space-between; }
 .full-ctrl-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--black); cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
 .full-ctrl-btn:active { transform: scale(0.9); }
-.full-ctrl-btn.active-repeat { color: var(--red); background: rgba(255, 77, 77, 0.12); }
-.full-play-btn { width: 66px; height: 66px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.full-ctrl-btn.active-repeat { color: var(--red) !important; background: rgba(255, 77, 77, 0.16); }
+.full-play-btn { width: 66px; height: 66px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
 .full-play-btn:active { transform: scale(0.94); }
 
-/* FLOATING PILL TABBAR (5 ITEMS: Home, Discover, Lost Time, Library, Profile) */
+/* FLOATING PILL TABBAR (5 ITEMS) */
 .pill-nav-container { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 350; display: flex; justify-content: center; pointer-events: none; }
 .pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(390px, 93vw); }
 .pill-glider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); background: var(--pill-glider); border-radius: 30px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.28s ease; z-index: 1; pointer-events: none; }
@@ -581,14 +655,14 @@ audio { display: none; }
       <div id="likedList"></div>
     </section>
 
-    <!-- ARTIST CHANNEL -->
+    <!-- ARTIST CHANNEL (PUBLIC PROFILE WITH BOTH TRACKS & LOST TIME) -->
     <section id="artist" class="view">
       <div id="artistPage"></div>
     </section>
 
-    <!-- PROFILE -->
+    <!-- PROFILE (CURRENT USER PROFILE WITH BOTH TRACKS & LOST TIME) -->
     <section id="profile" class="view">
-      <div style="display:flex;align-items:center;gap:15px;margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:15px;margin-bottom:14px">
         <div style="width:64px;height:64px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden" id="profileAvatarWrap">
           <img id="profileAvatar" style="width:100%;height:100%;object-fit:cover;display:none">
           <div id="profileAvatarFallback">LSO</div>
@@ -600,8 +674,18 @@ audio { display: none; }
           <div class="profile-actions" id="profileActions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
       </div>
-      <div class="section-title-line"><div class="section-title">MY TRACKS</div></div>
-      <div id="profileTracks"></div>
+
+      <div class="profile-tabs">
+        <button id="profTabTracks" class="profile-tab-btn active" onclick="switchProfileTab('tracks')">Tracks</button>
+        <button id="profTabTweets" class="profile-tab-btn" onclick="switchProfileTab('tweets')">Lost Time</button>
+      </div>
+
+      <div id="profileTracksSection">
+        <div id="profileTracks"></div>
+      </div>
+      <div id="profileTweetsSection" style="display:none;">
+        <div id="profileTweets"></div>
+      </div>
     </section>
 
     <!-- EDIT PROFILE -->
@@ -673,8 +757,14 @@ audio { display: none; }
     </div>
   </div>
 
-  <!-- FULL-SCREEN PLAYER OVERLAY -->
+  <!-- FULL-SCREEN PLAYER OVERLAY WITH FULL-SCREEN CANVAS VIDEO -->
   <div id="fullPlayerOverlay" class="full-player-overlay">
+    <!-- Fullscreen Video Layer (appears 2 seconds after opening player) -->
+    <div id="fullBgVideoWrap" class="full-bg-video-wrap">
+      <video id="fullCoverVideo" muted loop playsinline></video>
+      <div class="full-bg-video-scrim"></div>
+    </div>
+
     <div class="full-player-top">
       <button id="fullPlayerClose" class="full-player-close" aria-label="Close">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -685,45 +775,46 @@ audio { display: none; }
 
     <div class="full-player-stage">
       <img id="fullCoverImg" src="" alt="">
-      <video id="fullCoverVideo" autoplay muted loop playsinline></video>
     </div>
 
-    <div class="full-player-meta">
-      <div class="full-player-titles">
-        <h2 id="fullTitle">Track Title</h2>
-        <p id="fullArtist">Artist Name</p>
+    <div class="full-player-bottom-block">
+      <div class="full-player-meta">
+        <div class="full-player-titles">
+          <h2 id="fullTitle">Track Title</h2>
+          <p id="fullArtist">Artist Name</p>
+        </div>
+        <button id="fullLikeBtn" class="full-player-like-btn" aria-label="Like Track">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+        </button>
       </div>
-      <button id="fullLikeBtn" class="full-player-like-btn" aria-label="Like Track">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-      </button>
-    </div>
 
-    <div class="full-player-scrub">
-      <div id="fullScrubBar" class="full-scrub-bar">
-        <div id="fullScrubFill" class="full-scrub-fill"></div>
+      <div class="full-player-scrub">
+        <div id="fullScrubBar" class="full-scrub-bar">
+          <div id="fullScrubFill" class="full-scrub-fill"></div>
+        </div>
+        <div class="full-scrub-times">
+          <span id="fullCurrentTime">0:00</span>
+          <span id="fullDuration">0:00</span>
+        </div>
       </div>
-      <div class="full-scrub-times">
-        <span id="fullCurrentTime">0:00</span>
-        <span id="fullDuration">0:00</span>
-      </div>
-    </div>
 
-    <div class="full-player-controls">
-      <button id="fullRepeatBtn" class="full-ctrl-btn" aria-label="Repeat">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-      </button>
-      <button id="fullPrevBtn" class="full-ctrl-btn" aria-label="Previous">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
-      </button>
-      <button id="fullPlayBtn" class="full-play-btn" aria-label="Play or Pause">
-        <svg id="fullPlayIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-      </button>
-      <button id="fullNextBtn" class="full-ctrl-btn" aria-label="Next">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
-      </button>
-      <button id="fullShareBtn" class="full-ctrl-btn" aria-label="Share">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
-      </button>
+      <div class="full-player-controls">
+        <button id="fullRepeatBtn" class="full-ctrl-btn" aria-label="Repeat">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+        </button>
+        <button id="fullPrevBtn" class="full-ctrl-btn" aria-label="Previous">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+        </button>
+        <button id="fullPlayBtn" class="full-play-btn" aria-label="Play or Pause">
+          <svg id="fullPlayIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+        </button>
+        <button id="fullNextBtn" class="full-ctrl-btn" aria-label="Next">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+        </button>
+        <button id="fullShareBtn" class="full-ctrl-btn" aria-label="Share">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -831,6 +922,7 @@ let isLooping = false;
 let tracksOffset = 0, hasMoreTracks = true;
 let tweetsOffset = 0, hasMoreTweets = true;
 let selectedTweetImageFile = null;
+let videoRevealTimer = null;
 
 const loadedPages = new Set();
 const audio = document.getElementById("audio");
@@ -1071,7 +1163,8 @@ function bindButtons(){
     document.getElementById("fullPlayBtn").innerHTML = SVG_PAUSE_LG;
     document.getElementById("heroVinyl")?.classList.add("playing");
     const fv = document.getElementById("fullCoverVideo");
-    if (fv && fv.style.display === "block") fv.play().catch(()=>{});
+    const bgWrap = document.getElementById("fullBgVideoWrap");
+    if (fv && bgWrap && bgWrap.classList.contains("visible")) fv.play().catch(()=>{});
     renderLatestList();
   };
   audio.onpause = () => {
@@ -1085,13 +1178,47 @@ function bindButtons(){
   audio.onended = () => { if (!isLooping) nextTrack(); };
 }
 
+// باز کردن پلیر تمام صفحه و شروع ویدیو تمام صفحه بعد از ۲ ثانیه
 function openFullPlayer(){
   if (!currentTrackObj) return;
-  document.getElementById("fullPlayerOverlay")?.classList.add("open");
+  const overlay = document.getElementById("fullPlayerOverlay");
+  const bgWrap = document.getElementById("fullBgVideoWrap");
   const fv = document.getElementById("fullCoverVideo");
-  if (fv && fv.style.display === "block" && !audio.paused) fv.play().catch(()=>{});
+
+  if (videoRevealTimer) {
+    clearTimeout(videoRevealTimer);
+    videoRevealTimer = null;
+  }
+
+  bgWrap?.classList.remove("visible");
+  overlay?.classList.remove("has-video-playing");
+  overlay?.classList.add("open");
+
+  if (currentTrackObj.video && fv && bgWrap) {
+    fv.src = currentTrackObj.video;
+    fv.load();
+    videoRevealTimer = setTimeout(() => {
+      if (!overlay.classList.contains("open")) return;
+      bgWrap.classList.add("visible");
+      overlay.classList.add("has-video-playing");
+      fv.play().catch(()=>{});
+    }, 2000);
+  }
 }
-function closeFullPlayer(){ document.getElementById("fullPlayerOverlay")?.classList.remove("open"); }
+
+function closeFullPlayer(){
+  if (videoRevealTimer) {
+    clearTimeout(videoRevealTimer);
+    videoRevealTimer = null;
+  }
+  const overlay = document.getElementById("fullPlayerOverlay");
+  const bgWrap = document.getElementById("fullBgVideoWrap");
+  const fv = document.getElementById("fullCoverVideo");
+  overlay?.classList.remove("open", "has-video-playing");
+  bgWrap?.classList.remove("visible");
+  if (fv) fv.pause();
+}
+
 function closeDrawer(){ document.getElementById("drawer")?.classList.remove("open"); }
 
 function openAuth(mode = "register") {
@@ -1349,8 +1476,11 @@ function bindTrackClicks(container){
 }
 
 function artistById(id){ return artists.find(a => String(a.id) === String(id)); }
+function artistByUserId(uid){ return artists.find(a => String(a.userId) === String(uid)); }
 
-// LOST TIME TWEETS
+// ==========================================================================
+// LOST TIME (TWEETS) - FIXED UPLOAD & CARD RENDERING
+// ==========================================================================
 async function loadTweetsBatch(reset = false){
   const loader = document.getElementById("tweetsLoader");
   const moreWrap = document.getElementById("tweetsLoadMoreWrap");
@@ -1412,45 +1542,48 @@ async function loadTweetsBatch(reset = false){
   }
 }
 
+function tweetCardHTML(tw){
+  const isOwner = currentUser && (String(tw.userId) === String(currentUser.id) || ADMIN_EMAILS.includes(currentUser.email));
+  const isLiked = likedTweets.has(tw.id);
+  const art = artistByUserId(tw.userId);
+  const clickAttr = art ? `onclick="navigate('artist', { artistId: '${art.id}' })"` : "";
+
+  const avatarHtml = tw.authorAvatar
+    ? `<img class="tweet-avatar" src="${safeURL(tw.authorAvatar)}" alt="" loading="lazy">`
+    : `<div class="tweet-avatar">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
+
+  return `
+    <div class="tweet-card" id="tweet-card-${tw.id}">
+      <div class="tweet-head">
+        <div class="tweet-user" ${clickAttr}>
+          ${avatarHtml}
+          <div>
+            <div style="font-size:13px;font-weight:800;">${escapeHTML(tw.authorName)}</div>
+            <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
+          </div>
+        </div>
+        ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">✕ Delete</button>` : ""}
+      </div>
+      ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
+      ${tw.imageUrl ? `<img class="tweet-img" src="${safeURL(tw.imageUrl)}" alt="" loading="lazy">` : ""}
+      <div class="tweet-actions">
+        <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          <span>${Number(tw.likesCount || 0)}</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderTweetsFeed(){
   const box = document.getElementById("tweetsFeedList");
   if (!box) return;
-
   if (!tweets.length) {
     box.innerHTML = "<p style='font-size:12px;color:var(--gray);text-align:center;padding:24px 0;'>No posts yet. Be the first to share!</p>";
     return;
   }
-
-  box.innerHTML = tweets.map(tw => {
-    const isOwner = currentUser && (String(tw.userId) === String(currentUser.id) || ADMIN_EMAILS.includes(currentUser.email));
-    const isLiked = likedTweets.has(tw.id);
-    const avatarHtml = tw.authorAvatar
-      ? `<img class="tweet-avatar" src="${safeURL(tw.authorAvatar)}" alt="" loading="lazy">`
-      : `<div class="tweet-avatar">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
-
-    return `
-      <div class="tweet-card" id="tweet-card-${tw.id}">
-        <div class="tweet-head">
-          <div class="tweet-user">
-            ${avatarHtml}
-            <div>
-              <div style="font-size:13px;font-weight:800;">${escapeHTML(tw.authorName)}</div>
-              <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
-            </div>
-          </div>
-          ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">✕ Delete</button>` : ""}
-        </div>
-        ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
-        ${tw.imageUrl ? `<img class="tweet-img" src="${safeURL(tw.imageUrl)}" alt="" loading="lazy">` : ""}
-        <div class="tweet-actions">
-          <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            <span>${Number(tw.likesCount || 0)}</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("");
+  box.innerHTML = tweets.map(tw => tweetCardHTML(tw)).join("");
 }
 
 async function publishTweet(){
@@ -1462,23 +1595,39 @@ async function publishTweet(){
   btn.disabled = true; btn.textContent = "POSTING...";
 
   try {
+    // اطمینان از وجود پروفایل کاربر در جدول profiles قبل از درج توییت
+    await supabaseClient.from("profiles").upsert({
+      id: currentUser.id,
+      display_name: currentProfile?.display_name || currentUser.email.split("@")[0],
+      username: currentProfile?.username || currentUser.email.split("@")[0],
+      avatar_url: currentProfile?.avatar_url || null
+    });
+
     let imageUrl = null;
     if (selectedTweetImageFile) {
       const safeName = (selectedTweetImageFile.name || "photo.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${currentUser.id}/${Date.now()}-${safeName}`;
-      const { error: upErr } = await supabaseClient.storage.from("tweets").upload(path, selectedTweetImageFile, { upsert: false });
-      if (!upErr) {
-        imageUrl = supabaseClient.storage.from("tweets").getPublicUrl(path).data.publicUrl;
-      }
+      const path = `${currentUser.id}/tweet-${Date.now()}-${safeName}`;
+      // آپلود داخل باکت فعال covers که دسترسی آن باز است
+      const { error: upErr } = await supabaseClient.storage
+        .from("covers")
+        .upload(path, selectedTweetImageFile, { upsert: false, contentType: selectedTweetImageFile.type || "image/jpeg" });
+
+      if (upErr) throw new Error("Photo upload: " + upErr.message);
+      imageUrl = supabaseClient.storage.from("covers").getPublicUrl(path).data.publicUrl;
     }
 
     const { data, error } = await supabaseClient
       .from("tweets")
-      .insert({ user_id: currentUser.id, content, image_url: imageUrl, likes_count: 0 })
+      .insert({
+        user_id: currentUser.id,
+        content: content || "",
+        image_url: imageUrl,
+        likes_count: 0
+      })
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) throw new Error("Post error: " + error.message);
 
     tweets.unshift({
       id: data.id,
@@ -1486,13 +1635,14 @@ async function publishTweet(){
       content: data.content || "",
       imageUrl: data.image_url || "",
       likesCount: 0,
-      authorName: currentProfile?.display_name || "Artist",
+      authorName: currentProfile?.display_name || currentUser.email.split("@")[0],
       authorUsername: currentProfile?.username || "user",
       authorAvatar: currentProfile?.avatar_url || "",
       date: "Just now"
     });
     saveCache();
     renderTweetsFeed();
+    renderProfile();
 
     document.getElementById("tweetContentInput").value = "";
     document.getElementById("tweetImageInput").value = "";
@@ -1518,6 +1668,7 @@ async function deleteTweet(tweetId){
     likedTweets.delete(tweetId);
     saveCache();
     renderTweetsFeed();
+    renderProfile();
     toast("Post deleted.");
   } catch (e) {
     toast(e.message || "Delete failed.");
@@ -1546,7 +1697,148 @@ async function toggleTweetLike(tweetId){
   saveCache();
 }
 
+// ==========================================================================
+// PROFILE & ARTIST CHANNEL WITH BOTH TRACKS & LOST TIME
+// ==========================================================================
+function switchProfileTab(tab){
+  const btnTracks = document.getElementById("profTabTracks");
+  const btnTweets = document.getElementById("profTabTweets");
+  const secTracks = document.getElementById("profileTracksSection");
+  const secTweets = document.getElementById("profileTweetsSection");
+
+  if (tab === "tweets") {
+    btnTracks?.classList.remove("active");
+    btnTweets?.classList.add("active");
+    if (secTracks) secTracks.style.display = "none";
+    if (secTweets) secTweets.style.display = "block";
+    if (!tweets.length) loadTweetsBatch(true).then(() => renderProfile());
+  } else {
+    btnTweets?.classList.remove("active");
+    btnTracks?.classList.add("active");
+    if (secTweets) secTweets.style.display = "none";
+    if (secTracks) secTracks.style.display = "block";
+  }
+}
+
+function renderProfile(){
+  const pName = document.getElementById("profileName"), pUser = document.getElementById("profileUsername"), pActs = document.getElementById("profileActions"), pTracks = document.getElementById("profileTracks"), pTweets = document.getElementById("profileTweets");
+  const avatarImg = document.getElementById("profileAvatar"), fallback = document.getElementById("profileAvatarFallback");
+
+  if (!currentUser) {
+    pName.textContent = "LOST SOUND"; pUser.textContent = "@guest";
+    avatarImg.style.display = "none"; fallback.style.display = "grid";
+    pActs.innerHTML = `<button class="small-btn" onclick="openAuth('login')">Login / Register</button>`;
+    pTracks.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your tracks.</p>";
+    if (pTweets) pTweets.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your Lost Time posts.</p>";
+    return;
+  }
+
+  pName.textContent = currentProfile?.display_name || "Artist";
+  pUser.textContent = "@" + (currentProfile?.username || "user");
+  if (currentProfile?.avatar_url) { avatarImg.src = currentProfile.avatar_url; avatarImg.style.display = "block"; fallback.style.display = "none"; }
+  else { avatarImg.style.display = "none"; fallback.style.display = "grid"; }
+
+  pActs.innerHTML = `<button class="small-btn" onclick="navigate('editProfile')">Edit Profile</button><button class="small-btn" onclick="navigate('upload')">+ Upload</button><button class="small-btn" onclick="logout()">Logout</button>`;
+
+  const mineTracks = tracks.filter(t => String(t.artistUserId) === String(currentUser.id));
+  pTracks.innerHTML = mineTracks.length ? mineTracks.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No tracks uploaded yet.</p>";
+  bindTrackClicks(pTracks);
+
+  if (pTweets) {
+    const mineTweets = tweets.filter(tw => String(tw.userId) === String(currentUser.id));
+    pTweets.innerHTML = mineTweets.length ? mineTweets.map(tw => tweetCardHTML(tw)).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No Lost Time posts yet.</p>";
+  }
+}
+
+function switchChannelTab(tab){
+  const btnTracks = document.getElementById("chTabTracks");
+  const btnTweets = document.getElementById("chTabTweets");
+  const secTracks = document.getElementById("channelTracksSec");
+  const secTweets = document.getElementById("channelTweetsSec");
+
+  if (tab === "tweets") {
+    btnTracks?.classList.remove("active");
+    btnTweets?.classList.add("active");
+    if (secTracks) secTracks.style.display = "none";
+    if (secTweets) secTweets.style.display = "block";
+  } else {
+    btnTweets?.classList.remove("active");
+    btnTracks?.classList.add("active");
+    if (secTweets) secTweets.style.display = "none";
+    if (secTracks) secTracks.style.display = "block";
+  }
+}
+
+async function renderArtistChannel(id){
+  const a = artistById(id), c = document.getElementById("artistPage");
+  if (!c) return;
+  if (!a) { c.innerHTML = "<p style='padding:20px'>Channel not found.</p>"; return; }
+
+  const mineTracks = tracks.filter(t => String(t.artistId) === String(a.id));
+  const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
+  const isOwner = currentUser && String(a.userId) === String(currentUser.id);
+
+  // دریافت پست‌های Lost Time این کاربر از دیتابیس (اگر در حافظه نبود)
+  let userTweets = tweets.filter(tw => String(tw.userId) === String(a.userId));
+  if (!userTweets.length && a.userId) {
+    try {
+      const { data: fetchedTw } = await supabaseClient
+        .from("tweets")
+        .select("id,user_id,content,image_url,likes_count,created_at")
+        .eq("user_id", a.userId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (fetchedTw && fetchedTw.length) {
+        userTweets = fetchedTw.map(tw => ({
+          id: tw.id,
+          userId: tw.user_id,
+          content: tw.content || "",
+          imageUrl: tw.image_url || "",
+          likesCount: tw.likes_count || 0,
+          authorName: a.name,
+          authorUsername: a.username || "user",
+          authorAvatar: a.avatar || "",
+          date: formatDate(tw.created_at)
+        }));
+      }
+    } catch (e) {}
+  }
+
+  c.innerHTML = `
+    <div class="channel-hero">
+      ${av}
+      <div class="channel-meta">
+        <div class="hero-meta-top">ARTIST CHANNEL</div>
+        <h2>${escapeHTML(a.name)}</h2>
+        <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
+        <div class="channel-actions">
+          ${isOwner ? `<button class="small-btn" id="editChannelBtn">✎ Edit Channel</button>` : ''}
+          <button class="small-btn" id="shareChannelBtn">↗ Share Profile</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-tabs">
+      <button id="chTabTracks" class="profile-tab-btn active" onclick="switchChannelTab('tracks')">Tracks (${mineTracks.length})</button>
+      <button id="chTabTweets" class="profile-tab-btn" onclick="switchChannelTab('tweets')">Lost Time (${userTweets.length})</button>
+    </div>
+
+    <div id="channelTracksSec">
+      ${mineTracks.length ? mineTracks.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray)'>No tracks yet.</p>"}
+    </div>
+
+    <div id="channelTweetsSec" style="display:none;">
+      ${userTweets.length ? userTweets.map(tw => tweetCardHTML(tw)).join("") : "<p style='font-size:11px;color:var(--gray)'>No Lost Time posts yet.</p>"}
+    </div>
+  `;
+  bindTrackClicks(c);
+  document.getElementById("shareChannelBtn").onclick = () => shareProfile(a);
+  if (isOwner) document.getElementById("editChannelBtn").onclick = () => navigate("editProfile");
+}
+
+// ==========================================================================
 // DISCOVER, LIBRARY, PLAYER & UPLOAD
+// ==========================================================================
 function renderDiscover(){
   const promoSection = document.getElementById("featuredPromoSection");
   const promoTrack = tracks.find(t => t.isFeatured) || tracks[0];
@@ -1654,15 +1946,32 @@ function selectTrack(i){
   document.getElementById("fullArtist").textContent = currentTrackObj.artist;
   document.getElementById("fullCoverImg").src = currentTrackObj.cover;
 
+  const overlay = document.getElementById("fullPlayerOverlay");
+  const bgWrap = document.getElementById("fullBgVideoWrap");
   const fv = document.getElementById("fullCoverVideo");
+
+  if (videoRevealTimer) {
+    clearTimeout(videoRevealTimer);
+    videoRevealTimer = null;
+  }
+  bgWrap?.classList.remove("visible");
+  overlay?.classList.remove("has-video-playing");
+
   if (fv) {
     if (currentTrackObj.video) {
       fv.src = currentTrackObj.video;
-      fv.oncanplay = () => { fv.style.display = "block"; if (!audio.paused) fv.play().catch(()=>{}); };
       fv.load();
+      if (overlay?.classList.contains("open")) {
+        videoRevealTimer = setTimeout(() => {
+          if (!overlay.classList.contains("open")) return;
+          bgWrap?.classList.add("visible");
+          overlay?.classList.add("has-video-playing");
+          fv.play().catch(()=>{});
+        }, 2000);
+      }
     } else {
+      fv.pause();
       fv.removeAttribute("src");
-      fv.style.display = "none";
     }
   }
   updateFullLikeBtn();
@@ -1855,7 +2164,7 @@ async function toggleFeaturedTrack(trackId, currentStatus){
 }
 
 function animateSearchPill(){
-  const pill = document.getElementById("searchPill"), input = document.getElementById("searchInput");
+  const pill = document.getElementById("searchPill");
   if (!pill) return;
   pill.classList.remove("expanded");
   setTimeout(() => { pill.classList.add("expanded"); }, 80);
@@ -1879,54 +2188,6 @@ function runSearch(){
   if (tr.length) out += `<div class="search-group-title">TRACKS</div>` + tr.map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
   box.innerHTML = out || "<p style='font-size:11px;color:var(--gray);margin:10px 0;'>No matching results.</p>";
   bindTrackClicks(box);
-}
-
-function renderProfile(){
-  const pName = document.getElementById("profileName"), pUser = document.getElementById("profileUsername"), pActs = document.getElementById("profileActions"), pTracks = document.getElementById("profileTracks");
-  const avatarImg = document.getElementById("profileAvatar"), fallback = document.getElementById("profileAvatarFallback");
-  if (!currentUser) {
-    pName.textContent = "LOST SOUND"; pUser.textContent = "@guest";
-    avatarImg.style.display = "none"; fallback.style.display = "grid";
-    pActs.innerHTML = `<button class="small-btn" onclick="openAuth('login')">Login / Register</button>`;
-    pTracks.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your tracks.</p>";
-    return;
-  }
-  pName.textContent = currentProfile?.display_name || "Artist";
-  pUser.textContent = "@" + (currentProfile?.username || "user");
-  if (currentProfile?.avatar_url) { avatarImg.src = currentProfile.avatar_url; avatarImg.style.display = "block"; fallback.style.display = "none"; }
-  else { avatarImg.style.display = "none"; fallback.style.display = "grid"; }
-  pActs.innerHTML = `<button class="small-btn" onclick="navigate('editProfile')">Edit Profile</button><button class="small-btn" onclick="navigate('upload')">+ Upload</button><button class="small-btn" onclick="logout()">Logout</button>`;
-  const mine = tracks.filter(t => t.artistUserId === currentUser.id);
-  pTracks.innerHTML = mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No uploads yet.</p>";
-  bindTrackClicks(pTracks);
-}
-
-function renderArtistChannel(id){
-  const a = artistById(id), c = document.getElementById("artistPage");
-  if (!c) return;
-  if (!a) { c.innerHTML = "<p style='padding:20px'>Channel not found.</p>"; return; }
-  const mine = tracks.filter(t => String(t.artistId) === String(a.id));
-  const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
-  const isOwner = currentUser && a.userId === currentUser.id;
-  c.innerHTML = `
-    <div class="channel-hero">
-      ${av}
-      <div class="channel-meta">
-        <div class="hero-meta-top">ARTIST CHANNEL</div>
-        <h2>${escapeHTML(a.name)}</h2>
-        <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
-        <div class="channel-actions">
-          ${isOwner ? `<button class="small-btn" id="editChannelBtn">✎ Edit Channel</button>` : ''}
-          <button class="small-btn" id="shareChannelBtn">↗ Share Profile</button>
-        </div>
-      </div>
-    </div>
-    <div class="section-title-line"><div class="section-title">RELEASES (${mine.length})</div></div>
-    <div>${mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray)'>No tracks.</p>"}</div>
-  `;
-  bindTrackClicks(c);
-  document.getElementById("shareChannelBtn").onclick = () => shareProfile(a);
-  if (isOwner) document.getElementById("editChannelBtn").onclick = () => navigate("editProfile");
 }
 
 function startCropping(file, target){
@@ -2101,6 +2362,7 @@ async function applyRoute(fromPop = true){
   } else if (view === "library") {
     renderLibrary();
   } else if (view === "profile") {
+    if (!loadedPages.has("losttime") && !tweets.length) await loadTweetsBatch(true);
     renderProfile();
   } else if (view === "artist") {
     renderArtistChannel(p.get("artist"));
