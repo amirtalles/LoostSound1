@@ -16,9 +16,6 @@
 <link rel="apple-touch-icon" href="assets/icon.png">
 
 <style>
-/* ==========================================================================
-   THEME VARIABLES & BASE STYLES
-   ========================================================================== */
 :root {
   --bg: #0d0d0d;
   --paper: #171717;
@@ -82,38 +79,73 @@ img { max-width: 100%; display: block; }
 a { text-decoration: none; color: inherit; }
 audio { display: none; }
 
-.app { min-height: 100vh; padding-bottom: 145px; }
-
-/* MODERN PLAY / PAUSE BUTTONS */
-.modern-play-btn {
-  width: 40px;
-  height: 40px;
+/* ==========================================================================
+   SMOOTH SPLASH LOADING SCREEN (LOST SOUND + 3 PULSING DOTS)
+   ========================================================================== */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.65s;
+}
+.splash-screen.hidden {
+  opacity: 0;
+  transform: scale(1.04);
+  visibility: hidden;
+  pointer-events: none;
+}
+.splash-logo-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--black);
+}
+.splash-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.splash-dots span {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--black);
-  color: var(--white);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.2s ease, opacity 0.2s ease;
-  flex-shrink: 0;
+  animation: dotPulse 1.3s infinite ease-in-out both;
 }
-.modern-play-btn:hover { opacity: 0.9; }
-.modern-play-btn:active { transform: scale(0.88); }
-.modern-play-btn.playing {
-  box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.2), 0 8px 20px rgba(0, 0, 0, 0.25);
+.splash-dots span:nth-child(1) { animation-delay: -0.32s; }
+.splash-dots span:nth-child(2) { animation-delay: -0.16s; }
+.splash-dots span:nth-child(3) { animation-delay: 0s; }
+
+@keyframes dotPulse {
+  0%, 80%, 100% { transform: scale(0.35); opacity: 0.25; }
+  40% { transform: scale(1.15); opacity: 1; }
 }
-.modern-play-btn svg {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
-  transition: transform 0.2s ease;
+
+.app {
+  min-height: 100vh;
+  padding-bottom: 135px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app.ready {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* SPINNERS */
 .pull-spinner { display: none; text-align: center; padding: 10px 0; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gray); background: var(--paper-sub); border-bottom: 1px solid var(--line); }
-.page-loader { display: none; padding: 40px 0; text-align: center; }
+.page-loader { display: none; padding: 30px 0; text-align: center; }
 .page-loader.show { display: block; }
-.page-spinner { width: 32px; height: 32px; border: 2.5px solid var(--line); border-top-color: var(--black); border-radius: 50%; margin: 0 auto 10px; animation: spin 0.75s linear infinite; }
+.page-spinner { width: 28px; height: 28px; border: 2.5px solid var(--line); border-top-color: var(--black); border-radius: 50%; margin: 0 auto 10px; animation: spin 0.75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* TOPBAR */
@@ -123,7 +155,7 @@ audio { display: none; }
 .top-right { display: flex; align-items: center; gap: 12px; }
 .theme-toggle-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: var(--paper-sub); border: 1px solid var(--line); transition: transform 0.2s; }
 .theme-toggle-btn:active { transform: scale(0.9); }
-.social-popup { position: absolute; top: 46px; left: 0; background: var(--paper); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 165px; display: none; z-index: 500; }
+.social-popup { position: absolute; top: 46px; left: 0; background: var(--paper); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 175px; display: none; z-index: 500; }
 .social-popup.show { display: flex; flex-direction: column; gap: 2px; animation: popIn .16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 @keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 .social-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; transition: 0.15s; }
@@ -137,7 +169,8 @@ audio { display: none; }
 /* PAGES */
 .page { width: 100%; max-width: 920px; margin: auto; padding: 12px 18px; }
 .view { display: none; }
-.view.active { display: block; }
+.view.active { display: block; animation: viewFade 0.25s ease; }
+@keyframes viewFade { from { opacity: 0; } to { opacity: 1; } }
 
 /* HERO */
 .hero-layout { display: grid; grid-template-columns: 1fr 185px; align-items: center; gap: 15px; margin: 8px 0 28px; position: relative; }
@@ -152,7 +185,7 @@ audio { display: none; }
 .stage-vinyl.playing { animation: rotateVinyl 4s linear infinite; }
 @keyframes rotateVinyl { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 
-/* FEATURED PROMO */
+/* PROMO HERO */
 .promo-exact-wrap { width: 100%; display: flex; justify-content: center; align-items: center; padding: 55px 12px 35px 12px; }
 .promo-exact-pill { position: relative; width: 100%; max-width: 380px; height: 96px; background: #ffffff; border-radius: 12px; display: flex; align-items: center; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
 .promo-exact-icons { position: absolute; left: 14px; top: 0; bottom: 0; width: 24px; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; z-index: 1; }
@@ -169,11 +202,9 @@ audio { display: none; }
 .promo-exact-times { display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #888888; margin-top: 2px; }
 .promo-exact-ctrls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 2px; }
 .p-ctrl-arrow { display: flex; align-items: center; justify-content: center; color: #000000; cursor: pointer; transition: transform 0.15s; }
-.p-ctrl-arrow:active { transform: scale(0.85); }
-.p-play-circle { width: 24px; height: 24px; border-radius: 50%; background: #000000; color: #ffffff; display: grid; place-items: center; cursor: pointer; transition: transform 0.15s; }
-.p-play-circle:active { transform: scale(0.9); }
+.p-play-circle { width: 24px; height: 24px; border-radius: 50%; background: #000000; color: #ffffff; display: grid; place-items: center; cursor: pointer; }
 
-/* LIBRARY 3D COVERFLOW */
+/* LIBRARY COVERFLOW */
 .library-coverflow-container { width: 100vw; margin-left: calc(-50vw + 50%); margin-right: calc(-50vw + 50%); margin-top: 15px; margin-bottom: 25px; overflow: visible; }
 .library-coverflow-pod { position: relative; width: 100%; height: 155px; background: transparent; perspective: 1000px; overflow: visible; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }
 .library-coverflow-stage { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; transform-style: preserve-3d; }
@@ -184,322 +215,108 @@ audio { display: none; }
 .cf-meta h4 { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-meta p { font-size: 8.5px; color: #ccc; margin-top: 1px; }
 
-/* SEARCH BAR + LOST TIME TOGGLE BUTTON */
-.search-action-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 12px 0 16px;
-}
-
-.search-pill {
-  width: 50px;
-  height: 50px;
-  border-radius: 30px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  box-shadow: var(--search-glow);
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  gap: 10px;
-  overflow: hidden;
-  transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), border-color 0.3s ease, box-shadow 0.3s ease;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.search-pill.expanded {
-  width: 100%;
-  max-width: 300px;
-  flex: 1;
-  cursor: text;
-}
-.search-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: var(--black); opacity: 0.88; }
-.search-pill input {
-  width: 100%;
-  border: none;
-  background: transparent;
-  font-size: 13.5px;
-  font-weight: 700;
-  outline: none;
-  color: var(--black);
-  opacity: 0;
-  transition: opacity 0.28s ease 0.12s;
-}
+/* SEARCH PILL */
+.search-pill-container { display: flex; justify-content: center; margin: 15px 0 25px; }
+.search-pill { width: 50px; height: 50px; border-radius: 30px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--search-glow); display: flex; align-items: center; padding: 0 14px; gap: 10px; overflow: hidden; transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease; margin: 0 auto; }
+.search-pill.expanded { width: 100%; max-width: 400px; }
+.search-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: var(--black); opacity: 0.85; }
+.search-pill input { width: 100%; border: none; background: transparent; font-size: 15px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
 .search-pill.expanded input { opacity: 1; }
-
-.lost-time-toggle-btn {
-  height: 50px;
-  padding: 0 15px;
-  border-radius: 30px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  box-shadow: var(--search-glow);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--black);
-  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.25s ease, color 0.25s ease;
-  flex-shrink: 0;
-}
-.lost-time-toggle-btn:active { transform: scale(0.92); }
-.lost-time-toggle-btn.active {
-  background: var(--black);
-  color: var(--white);
-}
-.lost-time-toggle-btn svg {
-  width: 17px;
-  height: 17px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2.1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-.lost-time-toggle-btn.active svg {
-  transform: rotate(15deg) scale(1.06);
-}
-
-/* SMOOTH COLLAPSIBLE TWEET COMPOSER */
-.tweet-composer-collapse {
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transform: translateY(-10px) scale(0.98);
-  margin-bottom: 0;
-  transition:
-    max-height 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.32s ease,
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-.tweet-composer-collapse.open {
-  max-height: 540px;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  margin-bottom: 18px;
-  pointer-events: auto;
-}
-
-.tweet-composer {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: var(--shadow);
-}
-.tweet-composer-top { display: flex; gap: 12px; align-items: flex-start; }
-.tweet-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); border: 1px solid var(--line); flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
-.tweet-composer textarea { width: 100%; min-height: 68px; resize: vertical; background: transparent; font-size: 13.5px; line-height: 1.45; outline: none; padding-top: 4px; }
-.tweet-preview-wrap { position: relative; margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); max-height: 220px; display: none; }
-.tweet-preview-wrap.show { display: block; }
-.tweet-preview-wrap img { width: 100%; max-height: 220px; object-fit: cover; }
-.tweet-preview-remove { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font-size: 14px; display: grid; place-items: center; }
-.tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); gap: 10px; }
-.tweet-tools { display: flex; align-items: center; gap: 8px; }
-
-.modern-photo-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border-radius: 22px;
-  background: var(--paper-sub);
-  border: 1px solid var(--line);
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--black);
-  transition: transform 0.16s ease, background 0.2s ease;
-}
-.modern-photo-btn:active { transform: scale(0.92); }
-.modern-photo-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.1; }
-.modern-photo-btn.has-file {
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #22c55e;
-}
-
-.tweet-post-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
-  border-radius: 22px;
-  background: var(--black);
-  color: var(--white);
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  transition: transform 0.16s ease, opacity 0.2s ease;
-}
-.tweet-post-btn:active { transform: scale(0.93); }
-.tweet-post-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.3; }
-
-.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-.tweet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tweet-author-box { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.tweet-author-name { font-size: 13px; font-weight: 800; }
-.tweet-author-handle { font-size: 10.5px; color: var(--gray); }
-.tweet-time { font-size: 10px; color: var(--gray); }
-.tweet-body { margin-top: 9px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-.tweet-media-img { margin-top: 10px; border-radius: 12px; width: 100%; max-height: 300px; object-fit: cover; border: 1px solid var(--line); }
-.tweet-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
-.tweet-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 16px;
-  background: var(--paper-sub);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--gray);
-  transition: color 0.18s ease, transform 0.15s ease;
-}
-.tweet-action-btn:hover { color: var(--black); }
-.tweet-action-btn:active { transform: scale(0.94); }
-.tweet-action-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.1; }
-
-.tweet-replies-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: none; }
-.tweet-replies-box.open { display: block; }
-.reply-item { padding: 7px 10px; border-radius: 10px; background: var(--paper-sub); margin-bottom: 7px; font-size: 12px; }
-.reply-item strong { font-size: 11px; display: block; margin-bottom: 2px; }
-.reply-form { display: flex; gap: 8px; margin-top: 8px; }
-.reply-form input { flex: 1; padding: 8px 12px; border-radius: 20px; background: var(--paper-sub); border: 1px solid var(--line); font-size: 12px; outline: none; }
-.reply-form button { padding: 8px 14px; border-radius: 20px; background: var(--black); color: var(--white); font-size: 11px; font-weight: 800; }
 
 /* TRACK ROWS */
 .section-title-line { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
 .section-title { font-size: 10px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; color: var(--gray); }
-.track-row { display: grid; grid-template-columns: 74px 40px minmax(0, 1fr) 24px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.track-row { display: grid; grid-template-columns: 74px 38px minmax(0, 1fr) 24px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .track-thumb-wrap { position: relative; width: 74px; height: 74px; }
 .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; background: var(--paper-sub); border: 1px solid var(--line); }
 .avatar-badge { position: absolute; top: -6px; left: -6px; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); z-index: 4; cursor: pointer; }
 .avatar-badge-fallback { position: absolute; top: -6px; left: -6px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); background: var(--paper-sub); color: var(--black); display: grid; place-items: center; font-size: 9px; font-weight: bold; z-index: 4; cursor: pointer; }
+.track-play-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--black); color: var(--white); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15); display: flex; align-items: center; justify-content: center; transition: 0.15s; }
+.track-play-btn:active { transform: scale(0.92); }
 .track-meta { min-width: 0; cursor: pointer; }
 .track-meta h4 { font-size: 13.5px; font-weight: 800; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
 .track-meta .artist-name { font-size: 11px; color: var(--gray); margin-top: 3px; font-weight: 500; }
 .track-meta .track-stats { font-size: 9.5px; color: var(--gray); margin-top: 4px; display: flex; gap: 6px; }
 .track-more-btn { font-size: 18px; color: var(--black); cursor: pointer; text-align: right; }
 
-/* MISC RESULTS & ADMIN */
-.search-group-title { font-size: 10px; letter-spacing: .16em; font-weight: bold; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--gray); }
-.artist-result { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.artist-result img, .artist-result .artist-fallback { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
-.artist-fallback { display: grid; place-items: center; background: var(--paper-sub); color: var(--black); font-weight: 800; font-size: 14px; border: 1px solid var(--line); }
+.load-more-wrap { text-align: center; margin: 22px 0 10px; }
+.load-more-btn { padding: 10px 22px; border-radius: 24px; border: 1px solid var(--line); background: var(--paper); color: var(--black); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 
-.admin-track-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.admin-track-info h4 { font-size: 14px; margin: 0 0 4px 0; }
-.admin-track-info p { font-size: 11px; color: var(--gray); margin: 0; }
-.admin-toggle-btn { padding: 6px 12px; border-radius: 14px; font-size: 10px; font-weight: bold; border: 1px solid var(--line); }
-.admin-toggle-btn.featured { background: var(--red); color: #fff; border-color: var(--red); }
+/* LOST TIME (TWEETS) FEED & DELETE */
+.tweet-composer { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 18px; }
+.tweet-composer textarea { width: 100%; min-height: 68px; resize: none; font-size: 13.5px; line-height: 1.45; color: var(--black); outline: none; }
+.tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.tweet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tweet-user { display: flex; align-items: center; gap: 10px; }
+.tweet-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+.tweet-body { font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+.tweet-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--line); }
+.tweet-actions { display: flex; align-items: center; gap: 18px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tweet-act-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gray); transition: 0.15s; }
+.tweet-act-btn.liked { color: var(--red); }
+.tweet-delete-btn { font-size: 11px; font-weight: 800; color: var(--red); padding: 4px 10px; border-radius: 12px; background: rgba(255, 77, 77, 0.12); }
 
-/* CHANNEL & PROFILE TABS */
-.channel-hero { display: flex; align-items: center; gap: 16px; padding: 8px 0 16px; border-bottom: 1px solid var(--line); }
-.channel-avatar { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; background: #111; flex: 0 0 auto; border: 1px solid var(--line); }
-.channel-meta h2 { font-size: 24px; line-height: 1.05; letter-spacing: -.04em; margin: 4px 0; }
-.channel-id { font-size: 10.5px; color: var(--gray); }
-.channel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-
-.sub-tabs { display: flex; gap: 8px; margin: 16px 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.sub-tab-btn { padding: 7px 16px; border-radius: 20px; font-size: 11.5px; font-weight: 800; background: var(--paper-sub); color: var(--gray); border: 1px solid var(--line); transition: all 0.2s ease; }
-.sub-tab-btn.active { background: var(--black); color: var(--white); border-color: var(--black); }
-
-/* DOCK PLAYER WITH CLOSE BUTTON */
-.dock-player { display: none; position: fixed; left: 14px; right: 14px; bottom: 78px; z-index: 400; padding: 8px 12px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; transition: background 0.28s ease; }
+/* DOCK PLAYER */
+.dock-player { display: none; position: fixed; left: 14px; right: 14px; bottom: 78px; z-index: 400; padding: 8px 12px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; }
 .dock-player.open { display: block; }
-.dock-inner { display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px 28px; gap: 10px; align-items: center; }
-.dock-art { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #111; }
+.dock-inner { display: grid; grid-template-columns: 44px minmax(0, 1fr) 38px; gap: 10px; align-items: center; }
+.dock-art { width: 44px; height: 44px; border-radius: 5px; object-fit: cover; background: #111; }
 .dock-meta h5 { font-size: 12px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
-.dock-meta p { font-size: 10px; color: var(--gray); margin-top: 1px; margin-bottom: 0; }
+.dock-meta p { font-size: 10px; color: var(--gray); margin-top: 1px; }
 .dock-progress { width: 100%; height: 2px; background: var(--paper-sub); margin-top: 6px; position: relative; border-radius: 2px; }
 .dock-progress-bar { height: 100%; width: 0; background: var(--black); border-radius: 2px; }
 .dock-times { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--gray); font-weight: 700; margin-top: 3px; }
-.dock-close-btn { width: 28px; height: 28px; border-radius: 50%; background: var(--paper-sub); color: var(--gray); display: grid; place-items: center; font-size: 14px; font-weight: 900; border: 1px solid var(--line); transition: transform 0.15s, color 0.15s; }
-.dock-close-btn:hover { color: var(--red); }
-.dock-close-btn:active { transform: scale(0.85); }
+.dock-play-circle { width: 38px; height: 38px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; margin-left: auto; }
 
-/* FULL-SCREEN PLAYER WITH SPOTIFY-STYLE BACKGROUND VIDEO */
-.full-player-overlay { position: fixed; inset: 0; z-index: 8000; background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; padding: 20px 24px calc(24px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), background 0.28s ease; overflow-y: auto; }
+/* FULL-SCREEN PLAYER (FIXED BUTTON VISIBILITY & ICONS) */
+.full-player-overlay { position: fixed; inset: 0; z-index: 8000; background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; padding: 24px 28px calc(28px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), background 0.28s ease; overflow-y: auto; }
 .full-player-overlay.open { transform: translateY(0); }
-
-.full-bg-video-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 0.6s ease; }
-.full-bg-video-layer.canvas-active { opacity: 1; }
-.full-bg-video-layer video { width: 100%; height: 100%; object-fit: cover; }
-.full-bg-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,13,13,0.48) 0%, rgba(13,13,13,0.35) 45%, rgba(13,13,13,0.82) 100%); }
-body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,242,235,0.55) 0%, rgba(245,242,235,0.4) 45%, rgba(245,242,235,0.88) 100%); }
-
-.full-player-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; }
 .full-player-top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
-.full-player-close { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; font-weight: bold; cursor: pointer; line-height: 1; color: var(--black); background: rgba(128,128,128,0.14); backdrop-filter: blur(8px); }
-
-.full-player-stage { width: 100%; max-width: 330px; margin: 16px auto; aspect-ratio: 1; position: relative; border-radius: 18px; overflow: hidden; background: #111; box-shadow: var(--shadow); border: 1px solid var(--line); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease, max-width 0.55s ease; }
+.full-player-close { width: 40px; height: 40px; border-radius: 50%; background: var(--paper-sub); display: flex; align-items: center; justify-content: center; color: var(--black); }
+.full-player-stage { width: 100%; max-width: 340px; margin: 16px auto; aspect-ratio: 1; position: relative; border-radius: 18px; overflow: hidden; background: #111; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .full-player-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.full-player-stage.canvas-mode {
-  max-width: 110px;
-  margin: 8px auto 12px auto auto;
-  transform: translateX(18px) scale(0.92);
-  opacity: 0.92;
-  border-radius: 12px;
-}
-
-.full-player-meta { width: 100%; max-width: 340px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: space-between; }
-.full-player-titles h2 { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; }
+.full-player-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 2; }
+.full-player-meta { width: 100%; max-width: 340px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.full-player-titles { min-width: 0; flex: 1; }
+.full-player-titles h2 { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .full-player-titles p { font-size: 14px; color: var(--gray); margin-top: 4px; font-weight: 600; }
-.full-player-like-btn { font-size: 25px; color: var(--gray); cursor: pointer; transition: transform 0.15s, color 0.15s; }
-.full-player-like-btn:active { transform: scale(0.85); }
+.full-player-like-btn { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--gray); cursor: pointer; transition: transform 0.15s, color 0.15s; flex: 0 0 auto; }
+.full-player-like-btn:active { transform: scale(0.88); }
 .full-player-like-btn.liked { color: var(--red); }
+.full-player-like-btn.liked svg { fill: var(--red); stroke: var(--red); }
 
 .full-player-scrub { width: 100%; max-width: 340px; margin: 12px auto 0; }
 .full-scrub-bar { width: 100%; height: 4px; background: var(--paper-sub); border-radius: 4px; cursor: pointer; position: relative; }
 .full-scrub-fill { height: 100%; width: 0; background: var(--black); border-radius: 4px; }
 .full-scrub-times { display: flex; justify-content: space-between; font-size: 11px; color: var(--gray); font-weight: 700; margin-top: 6px; }
 
-.full-player-controls { width: 100%; max-width: 340px; margin: 18px auto 8px; display: flex; align-items: center; justify-content: space-between; }
-.full-ctrl-btn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--black); cursor: pointer; transition: transform 0.15s, background 0.2s, color 0.2s; position: relative; }
-.full-ctrl-btn:active { transform: scale(0.88); }
-.full-ctrl-btn.active-mode { background: var(--black); color: var(--white); }
+.full-player-controls { width: 100%; max-width: 340px; margin: 18px auto 10px; display: flex; align-items: center; justify-content: space-between; }
+.full-ctrl-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--black); cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
+.full-ctrl-btn:active { transform: scale(0.9); }
+.full-ctrl-btn.active-repeat { color: var(--red); background: rgba(255, 77, 77, 0.12); }
+.full-play-btn { width: 66px; height: 66px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.full-play-btn:active { transform: scale(0.94); }
 
-@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.repeat-icon-svg.spinning { animation: spinSlow 2.6s linear infinite; }
-.repeat-one-badge { position: absolute; top: 3px; right: 3px; font-size: 9px; font-weight: 900; line-height: 1; padding: 1px 3px; border-radius: 6px; background: var(--red); color: #fff; display: none; }
-.full-ctrl-btn.repeat-one .repeat-one-badge { display: block; }
-
-.full-play-btn { width: 64px; height: 64px; border-radius: 50%; background: var(--black); color: var(--white); display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: transform 0.18s ease; }
-.full-play-btn:active { transform: scale(0.9); }
-
-/* FLOATING PILL TABBAR */
+/* FLOATING PILL TABBAR (6 ITEMS INCLUDING LOST TIME) */
 .pill-nav-container { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 350; display: flex; justify-content: center; pointer-events: none; }
-.pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(380px, 92vw); transition: background 0.28s ease, border-color 0.28s ease; }
-.pill-glider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); background: var(--pill-glider); border-radius: 30px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.28s ease; z-index: 1; pointer-events: none; }
-.pill-item { flex: 1; position: relative; z-index: 2; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--pill-text); border-radius: 30px; transition: color 0.22s ease; user-select: none; }
+.pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(410px, 94vw); }
+.pill-glider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 6); background: var(--pill-glider); border-radius: 30px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.28s ease; z-index: 1; pointer-events: none; }
+.pill-item { flex: 1; position: relative; z-index: 2; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; color: var(--pill-text); border-radius: 30px; transition: color 0.22s ease; user-select: none; white-space: nowrap; }
 .pill-item.active { color: var(--pill-active); }
 
-/* FORMS & UPLOAD PROGRESS WITH SIZE & CANCEL */
+/* FORMS, DRAWER, AUTH, CROPPER */
 .upload-card { background: var(--paper); padding: 20px; border-radius: 14px; border: 1px solid var(--line); max-width: 540px; margin: auto; }
 .field { margin: 12px 0; }
 .field label { display: block; font-size: 9px; font-weight: 800; letter-spacing: .12em; margin-bottom: 6px; color: var(--gray); }
 .field input, .field textarea, .field select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-sub); font-size: 13px; outline: none; color: var(--black); }
 .primary-btn { padding: 11px 20px; background: var(--black); color: var(--white); border-radius: 24px; font-size: 10px; font-weight: 800; letter-spacing: .12em; width: 100%; margin-top: 8px; }
 .small-btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; font-size: 9.5px; background: var(--paper-sub); font-weight: bold; color: var(--black); }
-.toast { position: fixed; left: 50%; bottom: 145px; z-index: 9999; transform: translateX(-50%); padding: 10px 18px; background: var(--black); color: var(--white); border-radius: 30px; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: var(--shadow); }
+.toast { position: fixed; left: 50%; bottom: 140px; z-index: 99999; transform: translateX(-50%); padding: 10px 18px; background: var(--black); color: var(--white); border-radius: 30px; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: var(--shadow); }
+.upload-progress-wrap { display: none; margin-top: 14px; background: var(--paper-sub); border-radius: 20px; height: 18px; position: relative; overflow: hidden; border: 1px solid var(--line); }
+.upload-progress-fill { height: 100%; width: 0%; background: var(--black); border-radius: 20px; transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+.upload-progress-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 900; color: var(--white); mix-blend-mode: difference; }
 
-.upload-box-live { display: none; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--paper-sub); border: 1px solid var(--line); }
-.upload-box-live.show { display: block; }
-.upload-live-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.upload-live-stats { font-size: 10.5px; font-weight: 800; color: var(--black); }
-.upload-cancel-btn { width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; font-weight: 900; display: grid; place-items: center; flex-shrink: 0; }
-.upload-progress-wrap { background: var(--paper); border-radius: 20px; height: 16px; position: relative; overflow: hidden; border: 1px solid var(--line); }
-.upload-progress-fill { height: 100%; width: 0%; background: var(--black); border-radius: 20px; transition: width 0.12s linear; }
-.upload-progress-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; color: var(--white); mix-blend-mode: difference; }
-
-/* DRAWER */
 .drawer { position: fixed; inset: 0; z-index: 500; display: none; background: rgba(0, 0, 0, 0.7); }
 .drawer.open { display: block; }
 .drawer-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 85vw); padding: 22px; background: var(--paper); overflow-y: auto; border-left: 1px solid var(--line); }
@@ -507,22 +324,19 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
 .drawer-list { margin-top: 25px; }
 .drawer-list button, .drawer-list a { width: 100%; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--black); display: block; }
 
-/* AUTH MODAL */
 .auth-overlay { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); }
 .auth-overlay.open { display: flex; }
 .auth-panel { position: relative; width: 100%; max-width: 380px; background: var(--paper); border-radius: 16px; padding: 26px; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .auth-title { font-size: 28px; line-height: .9; letter-spacing: -.05em; margin-bottom: 8px; font-weight: 900; }
 .auth-submit { width: 100%; padding: 13px; margin-top: 12px; border-radius: 25px; background: var(--black); color: var(--white); font-weight: 800; font-size: 11px; letter-spacing: .05em; }
-.auth-feedback-overlay { position: absolute; inset: 0; background: var(--paper); border-radius: 16px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 10; animation: fadeIn 0.22s ease forwards; }
+.auth-feedback-overlay { position: absolute; inset: 0; background: var(--paper); border-radius: 16px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 10; }
 .auth-feedback-overlay.show { display: flex; }
 .auth-spinner { width: 36px; height: 36px; border: 3px solid var(--line); border-top-color: var(--black); border-radius: 50%; animation: spin 0.8s linear infinite; }
-.auth-checkmark { width: 44px; height: 44px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; display: grid; place-items: center; font-size: 22px; color: #22c55e; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
-.btn-google-auth { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 25px; background: var(--paper-sub); color: var(--black); border: 1px solid var(--line); font-size: 11.5px; font-weight: 800; margin-bottom: 14px; cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
-.btn-google-auth:active { transform: scale(0.98); opacity: 0.85; }
+.auth-checkmark { width: 44px; height: 44px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; display: grid; place-items: center; font-size: 22px; color: #22c55e; }
+.btn-google-auth { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 25px; background: var(--paper-sub); color: var(--black); border: 1px solid var(--line); font-size: 11.5px; font-weight: 800; margin-bottom: 14px; cursor: pointer; }
 .auth-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 14px; color: var(--gray); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
-/* CROPPER & BOTTOM SHEETS */
 .crop-overlay { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); }
 .crop-overlay.open { display: flex; }
 .crop-panel { width: min(400px, 100%); background: var(--paper); border-radius: 16px; padding: 18px; border: 1px solid var(--line); }
@@ -540,31 +354,53 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
 .track-options-box button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; font-size: 12px; font-weight: bold; text-align: left; background: var(--paper-sub); color: var(--black); }
 .track-options-box button.danger { color: var(--red); }
 
+.search-group-title { font-size: 10px; letter-spacing: .16em; font-weight: bold; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--gray); }
+.artist-result { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.artist-result img, .artist-result .artist-fallback { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.artist-fallback { display: grid; place-items: center; background: var(--paper-sub); color: var(--black); font-weight: 800; font-size: 14px; border: 1px solid var(--line); }
+.admin-track-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.admin-track-info h4 { font-size: 14px; margin: 0 0 4px 0; }
+.admin-track-info p { font-size: 11px; color: var(--gray); margin: 0; }
+.admin-toggle-btn { padding: 6px 12px; border-radius: 14px; font-size: 10px; font-weight: bold; border: 1px solid var(--line); }
+.admin-toggle-btn.featured { background: var(--red); color: #fff; border-color: var(--red); }
+.channel-hero { display: flex; align-items: center; gap: 16px; padding: 8px 0 20px; border-bottom: 1px solid var(--line); }
+.channel-avatar { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; background: #111; flex: 0 0 auto; border: 1px solid var(--line); }
+.channel-meta h2 { font-size: 26px; line-height: .95; letter-spacing: -.05em; margin: 4px 0; }
+.channel-id { font-size: 10px; color: var(--gray); }
+.channel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
 @media(max-width: 480px){
   .hero-layout { grid-template-columns: 1fr 160px; gap: 8px; }
   .stage-cover, .stage-vinyl { width: 115px; height: 115px; }
   .stage-vinyl { left: 55px; }
-  .track-row { grid-template-columns: 64px 38px minmax(0, 1fr) 20px; gap: 10px; }
+  .track-row { grid-template-columns: 64px 34px minmax(0, 1fr) 20px; gap: 10px; }
   .track-thumb-wrap { width: 64px; height: 64px; }
-  .lost-time-toggle-btn { padding: 0 12px; font-size: 11px; }
+  .track-play-btn { width: 34px; height: 34px; }
 }
 </style>
 </head>
 <body>
 
-<div class="app">
+<!-- SPLASH LOADING SCREEN -->
+<div id="splashScreen" class="splash-screen">
+  <div class="splash-logo-title">LOST SOUND</div>
+  <div class="splash-dots">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+</div>
 
-  <!-- PULL REFRESH INDICATOR -->
+<div id="appRoot" class="app">
+
   <div id="pullRefreshSpinner" class="pull-spinner">UPDATING FEED...</div>
 
-  <!-- TOPBAR -->
   <header class="topbar">
     <div class="top-left">
       <button id="siteBackButton" class="top-menu-btn" title="Back">‹</button>
       <div id="brandLogoBtn" class="brand-logo-btn" role="button" aria-label="Menu">
         <img src="assets/icon.png" alt="Lost Sound" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
       </div>
-
       <div id="socialPopup" class="social-popup">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" class="social-item highlight">
           <span>Download App (APK)</span>
@@ -580,7 +416,6 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
     </div>
   </header>
 
-  <!-- CONTENT -->
   <main class="page">
 
     <!-- HOME -->
@@ -596,7 +431,7 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
         <div class="hero-vinyl-stage">
           <div id="heroVinyl" class="stage-vinyl"></div>
           <div class="stage-cover">
-            <video id="introCoverVideo" autoplay muted loop playsinline preload="metadata" poster="assets/icon.png">
+            <video id="introCoverVideo" autoplay muted loop playsinline preload="none" poster="assets/icon.png">
               <source src="assets/lost-cover.mp4" type="video/mp4">
             </video>
           </div>
@@ -607,6 +442,9 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
         <div class="section-title">LATEST UPLOADS</div>
       </div>
       <div id="latestList"></div>
+      <div id="homeLoadMoreWrap" class="load-more-wrap" style="display:none;">
+        <button id="loadMoreTracksBtn" class="load-more-btn">Load More Tracks</button>
+      </div>
       <div id="homeLoader" class="page-loader"><div class="page-spinner"></div></div>
     </section>
 
@@ -618,7 +456,7 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
             <span class="p-icon-btn" id="promoLikeBtn" title="Like">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
             </span>
-            <span class="p-icon-btn" id="promoAddBtn" title="Add to Library">
+            <span class="p-icon-btn" id="promoAddBtn" title="Add">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </span>
             <span class="p-icon-btn" id="promoShareBtn" title="Share">
@@ -627,12 +465,12 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
           </div>
 
           <div class="promo-exact-art-wrap" id="promoCoverWrap">
-            <img id="promoCover" class="promo-exact-art" src="assets/icon.png" alt="Cover">
+            <img id="promoCover" class="promo-exact-art" src="assets/icon.png" alt="Cover" loading="lazy">
           </div>
 
           <div class="promo-exact-body">
-            <h3 id="promoArtist" class="promo-exact-artist">PORTISHEAD</h3>
-            <p id="promoTitle" class="promo-exact-track">Undenied</p>
+            <h3 id="promoArtist" class="promo-exact-artist">LOST SOUND</h3>
+            <p id="promoTitle" class="promo-exact-track">Track</p>
 
             <div id="promoProgressBarWrap" class="promo-exact-bar">
               <div id="promoProgressFill" class="promo-exact-fill"></div>
@@ -648,7 +486,7 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
               </span>
               <div id="promoPlayBtn" class="p-play-circle">
-                <svg id="promoPlayIcon" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <svg id="promoPlayIcon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               </div>
               <span id="promoNextBtn" class="p-ctrl-arrow">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
@@ -662,7 +500,32 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
         <div class="section-title">FEATURED DISCOVERY</div>
       </div>
       <div id="discoverList"></div>
-      <div id="discoverLoader" class="page-loader"><div class="page-spinner"></div></div>
+    </section>
+
+    <!-- LOST TIME (TWEETS FEED) -->
+    <section id="losttime" class="view">
+      <div class="hero-meta-top">COMMUNITY STREAM</div>
+      <h1 class="hero-title" style="font-size:32px;margin-bottom:14px">LOST TIME</h1>
+
+      <div class="tweet-composer">
+        <textarea id="tweetContentInput" placeholder="Share a thought, lyric, or update..."></textarea>
+        <div id="tweetPhotoPreviewWrap" style="display:none;margin-top:8px;">
+          <img id="tweetPhotoPreview" style="max-height:160px;border-radius:10px;" alt="">
+        </div>
+        <div class="tweet-composer-bar">
+          <label class="small-btn" style="cursor:pointer;">
+            + Photo
+            <input id="tweetImageInput" type="file" accept="image/*" style="display:none;">
+          </label>
+          <button id="postTweetBtn" class="small-btn" style="background:var(--black);color:var(--white);padding:8px 18px;">POST</button>
+        </div>
+      </div>
+
+      <div id="tweetsFeedList"></div>
+      <div id="tweetsLoadMoreWrap" class="load-more-wrap" style="display:none;">
+        <button id="loadMoreTweetsBtn" class="load-more-btn">Load Older Posts</button>
+      </div>
+      <div id="tweetsLoader" class="page-loader"><div class="page-spinner"></div></div>
     </section>
 
     <!-- ADMIN PANEL -->
@@ -673,125 +536,54 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
       <div id="adminTrackList"></div>
     </section>
 
-    <!-- SEARCH + LOST TIME COMPOSER & FEED -->
+    <!-- SEARCH -->
     <section id="search" class="view">
-      <div class="hero-meta-top">LOST TIME & SEARCH</div>
-
-      <div class="search-action-row">
+      <div class="hero-meta-top">SEARCH</div>
+      <div class="search-pill-container">
         <div id="searchPill" class="search-pill">
           <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
-          <input id="searchInput" type="text" placeholder="Search artist, track, post...">
-        </div>
-
-        <button type="button" id="lostTimeToggleBtn" class="lost-time-toggle-btn" title="Open Lost Time Composer">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-          <span>Lost Time</span>
-        </button>
-      </div>
-
-      <!-- SMOOTH COLLAPSIBLE TWEET COMPOSER -->
-      <div id="tweetComposerCollapse" class="tweet-composer-collapse">
-        <div class="tweet-composer">
-          <div class="tweet-composer-top">
-            <div id="composerAvatar" class="tweet-avatar">LS</div>
-            <div style="flex:1;min-width:0;">
-              <textarea id="tweetInput" placeholder="Write a Lost Time post or attach a photo..."></textarea>
-              <div id="tweetPreviewWrap" class="tweet-preview-wrap">
-                <img id="tweetPreviewImg" src="" alt="Preview">
-                <button type="button" id="tweetRemoveImgBtn" class="tweet-preview-remove">×</button>
-              </div>
-            </div>
-          </div>
-          <div class="tweet-composer-bar">
-            <div class="tweet-tools">
-              <button type="button" id="tweetPhotoPickBtn" class="modern-photo-btn">
-                <svg viewBox="0 0 24 24">
-                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                  <polyline points="21 15 16 10 5 21"></polyline>
-                </svg>
-                <span id="tweetPhotoBtnLabel">Photo</span>
-              </button>
-              <input id="tweetImageFile" type="file" accept="image/*" style="display:none">
-            </div>
-            <button type="button" id="publishTweetBtn" class="tweet-post-btn">
-              <svg viewBox="0 0 24 24">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
-              <span>POST</span>
-            </button>
-          </div>
+          <input id="searchInput" type="text" placeholder="Search artist, track...">
         </div>
       </div>
-
       <div id="searchResults"></div>
-
-      <div class="section-title-line">
-        <div class="section-title">LOST TIME FEED</div>
-      </div>
-      <div id="tweetsFeedList"></div>
-      <div id="searchLoader" class="page-loader"><div class="page-spinner"></div></div>
     </section>
 
     <!-- LIBRARY -->
     <section id="library" class="view">
       <div class="hero-meta-top">YOUR ARCHIVE</div>
       <h1 class="hero-title" style="font-size:32px;margin-bottom:6px">MY SOUND</h1>
-
       <div class="library-coverflow-container">
         <div class="library-coverflow-pod" id="libraryCoverflowWrap">
           <div class="library-coverflow-stage" id="libraryCoverflowStage"></div>
         </div>
       </div>
-
       <div class="section-title-line">
         <div class="section-title">SAVED RELEASES</div>
       </div>
       <div id="likedList"></div>
-      <div id="libraryLoader" class="page-loader"><div class="page-spinner"></div></div>
     </section>
 
     <!-- ARTIST CHANNEL -->
     <section id="artist" class="view">
       <div id="artistPage"></div>
-      <div id="artistLoader" class="page-loader"><div class="page-spinner"></div></div>
     </section>
 
     <!-- PROFILE -->
     <section id="profile" class="view">
-      <div style="display:flex;align-items:center;gap:15px;margin-bottom:14px">
-        <div style="width:64px;height:64px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden;flex-shrink:0" id="profileAvatarWrap">
+      <div style="display:flex;align-items:center;gap:15px;margin-bottom:20px">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden" id="profileAvatarWrap">
           <img id="profileAvatar" style="width:100%;height:100%;object-fit:cover;display:none">
           <div id="profileAvatarFallback">LSO</div>
         </div>
         <div>
-          <div class="hero-meta-top">ARTIST & MEMBER</div>
+          <div class="hero-meta-top">ARTIST</div>
           <h2 id="profileName" style="font-size:22px;font-weight:900">LOST SOUND</h2>
           <div id="profileUsername" style="color:var(--gray);font-size:11px">@independent</div>
-          <div class="profile-actions" id="profileActions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div>
+          <div class="profile-actions" id="profileActions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
       </div>
-
-      <div class="sub-tabs" id="profileSubTabs">
-        <button type="button" class="sub-tab-btn active" data-profile-tab="music">Music</button>
-        <button type="button" class="sub-tab-btn" data-profile-tab="lost-time">Lost Time</button>
-      </div>
-
-      <div id="profileMusicTab">
-        <div class="section-title-line"><div class="section-title">MY TRACKS</div></div>
-        <div id="profileTracks"></div>
-      </div>
-
-      <div id="profileLostTimeTab" style="display:none;">
-        <div class="section-title-line"><div class="section-title">MY LOST TIME POSTS</div></div>
-        <div id="profileTweets"></div>
-      </div>
-
-      <div id="profileLoader" class="page-loader"><div class="page-spinner"></div></div>
+      <div class="section-title-line"><div class="section-title">MY TRACKS</div></div>
+      <div id="profileTracks"></div>
     </section>
 
     <!-- EDIT PROFILE -->
@@ -827,21 +619,15 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
         <h2 style="font-size:24px;font-weight:900;margin:6px 0 15px">UPLOAD TRACK</h2>
         <div class="field"><label>AUDIO FILE</label><input id="audioFile" type="file" accept="audio/*"></div>
         <div class="field"><label>COVER ARTWORK</label><input id="coverFile" type="file" accept="image/*"></div>
-        <div class="field"><label>TRACK VIDEO (BACKGROUND CANVAS VIDEO)</label><input id="videoFile" type="file" accept="video/*"></div>
+        <div class="field"><label>TRACK VIDEO (OPTIONAL)</label><input id="videoFile" type="file" accept="video/*"></div>
         <div class="field"><label>TRACK TITLE</label><input id="uploadTitle" placeholder="Title"></div>
         <div class="field"><label>ARTIST NAME</label><input id="uploadArtist" placeholder="Artist"></div>
 
         <button id="publishButton" class="primary-btn">PUBLISH TRACK</button>
 
-        <div id="uploadBoxLive" class="upload-box-live">
-          <div class="upload-live-header">
-            <span id="uploadLiveStats" class="upload-live-stats">0 MB / 0 MB</span>
-            <button type="button" id="uploadCancelBtn" class="upload-cancel-btn" title="Cancel Upload">×</button>
-          </div>
-          <div id="uploadProgressWrap" class="upload-progress-wrap">
-            <div id="uploadProgressFill" class="upload-progress-fill"></div>
-            <div id="uploadProgressText" class="upload-progress-text">0%</div>
-          </div>
+        <div id="uploadProgressWrap" class="upload-progress-wrap">
+          <div id="uploadProgressFill" class="upload-progress-fill"></div>
+          <div id="uploadProgressText" class="upload-progress-text">0%</div>
         </div>
       </div>
     </section>
@@ -863,65 +649,63 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
           <span id="dockDuration">0:00</span>
         </div>
       </div>
-      <button id="dockPlayBtn" class="modern-play-btn" aria-label="Play/Pause"></button>
-      <button id="dockCloseBtn" class="dock-close-btn" title="Stop & Remove" aria-label="Close Player">×</button>
+      <button id="dockPlayBtn" class="dock-play-circle" aria-label="Play or Pause">
+        <svg id="dockPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
     </div>
   </div>
 
-  <!-- FULL-SCREEN EXPANDED MODAL PLAYER -->
+  <!-- FULL-SCREEN EXPANDED MODAL PLAYER (FIXED BUTTONS & HEART LIKE) -->
   <div id="fullPlayerOverlay" class="full-player-overlay">
-    <div id="fullBgVideoLayer" class="full-bg-video-layer">
-      <video id="fullBgVideo" muted loop playsinline></video>
-      <div class="full-bg-scrim"></div>
+    <div class="full-player-top">
+      <button id="fullPlayerClose" class="full-player-close" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+      <div class="hero-meta-top" style="margin:0">NOW PLAYING</div>
+      <div style="width:40px"></div>
     </div>
 
-    <div class="full-player-content">
-      <div class="full-player-top">
-        <button id="fullPlayerClose" class="full-player-close">⌵</button>
-        <div class="hero-meta-top" style="margin:0">NOW PLAYING</div>
-        <div style="width:40px"></div>
+    <div class="full-player-stage">
+      <img id="fullCoverImg" src="" alt="">
+      <video id="fullCoverVideo" autoplay muted loop playsinline></video>
+    </div>
+
+    <div class="full-player-meta">
+      <div class="full-player-titles">
+        <h2 id="fullTitle">Track Title</h2>
+        <p id="fullArtist">Artist Name</p>
       </div>
+      <button id="fullLikeBtn" class="full-player-like-btn" aria-label="Like Track">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+      </button>
+    </div>
 
-      <div id="fullPlayerStage" class="full-player-stage">
-        <img id="fullCoverImg" src="" alt="">
+    <div class="full-player-scrub">
+      <div id="fullScrubBar" class="full-scrub-bar">
+        <div id="fullScrubFill" class="full-scrub-fill"></div>
       </div>
-
-      <div>
-        <div class="full-player-meta">
-          <div class="full-player-titles">
-            <h2 id="fullTitle">Track Title</h2>
-            <p id="fullArtist">Artist Name</p>
-          </div>
-          <button id="fullLikeBtn" class="full-player-like-btn">♡</button>
-        </div>
-
-        <div class="full-player-scrub">
-          <div id="fullScrubBar" class="full-scrub-bar">
-            <div id="fullScrubFill" class="full-scrub-fill"></div>
-          </div>
-          <div class="full-scrub-times">
-            <span id="fullCurrentTime">0:00</span>
-            <span id="fullDuration">0:00</span>
-          </div>
-        </div>
-
-        <div class="full-player-controls">
-          <button id="fullRepeatBtn" class="full-ctrl-btn" title="Repeat Mode">
-            <svg id="repeatIconSvg" class="repeat-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="17 1 21 5 17 9"></polyline>
-              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-              <polyline points="7 23 3 19 7 15"></polyline>
-              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-            </svg>
-            <span class="repeat-one-badge">1</span>
-          </button>
-
-          <button id="fullPrevBtn" class="full-ctrl-btn" title="Previous">«</button>
-          <button id="fullPlayBtn" class="full-play-btn" aria-label="Play/Pause"></button>
-          <button id="fullNextBtn" class="full-ctrl-btn" title="Next">»</button>
-          <div style="width:42px"></div>
-        </div>
+      <div class="full-scrub-times">
+        <span id="fullCurrentTime">0:00</span>
+        <span id="fullDuration">0:00</span>
       </div>
+    </div>
+
+    <div class="full-player-controls">
+      <button id="fullRepeatBtn" class="full-ctrl-btn" aria-label="Repeat">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+      </button>
+      <button id="fullPrevBtn" class="full-ctrl-btn" aria-label="Previous">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+      </button>
+      <button id="fullPlayBtn" class="full-play-btn" aria-label="Play or Pause">
+        <svg id="fullPlayIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
+      <button id="fullNextBtn" class="full-ctrl-btn" aria-label="Next">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+      </button>
+      <button id="fullShareBtn" class="full-ctrl-btn" aria-label="Share">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+      </button>
     </div>
   </div>
 
@@ -931,13 +715,14 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
       <div class="pill-glider" id="pillGlider"></div>
       <button class="pill-item active" data-view="home" data-index="0">Music</button>
       <button class="pill-item" data-view="discover" data-index="1">Discover</button>
-      <button class="pill-item" data-view="search" data-index="2">Search</button>
-      <button class="pill-item" data-view="library" data-index="3">Library</button>
-      <button class="pill-item" data-view="profile" data-index="4">Profile</button>
+      <button class="pill-item" data-view="losttime" data-index="2">Time</button>
+      <button class="pill-item" data-view="search" data-index="3">Search</button>
+      <button class="pill-item" data-view="library" data-index="4">Library</button>
+      <button class="pill-item" data-view="profile" data-index="5">Profile</button>
     </nav>
   </div>
 
-  <!-- DRAWER / DASHBOARD MENU -->
+  <!-- DRAWER -->
   <div id="drawer" class="drawer">
     <aside class="drawer-panel">
       <div class="drawer-head">
@@ -946,11 +731,12 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
       </div>
       <div class="drawer-list">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" style="font-weight:bold;color:var(--black)">
-          📥 Download App
+          Download App
         </a>
         <button data-go="home">Home</button>
         <button data-go="discover">Discover</button>
-        <button data-go="search">Search & Lost Time</button>
+        <button data-go="losttime">Lost Time</button>
+        <button data-go="search">Search</button>
         <button data-go="library">Library</button>
         <button data-go="profile">Profile</button>
         <button data-go="upload">Upload</button>
@@ -997,15 +783,15 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
     </div>
   </div>
 
-  <!-- UNIVERSAL CROPPER MODAL -->
+  <!-- CROPPER -->
   <div id="cropOverlay" class="crop-overlay"><div class="crop-panel"><div id="cropLabel" class="hero-meta-top" style="margin-bottom:10px">ADJUST PHOTO</div><div class="crop-stage circle" id="cropStage"><canvas id="cropCanvas" width="400" height="400"></canvas></div><div class="crop-controls"><button id="cropZoomOut">−</button><input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"><button id="cropZoomIn">+</button></div><div class="crop-actions"><button id="cropCancel">Cancel</button><button id="cropSave" style="background:var(--black);color:var(--white)">USE THIS PHOTO</button></div></div></div>
 
-  <!-- TRACK OPTIONS SHEET -->
+  <!-- TRACK OPTIONS -->
   <div id="trackOptionsSheet" class="track-options-sheet"><div class="track-options-box"><div class="hero-meta-top" id="optionsTrackTitle">TRACK OPTIONS</div><button id="optEditTrack" style="display:none">✎ Edit Track</button><button id="optShareTrack">↗ Share Track</button><button id="optDeleteTrack" class="danger" style="display:none">🗑 Delete Track</button><button id="optCloseTrack" style="margin-top:10px;text-align:center">Cancel</button></div></div>
 
 </div>
 
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="none"></audio>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1015,80 +801,95 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 
 const ADMIN_EMAILS = ["admin@lostsound.com", "amirtalles@gmail.com"];
 
-let tracks = [], artists = [], tweets = [], liked = new Set(), currentIndex = -1, currentUser = null, currentProfile = null;
+const CACHE_KEY_TRACKS = "ls_cached_tracks_v1";
+const CACHE_KEY_ARTISTS = "ls_cached_artists_v1";
+const CACHE_KEY_TWEETS = "ls_cached_tweets_v1";
+const INITIAL_TRACK_BATCH = 6;
+const INITIAL_TWEET_BATCH = 8;
+
+let tracks = [], artists = [], tweets = [];
+let liked = new Set(), likedTweets = new Set();
+let currentIndex = -1, currentUser = null, currentProfile = null;
 let listeningSeconds = 0, lastAudioTime = 0, currentTrackObj = null, authMode = "register", selectedOptionTrack = null;
-let repeatMode = 0; // 0: normal/sequence, 1: repeat playlist, 2: repeat one
-let canvasRevealTimer = null;
-let activeUploadCancelled = false;
-let activeXHRs = new Set();
-let uploadedStorageFiles = [];
-let tweetImageFileData = null;
-let isLostTimeComposerOpen = false;
+let isLooping = false;
+let tracksOffset = 0, hasMoreTracks = true;
+let tweetsOffset = 0, hasMoreTweets = true;
+let selectedTweetImageFile = null;
 
 const loadedPages = new Set();
 const audio = document.getElementById("audio");
+
+const SVG_PLAY_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+const SVG_PAUSE_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+const SVG_PLAY_LG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+const SVG_PAUSE_LG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
 
 let cfCurrentIndex = 0, cfStartX = 0, cfIsDragging = false;
 let cropTarget = "profile", cropFile = null, cropImage = null, cropScale = 1, cropX = 0, cropY = 0, cropDragging = false, cropLastX = 0, cropLastY = 0;
 let croppedAvatarBlob = null, croppedCoverBlob = null, croppedEditCoverBlob = null;
 
-function playIconSVG(isPlaying) {
-  if (isPlaying) {
-    return `<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"></rect><rect x="14" y="4" width="5" height="16" rx="1.5"></rect></svg>`;
-  }
-  return `<svg viewBox="0 0 24 24"><path d="M7 4.8a1 1 0 0 1 1.52-.85l11.2 7.2a1 1 0 0 1 0 1.7l-11.2 7.2A1 1 0 0 1 7 19.2V4.8z"></path></svg>`;
-}
-
-function syncAllPlayStates() {
-  const isAudioPlaying = !audio.paused && !!currentTrackObj;
-
-  document.querySelectorAll("[data-play-index]").forEach(btn => {
-    const idx = Number(btn.dataset.playIndex);
-    const active = isAudioPlaying && currentIndex === idx;
-    btn.innerHTML = playIconSVG(active);
-    btn.classList.toggle("playing", active);
-  });
-
-  const dockPlayBtn = document.getElementById("dockPlayBtn");
-  if (dockPlayBtn) {
-    dockPlayBtn.innerHTML = playIconSVG(isAudioPlaying);
-    dockPlayBtn.classList.toggle("playing", isAudioPlaying);
-  }
-
-  const fullPlayBtn = document.getElementById("fullPlayBtn");
-  if (fullPlayBtn) {
-    fullPlayBtn.innerHTML = playIconSVG(isAudioPlaying);
-  }
-
-  const promoIcon = document.getElementById("promoPlayIcon");
-  if (promoIcon) {
-    promoIcon.innerHTML = isAudioPlaying
-      ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
-      : '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
-  }
-
-  document.getElementById("heroVinyl")?.classList.toggle("playing", isAudioPlaying);
-  const bgVid = document.getElementById("fullBgVideo");
-  if (bgVid && bgVid.src) {
-    if (isAudioPlaying) bgVid.play().catch(()=>{});
-    else bgVid.pause();
-  }
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
-  setupIntroVideo();
   bindButtons();
-  syncAllPlayStates();
+  setupPullToRefresh();
 
+  // ۱. خواندن فوری کش قبلی (تا کاربر در مراجعات بعدی اصلاً معطل لودینگ نشود)
+  hydrateFromCache();
+
+  const hasCachedTracks = tracks.length > 0;
+  if (hasCachedTracks) {
+    renderLatestList();
+    revealAppSmoothly();
+  }
+
+  // ۲. همگام‌سازی جلسه کاربر و دریافت فقط ۶ موزیک اول برای ورود سریع
   await checkSession();
-  await loadInitialHomeData();
-  await loadTweets();
+  await loadArtists();
+  await loadTracksBatch(true);
+
+  if (!hasCachedTracks) {
+    revealAppSmoothly();
+  }
+
+  setupIntroVideo();
   applyRoute(false);
 });
 
+function revealAppSmoothly(){
+  const splash = document.getElementById("splashScreen");
+  const appRoot = document.getElementById("appRoot");
+  if (splash) splash.classList.add("hidden");
+  if (appRoot) appRoot.classList.add("ready");
+}
+
+function hydrateFromCache(){
+  try {
+    const cachedT = localStorage.getItem(CACHE_KEY_TRACKS);
+    const cachedA = localStorage.getItem(CACHE_KEY_ARTISTS);
+    const cachedTw = localStorage.getItem(CACHE_KEY_TWEETS);
+    if (cachedA) artists = JSON.parse(cachedA) || [];
+    if (cachedT) {
+      tracks = JSON.parse(cachedT) || [];
+      tracksOffset = tracks.length;
+    }
+    if (cachedTw) {
+      tweets = JSON.parse(cachedTw) || [];
+      tweetsOffset = tweets.length;
+    }
+  } catch (e) {}
+}
+
+function saveCache(){
+  try {
+    localStorage.setItem(CACHE_KEY_TRACKS, JSON.stringify(tracks.slice(0, 60)));
+    localStorage.setItem(CACHE_KEY_ARTISTS, JSON.stringify(artists.slice(0, 60)));
+    localStorage.setItem(CACHE_KEY_TWEETS, JSON.stringify(tweets.slice(0, 60)));
+  } catch (e) {}
+}
+
 function initTheme(){
-  setTheme(localStorage.getItem("ls_theme") || "night");
+  const savedTheme = localStorage.getItem("ls_theme") || "night";
+  setTheme(savedTheme);
 }
 
 function setTheme(mode){
@@ -1112,61 +913,46 @@ function toggleTheme(){
 function setupIntroVideo(){
   const v = document.getElementById("introCoverVideo");
   if (!v) return;
-  v.loop = true;
-  v.muted = true;
-  v.playsInline = true;
+  v.preload = "metadata";
+  v.play().catch(()=>{});
   v.addEventListener("ended", () => { v.currentTime = 0; v.play().catch(()=>{}); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && v.paused) v.play().catch(()=>{}); });
 }
 
 function freeMemoryForPicker(){
   document.getElementById("introCoverVideo")?.pause();
-  document.getElementById("fullBgVideo")?.pause();
+  document.getElementById("fullCoverVideo")?.pause();
 }
 
 function restoreMemoryAfterPicker(){
   const v = document.getElementById("introCoverVideo");
   if(v && document.querySelector(".view.active")?.id === "home") v.play().catch(()=>{});
-  const bgVid = document.getElementById("fullBgVideo");
-  if(bgVid && bgVid.src && !audio.paused) bgVid.play().catch(()=>{});
 }
 
-function toggleLostTimeComposer(forceState = null) {
-  isLostTimeComposerOpen = typeof forceState === "boolean" ? forceState : !isLostTimeComposerOpen;
-  const box = document.getElementById("tweetComposerCollapse");
-  const btn = document.getElementById("lostTimeToggleBtn");
-  if (box) box.classList.toggle("open", isLostTimeComposerOpen);
-  if (btn) btn.classList.toggle("active", isLostTimeComposerOpen);
-  if (isLostTimeComposerOpen) {
-    setTimeout(() => document.getElementById("tweetInput")?.focus(), 180);
-  }
-}
-
-function handleSelectedTweetPhoto(file) {
-  restoreMemoryAfterPicker();
-  if (!file) return;
-  tweetImageFileData = file;
-  const previewImg = document.getElementById("tweetPreviewImg");
-  const previewWrap = document.getElementById("tweetPreviewWrap");
-  const photoBtn = document.getElementById("tweetPhotoPickBtn");
-  const photoLabel = document.getElementById("tweetPhotoBtnLabel");
-
-  const objectUrl = URL.createObjectURL(file);
-  previewImg.onload = () => {
-    previewWrap.classList.add("show");
-  };
-  previewImg.onerror = () => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      previewImg.src = ev.target.result;
-      previewWrap.classList.add("show");
-    };
-    reader.readAsDataURL(file);
-  };
-  previewImg.src = objectUrl;
-
-  if (photoBtn) photoBtn.classList.add("has-file");
-  if (photoLabel) photoLabel.textContent = "Photo Added";
+function setupPullToRefresh(){
+  let touchStartY = 0, isPulling = false;
+  window.addEventListener('touchstart', (e) => {
+    if (window.scrollY === 0) { touchStartY = e.touches[0].clientY; isPulling = true; }
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!isPulling) return;
+    if (e.touches[0].clientY - touchStartY > 75 && window.scrollY === 0) {
+      const spinner = document.getElementById("pullRefreshSpinner");
+      if (spinner) spinner.style.display = "block";
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', async () => {
+    if (!isPulling) return;
+    isPulling = false;
+    const spinner = document.getElementById("pullRefreshSpinner");
+    if (spinner && spinner.style.display === "block") {
+      await loadTracksBatch(true);
+      if (document.querySelector(".view.active")?.id === "losttime") {
+        await loadTweetsBatch(true);
+      }
+      spinner.style.display = "none";
+      toast("Updated!");
+    }
+  });
 }
 
 function bindButtons(){
@@ -1191,96 +977,53 @@ function bindButtons(){
   document.getElementById("authSubmit").onclick = submitAuth;
   document.getElementById("btnGoogleAuth").onclick = signInWithGoogle;
 
-  // Dock player controls
-  document.getElementById("dockPlayer").onclick = (e) => {
-    if (!e.target.closest("#dockPlayBtn") && !e.target.closest("#dockCloseBtn")) openFullPlayer();
-  };
+  document.getElementById("dockPlayer").onclick = (e) => { if (!e.target.closest("#dockPlayBtn")) openFullPlayer(); };
   document.getElementById("dockPlayBtn").onclick = (e) => { e.stopPropagation(); togglePlay(); };
-  document.getElementById("dockCloseBtn").onclick = (e) => { e.stopPropagation(); stopAndClearPlayer(); };
   document.getElementById("dockProgressWrap").onclick = (e) => { e.stopPropagation(); seekAudio(e); };
 
-  // Promo controls
-  const promoPlay = document.getElementById("promoPlayBtn");
-  if(promoPlay) promoPlay.onclick = (e) => { e.stopPropagation(); togglePlay(); };
-  const promoPrev = document.getElementById("promoPrevBtn");
-  if(promoPrev) promoPrev.onclick = () => prevTrack();
-  const promoNext = document.getElementById("promoNextBtn");
-  if(promoNext) promoNext.onclick = () => nextTrack(true);
-  const promoLike = document.getElementById("promoLikeBtn");
-  if(promoLike) promoLike.onclick = toggleLikeCurrent;
-  const promoAdd = document.getElementById("promoAddBtn");
-  if(promoAdd) promoAdd.onclick = toggleLikeCurrent;
-  const promoShare = document.getElementById("promoShareBtn");
-  if(promoShare) promoShare.onclick = () => shareTrack(currentTrackObj);
-  const promoProg = document.getElementById("promoProgressBarWrap");
-  if(promoProg) promoProg.onclick = (e) => seekAudio(e);
+  document.getElementById("promoPlayBtn").onclick = (e) => { e.stopPropagation(); togglePlay(); };
+  document.getElementById("promoPrevBtn").onclick = () => playIndex(currentIndex <= 0 ? tracks.length - 1 : currentIndex - 1);
+  document.getElementById("promoNextBtn").onclick = nextTrack;
+  document.getElementById("promoLikeBtn").onclick = toggleLikeCurrent;
+  document.getElementById("promoShareBtn").onclick = () => shareTrack(currentTrackObj);
+  document.getElementById("promoProgressBarWrap").onclick = (e) => seekAudio(e);
 
-  // Full player controls
   document.getElementById("fullPlayerClose").onclick = closeFullPlayer;
   document.getElementById("fullPlayBtn").onclick = togglePlay;
-  document.getElementById("fullPrevBtn").onclick = prevTrack;
-  document.getElementById("fullNextBtn").onclick = () => nextTrack(true);
-  document.getElementById("fullRepeatBtn").onclick = cycleRepeatMode;
+  document.getElementById("fullPrevBtn").onclick = () => playIndex(currentIndex <= 0 ? tracks.length - 1 : currentIndex - 1);
+  document.getElementById("fullNextBtn").onclick = nextTrack;
   document.getElementById("fullScrubBar").onclick = seekAudioFull;
   document.getElementById("fullLikeBtn").onclick = toggleLikeCurrent;
-
-  // Search pill click to focus explicitly + Lost Time button
-  const searchPill = document.getElementById("searchPill");
-  const searchInput = document.getElementById("searchInput");
-  if (searchPill && searchInput) {
-    searchPill.onclick = () => {
-      searchPill.classList.add("expanded");
-      searchInput.focus();
-    };
-    searchInput.oninput = runSearch;
-  }
-  document.getElementById("lostTimeToggleBtn").onclick = () => toggleLostTimeComposer();
-
-  // Tweet photo picker & composer
-  const tweetImgInput = document.getElementById("tweetImageFile");
-  const tweetPhotoPickBtn = document.getElementById("tweetPhotoPickBtn");
-  if (tweetPhotoPickBtn && tweetImgInput) {
-    tweetPhotoPickBtn.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      freeMemoryForPicker();
-      tweetImgInput.value = "";
-      tweetImgInput.click();
-    };
-    tweetImgInput.addEventListener("change", (e) => {
-      const f = e.target.files?.[0];
-      handleSelectedTweetPhoto(f);
-    });
-  }
-
-  document.getElementById("tweetRemoveImgBtn").onclick = () => {
-    tweetImageFileData = null;
-    document.getElementById("tweetImageFile").value = "";
-    document.getElementById("tweetPreviewImg").src = "";
-    document.getElementById("tweetPreviewWrap").classList.remove("show");
-    document.getElementById("tweetPhotoPickBtn")?.classList.remove("has-file");
-    const lbl = document.getElementById("tweetPhotoBtnLabel");
-    if (lbl) lbl.textContent = "Photo";
+  document.getElementById("fullShareBtn").onclick = () => shareTrack(currentTrackObj);
+  document.getElementById("fullRepeatBtn").onclick = () => {
+    isLooping = !isLooping;
+    audio.loop = isLooping;
+    document.getElementById("fullRepeatBtn").classList.toggle("active-repeat", isLooping);
+    toast(isLooping ? "Repeat Track: ON" : "Repeat Track: OFF");
   };
-  document.getElementById("publishTweetBtn").onclick = publishTweet;
 
-  // Profile sub-tabs
-  document.querySelectorAll("[data-profile-tab]").forEach(btn => {
-    btn.onclick = () => switchProfileTab(btn.dataset.profileTab);
-  });
+  document.getElementById("loadMoreTracksBtn").onclick = () => loadTracksBatch(false);
+  document.getElementById("loadMoreTweetsBtn").onclick = () => loadTweetsBatch(false);
 
-  // Upload & cancel
+  document.getElementById("tweetImageInput").onchange = (e) => {
+    restoreMemoryAfterPicker();
+    const file = e.target.files[0];
+    if (file) {
+      selectedTweetImageFile = file;
+      const prev = document.getElementById("tweetPhotoPreview");
+      prev.src = URL.createObjectURL(file);
+      document.getElementById("tweetPhotoPreviewWrap").style.display = "block";
+    }
+  };
+  document.getElementById("postTweetBtn").onclick = publishTweet;
+
   document.getElementById("publishButton").onclick = publishTrack;
-  document.getElementById("uploadCancelBtn").onclick = cancelActiveUpload;
   document.getElementById("saveTrackButton").onclick = saveTrackEdit;
+  document.getElementById("searchInput").oninput = runSearch;
 
   document.querySelectorAll("input[type='file']").forEach(inp => {
-    if (inp.id === "tweetImageFile") return;
     inp.removeAttribute("capture");
-    inp.addEventListener("click", (e) => {
-      e.stopPropagation();
-      freeMemoryForPicker();
-    });
+    inp.addEventListener("click", (e) => { e.stopPropagation(); freeMemoryForPicker(); });
   });
 
   document.getElementById("saveProfileButton").onclick = saveProfile;
@@ -1291,8 +1034,8 @@ function bindButtons(){
   document.getElementById("cropCancel").onclick = () => document.getElementById("cropOverlay").classList.remove("open");
   document.getElementById("cropSave").onclick = applyCroppedImage;
   document.getElementById("cropZoom").oninput = e => { cropScale = Number(e.target.value); drawCrop(); };
-  document.getElementById("cropZoomOut").onclick = () => { cropScale = Math.max(1, cropScale - 0.1); document.getElementById("cropZoom").value = cropScale; drawCrop(); };
-  document.getElementById("cropZoomIn").onclick = () => { cropScale = Math.min(3, cropScale + 0.1); document.getElementById("cropZoom").value = cropScale; drawCrop(); };
+  document.getElementById("cropZoomOut").onclick = () => { cropScale = Math.max(1, cropScale - 0.1); drawCrop(); };
+  document.getElementById("cropZoomIn").onclick = () => { cropScale = Math.min(3, cropScale + 0.1); drawCrop(); };
 
   const cropStage = document.getElementById("cropStage");
   cropStage.addEventListener("mousedown", cropPointerStart);
@@ -1309,128 +1052,50 @@ function bindButtons(){
 
   audio.ontimeupdate = updateProgress;
   audio.onplay = () => {
-    syncAllPlayStates();
-    scheduleCanvasVideoIfAvailable();
+    document.getElementById("dockPlayBtn").innerHTML = SVG_PAUSE_SM;
+    document.getElementById("promoPlayIcon").innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+    document.getElementById("fullPlayBtn").innerHTML = SVG_PAUSE_LG;
+    document.getElementById("heroVinyl")?.classList.add("playing");
+    const fv = document.getElementById("fullCoverVideo");
+    if (fv && fv.style.display === "block") fv.play().catch(()=>{});
+    renderLatestList();
   };
   audio.onpause = () => {
-    syncAllPlayStates();
+    document.getElementById("dockPlayBtn").innerHTML = SVG_PLAY_SM;
+    document.getElementById("promoPlayIcon").innerHTML = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+    document.getElementById("fullPlayBtn").innerHTML = SVG_PLAY_LG;
+    document.getElementById("heroVinyl")?.classList.remove("playing");
+    document.getElementById("fullCoverVideo")?.pause();
+    renderLatestList();
   };
-  audio.onended = handleTrackEnded;
-}
-
-function cycleRepeatMode() {
-  repeatMode = (repeatMode + 1) % 3;
-  const btn = document.getElementById("fullRepeatBtn");
-  const icon = document.getElementById("repeatIconSvg");
-  if (!btn || !icon) return;
-
-  btn.classList.remove("active-mode", "repeat-one");
-  icon.classList.remove("spinning");
-
-  if (repeatMode === 0) toast("Repeat: Off (Sequence)");
-  else if (repeatMode === 1) { btn.classList.add("active-mode"); icon.classList.add("spinning"); toast("Repeat: All Tracks"); }
-  else if (repeatMode === 2) { btn.classList.add("active-mode", "repeat-one"); icon.classList.add("spinning"); toast("Repeat: Current Track (1)"); }
-}
-
-function handleTrackEnded() {
-  if (repeatMode === 2 && currentTrackObj) {
-    audio.currentTime = 0;
-    audio.play().catch(()=>{});
-    return;
-  }
-  if (!tracks.length) return;
-  if (repeatMode === 1) nextTrack(true);
-  else if (currentIndex < tracks.length - 1) nextTrack(true);
-  else syncAllPlayStates();
-}
-
-function scheduleCanvasVideoIfAvailable() {
-  clearTimeout(canvasRevealTimer);
-  const bgLayer = document.getElementById("fullBgVideoLayer");
-  const bgVid = document.getElementById("fullBgVideo");
-  const stage = document.getElementById("fullPlayerStage");
-
-  if (!currentTrackObj || !currentTrackObj.video) {
-    bgLayer?.classList.remove("canvas-active");
-    stage?.classList.remove("canvas-mode");
-    return;
-  }
-
-  if (bgVid.src !== currentTrackObj.video) {
-    bgVid.src = currentTrackObj.video;
-    bgVid.load();
-  }
-
-  canvasRevealTimer = setTimeout(() => {
-    if (!audio.paused && currentTrackObj?.video) {
-      bgLayer?.classList.add("canvas-active");
-      stage?.classList.add("canvas-mode");
-      bgVid.play().catch(()=>{});
-    }
-  }, 3000);
-}
-
-function stopAndClearPlayer() {
-  clearTimeout(canvasRevealTimer);
-  audio.pause();
-  audio.removeAttribute("src");
-  audio.load();
-  currentIndex = -1;
-  currentTrackObj = null;
-  listeningSeconds = 0;
-  lastAudioTime = 0;
-
-  document.getElementById("dockPlayer").classList.remove("open");
-  document.getElementById("dockProgressBar").style.width = "0%";
-  document.getElementById("dockCurrentTime").textContent = "0:00";
-  document.getElementById("dockDuration").textContent = "0:00";
-
-  const bgLayer = document.getElementById("fullBgVideoLayer");
-  const bgVid = document.getElementById("fullBgVideo");
-  const stage = document.getElementById("fullPlayerStage");
-  bgLayer?.classList.remove("canvas-active");
-  stage?.classList.remove("canvas-mode");
-  if (bgVid) { bgVid.pause(); bgVid.removeAttribute("src"); }
-
-  closeFullPlayer();
-  syncAllPlayStates();
+  audio.onended = () => { if (!isLooping) nextTrack(); };
 }
 
 function openFullPlayer(){
   if (!currentTrackObj) return;
   document.getElementById("fullPlayerOverlay")?.classList.add("open");
-  if (currentTrackObj.video && !audio.paused) {
-    const bgVid = document.getElementById("fullBgVideo");
-    if (bgVid && bgVid.src) bgVid.play().catch(()=>{});
-  }
+  const fv = document.getElementById("fullCoverVideo");
+  if (fv && fv.style.display === "block" && !audio.paused) fv.play().catch(()=>{});
 }
-
-function closeFullPlayer(){
-  document.getElementById("fullPlayerOverlay")?.classList.remove("open");
-}
-
-function closeDrawer() { document.getElementById("drawer")?.classList.remove("open"); }
+function closeFullPlayer(){ document.getElementById("fullPlayerOverlay")?.classList.remove("open"); }
+function closeDrawer(){ document.getElementById("drawer")?.classList.remove("open"); }
 
 function openAuth(mode = "register") {
   authMode = mode;
   document.getElementById("authFeedbackOverlay")?.classList.remove("show");
   const title = document.getElementById("authTitle"), submit = document.getElementById("authSubmit");
   const nameField = document.getElementById("authNameField"), passField = document.getElementById("authPasswordField");
-  const googleSection = document.getElementById("googleAuthSection"), forgotRow = document.getElementById("authForgotRow");
-  const switchBtn = document.getElementById("authSwitchBtn");
+  const googleSection = document.getElementById("googleAuthSection"), forgotRow = document.getElementById("authForgotRow"), switchBtn = document.getElementById("authSwitchBtn");
 
   if (mode === "register") {
     title.textContent = "REGISTER"; submit.textContent = "CREATE ACCOUNT";
-    nameField.style.display = "block"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "none";
-    switchBtn.textContent = "Switch to Login";
+    nameField.style.display = "block"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "none"; switchBtn.textContent = "Switch to Login";
   } else if (mode === "login") {
     title.textContent = "LOGIN"; submit.textContent = "LOGIN";
-    nameField.style.display = "none"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "block";
-    switchBtn.textContent = "Switch to Register";
-  } else if (mode === "forgot") {
+    nameField.style.display = "none"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "block"; switchBtn.textContent = "Switch to Register";
+  } else {
     title.textContent = "RESET PASSWORD"; submit.textContent = "SEND RESET LINK";
-    nameField.style.display = "none"; passField.style.display = "none"; googleSection.style.display = "none"; forgotRow.style.display = "none";
-    switchBtn.textContent = "Back to Login";
+    nameField.style.display = "none"; passField.style.display = "none"; googleSection.style.display = "none"; forgotRow.style.display = "none"; switchBtn.textContent = "Back to Login";
   }
   document.getElementById("authOverlay")?.classList.add("open");
 }
@@ -1444,31 +1109,24 @@ async function checkSession(){
     if (currentUser) {
       const { data: p } = await supabaseClient.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
       currentProfile = p || { id: currentUser.id, display_name: currentUser.email.split("@")[0], username: "artist" };
+      await loadLikes();
     } else {
       currentProfile = null;
+      liked.clear();
+      likedTweets.clear();
     }
   } catch (err) {
-    currentUser = null; currentProfile = null;
+    currentUser = null;
+    currentProfile = null;
   }
 
   const adminBtn = document.getElementById("adminMenuBtn");
   if(adminBtn){
-    const isAdmin = currentUser && (ADMIN_EMAILS.includes(currentUser.email) || currentProfile?.username === "admin" || currentUser.email.startsWith("admin@"));
+    const isAdmin = currentUser && (ADMIN_EMAILS.includes(currentUser.email) || currentProfile?.username === "admin");
     adminBtn.style.display = isAdmin ? "block" : "none";
   }
-
-  const compAv = document.getElementById("composerAvatar");
-  if (compAv) {
-    if (currentProfile?.avatar_url) {
-      compAv.innerHTML = `<img src="${safeURL(currentProfile.avatar_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-    } else {
-      compAv.textContent = ((currentProfile?.display_name || "LS")[0] || "L").toUpperCase();
-    }
-  }
-
   renderProfile();
-  const authBtn = document.getElementById("authMenuButton");
-  if (authBtn) authBtn.textContent = currentUser ? "Logout" : "Register / Login";
+  document.getElementById("authMenuButton").textContent = currentUser ? "Logout" : "Register / Login";
 }
 
 async function signInWithGoogle(){
@@ -1488,11 +1146,8 @@ async function submitAuth(){
   if (!email) return toast("Enter your email.");
   if (authMode !== "forgot" && !password) return toast("Enter password.");
 
-  const fbOverlay = document.getElementById("authFeedbackOverlay"), spinner = document.getElementById("authSpinner");
-  const checkmark = document.getElementById("authCheckmark"), fbText = document.getElementById("authFeedbackText");
-
-  spinner.style.display = "block"; checkmark.style.display = "none";
-  fbText.textContent = authMode === "forgot" ? "SENDING LINK..." : "VERIFYING...";
+  const fbOverlay = document.getElementById("authFeedbackOverlay"), spinner = document.getElementById("authSpinner"), checkmark = document.getElementById("authCheckmark"), fbText = document.getElementById("authFeedbackText");
+  spinner.style.display = "block"; checkmark.style.display = "none"; fbText.textContent = "VERIFYING...";
   fbOverlay.classList.add("show");
 
   try {
@@ -1510,24 +1165,20 @@ async function submitAuth(){
       if (error) throw error;
       currentUser = data.user;
       fbText.textContent = "WELCOME BACK!";
-    } else if (authMode === "forgot") {
+    } else {
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
       if (error) throw error;
       fbText.textContent = "RESET LINK SENT!";
     }
-
     spinner.style.display = "none"; checkmark.style.display = "grid";
+
     setTimeout(async () => {
       fbOverlay.classList.remove("show");
       document.getElementById("authOverlay").classList.remove("open");
-      document.getElementById("authEmail").value = "";
-      if(document.getElementById("authPassword")) document.getElementById("authPassword").value = "";
-      loadedPages.clear();
       await checkSession();
-      await loadInitialHomeData();
-      await loadTweets();
+      renderTweetsFeed();
       applyRoute(false);
-    }, 1000);
+    }, 900);
   } catch(e) {
     fbOverlay.classList.remove("show");
     toast(e.message || "Authentication failed.");
@@ -1536,19 +1187,11 @@ async function submitAuth(){
 
 async function logout(){
   await supabaseClient.auth.signOut();
-  currentUser = null; currentProfile = null; liked.clear(); loadedPages.clear();
-  renderProfile(); renderLibrary();
+  currentUser = null; currentProfile = null;
+  liked.clear(); likedTweets.clear();
+  renderProfile(); renderLibrary(); renderTweetsFeed();
   document.getElementById("adminMenuBtn").style.display = "none";
   toast("Logged out.");
-}
-
-async function loadInitialHomeData(){
-  const loader = document.getElementById("homeLoader");
-  if (loader) loader.classList.add("show");
-  await loadArtists();
-  await loadTracks();
-  if (loader) loader.classList.remove("show");
-  loadedPages.add("home");
 }
 
 async function loadArtists(){
@@ -1566,40 +1209,82 @@ async function loadArtists(){
       const p = pmap.get(a.user_id) || {};
       return { id: a.id, userId: a.user_id, name: a.name || p.display_name || "Artist", username: a.username || p.username || "", avatar: p.avatar_url || "" };
     });
-  } catch(e){ artists = []; }
+    saveCache();
+  } catch(e){}
 }
 
-async function loadTracks(){
+// لود تدریجی و سریع موزیک‌ها (در ابتدا فقط ۶ موزیک اول)
+async function loadTracksBatch(reset = false){
+  const loader = document.getElementById("homeLoader");
+  const moreWrap = document.getElementById("homeLoadMoreWrap");
+  if (loader) loader.classList.add("show");
+
   try {
+    if (reset) {
+      tracksOffset = 0;
+      hasMoreTracks = true;
+    }
+    const from = tracksOffset;
+    const to = from + INITIAL_TRACK_BATCH - 1;
+
     const { data, error } = await supabaseClient
       .from("tracks")
       .select("id,artist_id,title,description,cover_url,audio_url,video_url,duration_seconds,play_count,is_featured,created_at,artists(id,user_id,name,username)")
       .eq("is_published", true)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .range(from, to);
 
-    if (error || !data) return;
-    tracks = data.map(t => {
-      const a = Array.isArray(t.artists) ? t.artists[0] : t.artists;
-      return {
-        id: t.id, artistId: t.artist_id, artistUserId: a?.user_id || "",
-        title: t.title, description: t.description || "", cover: t.cover_url,
-        audio: t.audio_url, video: t.video_url || "", isFeatured: t.is_featured || false,
-        duration: formatSeconds(t.duration_seconds || 0), artist: a?.name || "Unknown Artist",
-        username: a?.username || "", plays: t.play_count || 0, date: formatDate(t.created_at)
-      };
-    });
+    if (!error && data) {
+      const mapped = data.map(t => {
+        const a = Array.isArray(t.artists) ? t.artists[0] : t.artists;
+        return {
+          id: t.id,
+          artistId: t.artist_id,
+          artistUserId: a?.user_id || "",
+          title: t.title,
+          description: t.description || "",
+          cover: t.cover_url,
+          audio: t.audio_url,
+          video: t.video_url || "",
+          isFeatured: t.is_featured || false,
+          duration: formatSeconds(t.duration_seconds || 0),
+          artist: a?.name || "Unknown Artist",
+          username: a?.username || "",
+          plays: t.play_count || 0,
+          date: formatDate(t.created_at)
+        };
+      });
 
-    renderLatestList();
-    syncAllPlayStates();
-  } catch(e) {}
+      if (reset) {
+        tracks = mapped;
+      } else {
+        const existingIds = new Set(tracks.map(x => x.id));
+        mapped.forEach(item => { if (!existingIds.has(item.id)) tracks.push(item); });
+      }
+
+      tracksOffset = tracks.length;
+      hasMoreTracks = data.length === INITIAL_TRACK_BATCH;
+      saveCache();
+      renderLatestList();
+      loadedPages.add("home");
+    }
+  } catch(e) {} finally {
+    if (loader) loader.classList.remove("show");
+    if (moreWrap) moreWrap.style.display = hasMoreTracks ? "block" : "none";
+  }
 }
 
 async function loadLikes(){
-  if (!currentUser) { liked.clear(); renderLibrary(); return; }
-  const { data } = await supabaseClient.from("track_likes").select("track_id").eq("user_id", currentUser.id);
-  liked = new Set((data || []).map(x => x.track_id));
-  updateFullLikeBtn();
-  renderLibrary();
+  if (!currentUser) return;
+  try {
+    const { data } = await supabaseClient.from("track_likes").select("track_id").eq("user_id", currentUser.id);
+    liked = new Set((data || []).map(x => x.track_id));
+    updateFullLikeBtn();
+  } catch(e) {}
+  try {
+    const { data: tLikes } = await supabaseClient.from("tweet_likes").select("tweet_id").eq("user_id", currentUser.id);
+    likedTweets = new Set((tLikes || []).map(x => x.tweet_id));
+  } catch(e) {}
 }
 
 function renderLatestList(){
@@ -1607,23 +1292,20 @@ function renderLatestList(){
   if (!container) return;
   container.innerHTML = tracks.map((t, i) => trackRowHTML(t, i)).join("");
   bindTrackClicks(container);
-  syncAllPlayStates();
 }
 
 function trackRowHTML(t, i){
   const artist = artistById(t.artistId);
-  const avatar = artist?.avatar
-    ? `<img class="avatar-badge" data-artist-avatar="${t.artistId}" src="${safeURL(artist.avatar)}" alt="">`
-    : `<div class="avatar-badge-fallback" data-artist-avatar="${t.artistId}">${escapeHTML((t.artist||"A")[0].toUpperCase())}</div>`;
+  const avatar = artist?.avatar ? `<img class="avatar-badge" data-artist-avatar="${t.artistId}" src="${safeURL(artist.avatar)}" alt="" loading="lazy">` : `<div class="avatar-badge-fallback" data-artist-avatar="${t.artistId}">${escapeHTML((t.artist||"A")[0].toUpperCase())}</div>`;
   const isPlaying = currentIndex >= 0 && tracks[currentIndex]?.id === t.id && !audio.paused;
 
   return `
     <div class="track-row">
       <div class="track-thumb-wrap">
         ${avatar}
-        <img class="track-thumb" src="${safeURL(t.cover)}" alt="">
+        <img class="track-thumb" src="${safeURL(t.cover)}" alt="" loading="lazy">
       </div>
-      <button class="modern-play-btn ${isPlaying ? 'playing' : ''}" data-play-index="${i}" aria-label="Play">${playIconSVG(isPlaying)}</button>
+      <button class="track-play-btn" data-play-index="${i}" aria-label="Play">${isPlaying ? SVG_PAUSE_SM : SVG_PLAY_SM}</button>
       <div class="track-meta" data-track-meta="${i}">
         <h4>${escapeHTML(t.title)}</h4>
         <div class="artist-name">${escapeHTML(t.artist)}</div>
@@ -1639,19 +1321,11 @@ function bindTrackClicks(container){
     b.onclick = (e) => {
       e.stopPropagation();
       const i = Number(b.dataset.playIndex);
-      if (currentIndex === i) togglePlay();
-      else playIndex(i);
+      if (currentIndex === i && !audio.paused) audio.pause(); else playIndex(i);
     };
   });
-  container.querySelectorAll("[data-track-meta]").forEach(b => {
-    b.onclick = () => playIndex(Number(b.dataset.trackMeta));
-  });
-  container.querySelectorAll("[data-artist-avatar]").forEach(b => {
-    b.onclick = (e) => {
-      e.stopPropagation();
-      navigate("artist", { artistId: b.dataset.artistAvatar });
-    };
-  });
+  container.querySelectorAll("[data-track-meta]").forEach(b => b.onclick = () => playIndex(Number(b.dataset.trackMeta)));
+  container.querySelectorAll("[data-artist-avatar]").forEach(b => b.onclick = (e) => { e.stopPropagation(); navigate("artist", { artistId: b.dataset.artistAvatar }); });
   container.querySelectorAll("[data-track-sheet]").forEach(b => {
     b.onclick = (e) => {
       e.stopPropagation();
@@ -1663,6 +1337,207 @@ function bindTrackClicks(container){
 
 function artistById(id){ return artists.find(a => String(a.id) === String(id)); }
 
+// ==========================================================================
+// LOST TIME (TWEETS) - WITH LIKE & OWNER DELETE
+// ==========================================================================
+async function loadTweetsBatch(reset = false){
+  const loader = document.getElementById("tweetsLoader");
+  const moreWrap = document.getElementById("tweetsLoadMoreWrap");
+  if (loader) loader.classList.add("show");
+
+  try {
+    if (reset) {
+      tweetsOffset = 0;
+      hasMoreTweets = true;
+    }
+    const from = tweetsOffset;
+    const to = from + INITIAL_TWEET_BATCH - 1;
+
+    const { data, error } = await supabaseClient
+      .from("tweets")
+      .select("id,user_id,content,image_url,likes_count,created_at")
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (!error && data) {
+      const userIds = [...new Set(data.map(x => x.user_id).filter(Boolean))];
+      let profMap = new Map();
+      if (userIds.length) {
+        const { data: profs } = await supabaseClient.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds);
+        if (profs) profMap = new Map(profs.map(p => [p.id, p]));
+      }
+
+      const mapped = data.map(tw => {
+        const p = profMap.get(tw.user_id) || {};
+        return {
+          id: tw.id,
+          userId: tw.user_id,
+          content: tw.content || "",
+          imageUrl: tw.image_url || "",
+          likesCount: tw.likes_count || 0,
+          authorName: p.display_name || "Artist",
+          authorUsername: p.username || "user",
+          authorAvatar: p.avatar_url || "",
+          date: formatDate(tw.created_at)
+        };
+      });
+
+      if (reset) {
+        tweets = mapped;
+      } else {
+        const seen = new Set(tweets.map(x => x.id));
+        mapped.forEach(item => { if (!seen.has(item.id)) tweets.push(item); });
+      }
+
+      tweetsOffset = tweets.length;
+      hasMoreTweets = data.length === INITIAL_TWEET_BATCH;
+      saveCache();
+      renderTweetsFeed();
+      loadedPages.add("losttime");
+    }
+  } catch (e) {} finally {
+    if (loader) loader.classList.remove("show");
+    if (moreWrap) moreWrap.style.display = hasMoreTweets ? "block" : "none";
+  }
+}
+
+function renderTweetsFeed(){
+  const box = document.getElementById("tweetsFeedList");
+  if (!box) return;
+
+  if (!tweets.length) {
+    box.innerHTML = "<p style='font-size:12px;color:var(--gray);text-align:center;padding:24px 0;'>No posts yet. Be the first to share!</p>";
+    return;
+  }
+
+  box.innerHTML = tweets.map(tw => {
+    const isOwner = currentUser && (String(tw.userId) === String(currentUser.id) || ADMIN_EMAILS.includes(currentUser.email));
+    const isLiked = likedTweets.has(tw.id);
+    const avatarHtml = tw.authorAvatar
+      ? `<img class="tweet-avatar" src="${safeURL(tw.authorAvatar)}" alt="" loading="lazy">`
+      : `<div class="tweet-avatar">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
+
+    return `
+      <div class="tweet-card" id="tweet-card-${tw.id}">
+        <div class="tweet-head">
+          <div class="tweet-user">
+            ${avatarHtml}
+            <div>
+              <div style="font-size:13px;font-weight:800;">${escapeHTML(tw.authorName)}</div>
+              <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
+            </div>
+          </div>
+          ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">Delete</button>` : ""}
+        </div>
+        ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
+        ${tw.imageUrl ? `<img class="tweet-img" src="${safeURL(tw.imageUrl)}" alt="" loading="lazy">` : ""}
+        <div class="tweet-actions">
+          <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            <span>${Number(tw.likesCount || 0)}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function publishTweet(){
+  if (!currentUser) return openAuth("login");
+  const content = document.getElementById("tweetContentInput").value.trim();
+  if (!content && !selectedTweetImageFile) return toast("Write something or attach a photo.");
+
+  const btn = document.getElementById("postTweetBtn");
+  btn.disabled = true; btn.textContent = "POSTING...";
+
+  try {
+    let imageUrl = null;
+    if (selectedTweetImageFile) {
+      const safeName = (selectedTweetImageFile.name || "photo.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${currentUser.id}/${Date.now()}-${safeName}`;
+      const { error: upErr } = await supabaseClient.storage.from("tweets").upload(path, selectedTweetImageFile, { upsert: false });
+      if (!upErr) {
+        imageUrl = supabaseClient.storage.from("tweets").getPublicUrl(path).data.publicUrl;
+      }
+    }
+
+    const { data, error } = await supabaseClient
+      .from("tweets")
+      .insert({ user_id: currentUser.id, content, image_url: imageUrl, likes_count: 0 })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    tweets.unshift({
+      id: data.id,
+      userId: currentUser.id,
+      content: data.content || "",
+      imageUrl: data.image_url || "",
+      likesCount: 0,
+      authorName: currentProfile?.display_name || "Artist",
+      authorUsername: currentProfile?.username || "user",
+      authorAvatar: currentProfile?.avatar_url || "",
+      date: "Just now"
+    });
+    saveCache();
+    renderTweetsFeed();
+
+    document.getElementById("tweetContentInput").value = "";
+    document.getElementById("tweetImageInput").value = "";
+    document.getElementById("tweetPhotoPreviewWrap").style.display = "none";
+    selectedTweetImageFile = null;
+    toast("Posted to Lost Time!");
+  } catch (e) {
+    toast(e.message || "Could not post.");
+  } finally {
+    btn.disabled = false; btn.textContent = "POST";
+  }
+}
+
+async function deleteTweet(tweetId){
+  if (!currentUser) return;
+  if (!confirm("Delete this post?")) return;
+
+  try {
+    const { error } = await supabaseClient.from("tweets").delete().eq("id", tweetId).eq("user_id", currentUser.id);
+    if (error) throw error;
+
+    tweets = tweets.filter(t => String(t.id) !== String(tweetId));
+    likedTweets.delete(tweetId);
+    saveCache();
+    renderTweetsFeed();
+    toast("Post deleted.");
+  } catch (e) {
+    toast(e.message || "Delete failed.");
+  }
+}
+
+async function toggleTweetLike(tweetId){
+  if (!currentUser) return openAuth("login");
+  const tw = tweets.find(x => String(x.id) === String(tweetId));
+  if (!tw) return;
+
+  const alreadyLiked = likedTweets.has(tweetId);
+  if (alreadyLiked) {
+    likedTweets.delete(tweetId);
+    tw.likesCount = Math.max(0, Number(tw.likesCount || 0) - 1);
+    renderTweetsFeed();
+    await supabaseClient.from("tweet_likes").delete().eq("user_id", currentUser.id).eq("tweet_id", tweetId);
+    await supabaseClient.from("tweets").update({ likes_count: tw.likesCount }).eq("id", tweetId);
+  } else {
+    likedTweets.add(tweetId);
+    tw.likesCount = Number(tw.likesCount || 0) + 1;
+    renderTweetsFeed();
+    await supabaseClient.from("tweet_likes").insert({ user_id: currentUser.id, tweet_id: tweetId });
+    await supabaseClient.from("tweets").update({ likes_count: tw.likesCount }).eq("id", tweetId);
+  }
+  saveCache();
+}
+
+// ==========================================================================
+// DISCOVER, LIBRARY, PLAYER & UPLOAD
+// ==========================================================================
 function renderDiscover(){
   const promoSection = document.getElementById("featuredPromoSection");
   const promoTrack = tracks.find(t => t.isFeatured) || tracks[0];
@@ -1678,10 +1553,8 @@ function renderDiscover(){
     disc.innerHTML = tracks.map((t, i) => trackRowHTML(t, i)).join("");
     bindTrackClicks(disc);
   }
-  syncAllPlayStates();
 }
 
-// 3D COVERFLOW
 function renderLibrary(){
   const c = document.getElementById("likedList");
   const lt = tracks.filter(t => liked.has(t.id));
@@ -1691,7 +1564,7 @@ function renderLibrary(){
   if (stage && pool.length) {
     stage.innerHTML = pool.map((t, i) => `
       <div class="coverflow-item" data-cf-index="${i}" onclick="handleCoverflowClick(${i}, ${lt.length > 0})">
-        <img src="${safeURL(t.cover)}" alt="">
+        <img src="${safeURL(t.cover)}" alt="" loading="lazy">
         <div class="cf-meta">
           <h4>${escapeHTML(t.title)}</h4>
           <p>${escapeHTML(t.artist)}</p>
@@ -1701,11 +1574,9 @@ function renderLibrary(){
     updateCoverflow3D();
     setupCoverflowGestures(pool.length);
   }
-
   if (!c) return;
-  c.innerHTML = lt.length ? lt.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No saved tracks yet. Like any track to add it here.</p>";
+  c.innerHTML = lt.length ? lt.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No saved tracks yet. Tap the heart on any track to save it here.</p>";
   bindTrackClicks(c);
-  syncAllPlayStates();
 }
 
 function updateCoverflow3D(){
@@ -1723,11 +1594,10 @@ function updateCoverflow3D(){
       item.style.transform = `translateX(0px) translateZ(50px) rotateY(0deg) scale(1.18)`;
       item.classList.add("active");
     } else {
-      const direction = offset > 0 ? 1 : -1;
-      const tx = offset * 68 + (direction * 22);
-      item.style.opacity = absOffset === 1 ? "0.95" : absOffset === 2 ? "0.7" : absOffset === 3 ? "0.4" : "0.15";
+      const dir = offset > 0 ? 1 : -1;
+      item.style.opacity = absOffset === 1 ? "0.95" : absOffset === 2 ? "0.7" : "0.35";
       item.style.pointerEvents = "auto"; item.style.zIndex = `${30 - absOffset}`; item.style.filter = "brightness(0.7)";
-      item.style.transform = `translateX(${tx}px) translateZ(${-60 * absOffset}px) rotateY(${direction * -38}deg) scale(${Math.max(0.65, 1 - (absOffset * 0.12))})`;
+      item.style.transform = `translateX(${offset * 68 + dir * 22}px) translateZ(${-60 * absOffset}px) rotateY(${dir * -38}deg) scale(${Math.max(0.65, 1 - absOffset * 0.12)})`;
       item.classList.remove("active");
     }
   });
@@ -1736,8 +1606,7 @@ function updateCoverflow3D(){
 function handleCoverflowClick(index, fromLikedOnly){
   if (index === cfCurrentIndex) {
     const pool = fromLikedOnly ? tracks.filter(t => liked.has(t.id)) : tracks;
-    const trackToPlay = pool[index];
-    if (trackToPlay) playIndex(tracks.indexOf(trackToPlay));
+    if (pool[index]) playIndex(tracks.indexOf(pool[index]));
   } else {
     cfCurrentIndex = index;
     updateCoverflow3D();
@@ -1748,7 +1617,6 @@ function setupCoverflowGestures(poolLen){
   const wrap = document.getElementById("libraryCoverflowWrap");
   if (!wrap) return;
   wrap.ontouchstart = (e) => { cfStartX = e.touches[0].clientX; cfIsDragging = true; };
-  wrap.ontouchmove = () => {};
   wrap.ontouchend = (e) => {
     if (!cfIsDragging) return;
     cfIsDragging = false;
@@ -1758,374 +1626,36 @@ function setupCoverflowGestures(poolLen){
   };
 }
 
-function renderAdminPanel(){
-  const list = document.getElementById("adminTrackList");
-  if (!list) return;
-  list.innerHTML = tracks.map(t => `
-    <div class="admin-track-item">
-      <div class="admin-track-info">
-        <h4>${escapeHTML(t.title)}</h4>
-        <p>${escapeHTML(t.artist)} • ${t.plays} plays</p>
-      </div>
-      <button class="admin-toggle-btn ${t.isFeatured ? 'featured' : ''}" onclick="toggleFeaturedTrack('${t.id}', ${t.isFeatured})">
-        ${t.isFeatured ? '★ Promoted (Active)' : '☆ Set as Promoted'}
-      </button>
-    </div>
-  `).join("");
-}
-
-async function toggleFeaturedTrack(trackId, currentStatus){
-  try {
-    if (!currentStatus) {
-      await supabaseClient.from("tracks").update({ is_featured: false }).neq("id", "00000000-0000-0000-0000-000000000000");
-    }
-    const { error } = await supabaseClient.from("tracks").update({ is_featured: !currentStatus }).eq("id", trackId);
-    if (error) throw error;
-    toast(!currentStatus ? "Track set as Top Promoted!" : "Promoted track removed.");
-    loadedPages.clear();
-    await loadTracks();
-    renderAdminPanel();
-  } catch(e) { toast(e.message || "Failed to update status."); }
-}
-
-// TWEETS / LOST TIME SOCIAL FEED
-async function loadTweets(){
-  try {
-    const { data, error } = await supabaseClient
-      .from("tweets")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (error) return;
-    tweets = data || [];
-    renderTweetsFeed(tweets, document.getElementById("tweetsFeedList"));
-    if (currentUser) {
-      renderTweetsFeed(tweets.filter(t => t.user_id === currentUser.id), document.getElementById("profileTweets"));
-    }
-  } catch(e) {}
-}
-
-async function publishTweet(){
-  if (!currentUser) return openAuth("login");
-  const content = document.getElementById("tweetInput").value.trim();
-  if (!content && !tweetImageFileData) return toast("Write something or attach a photo.");
-
-  const btn = document.getElementById("publishTweetBtn");
-  btn.disabled = true;
-
-  try {
-    let imageUrl = null;
-    if (tweetImageFileData) {
-      const ext = (tweetImageFileData.name.split(".").pop() || "jpg").toLowerCase();
-      const path = `${currentUser.id}/${Date.now()}-tweet.${ext}`;
-      const { error: upErr } = await supabaseClient.storage.from("tweets").upload(path, tweetImageFileData, { upsert: false });
-      if (upErr) throw upErr;
-      imageUrl = supabaseClient.storage.from("tweets").getPublicUrl(path).data.publicUrl;
-    }
-
-    const authorName = currentProfile?.display_name || currentUser.email.split("@")[0];
-    const authorUsername = currentProfile?.username || currentUser.email.split("@")[0];
-    const authorAvatar = currentProfile?.avatar_url || null;
-
-    const { error: insErr } = await supabaseClient.from("tweets").insert({
-      user_id: currentUser.id,
-      author_name: authorName,
-      author_username: authorUsername,
-      author_avatar: authorAvatar,
-      content: content || " ",
-      image_url: imageUrl
-    });
-    if (insErr) throw insErr;
-
-    document.getElementById("tweetInput").value = "";
-    tweetImageFileData = null;
-    document.getElementById("tweetImageFile").value = "";
-    document.getElementById("tweetPreviewImg").src = "";
-    document.getElementById("tweetPreviewWrap").classList.remove("show");
-    document.getElementById("tweetPhotoPickBtn")?.classList.remove("has-file");
-    const lbl = document.getElementById("tweetPhotoBtnLabel");
-    if (lbl) lbl.textContent = "Photo";
-
-    toggleLostTimeComposer(false);
-    toast("Posted to Lost Time!");
-    await loadTweets();
-  } catch(e) {
-    toast(e.message || "Failed to post.");
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function renderTweetsFeed(list, container){
-  if (!container) return;
-  if (!list.length) {
-    container.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No posts yet.</p>";
-    return;
-  }
-
-  container.innerHTML = list.map(tw => {
-    const matchedArtist = artists.find(a => a.userId === tw.user_id);
-    const avHtml = tw.author_avatar
-      ? `<img class="tweet-avatar" src="${safeURL(tw.author_avatar)}" alt="">`
-      : `<div class="tweet-avatar">${escapeHTML((tw.author_name||"U")[0].toUpperCase())}</div>`;
-
-    return `
-      <div class="tweet-card" data-tweet-id="${tw.id}">
-        <div class="tweet-head">
-          <div class="tweet-author-box" onclick="openUserChannelByUserId('${tw.user_id}')">
-            ${avHtml}
-            <div>
-              <div class="tweet-author-name">${escapeHTML(tw.author_name)}</div>
-              <div class="tweet-author-handle">@${escapeHTML(tw.author_username)}</div>
-            </div>
-          </div>
-          <span class="tweet-time">${formatDate(tw.created_at)}</span>
-        </div>
-        <div class="tweet-body">${escapeHTML(tw.content)}</div>
-        ${tw.image_url ? `<img class="tweet-media-img" src="${safeURL(tw.image_url)}" alt="">` : ""}
-        <div class="tweet-actions">
-          <button type="button" class="tweet-action-btn" onclick="toggleTweetReplies('${tw.id}')">
-            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            <span>Reply / Comments</span>
-          </button>
-          ${matchedArtist ? `
-            <button type="button" class="tweet-action-btn" onclick="navigate('artist', { artistId: '${matchedArtist.id}' })">
-              <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-              <span>Channel</span>
-            </button>
-          ` : ""}
-        </div>
-        <div id="replies-${tw.id}" class="tweet-replies-box">
-          <div id="replies-list-${tw.id}"></div>
-          <div class="reply-form">
-            <input type="text" id="reply-input-${tw.id}" placeholder="Write a reply...">
-            <button type="button" onclick="submitTweetReply('${tw.id}')">Reply</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function openUserChannelByUserId(userId) {
-  const art = artists.find(a => a.userId === userId);
-  if (art) navigate("artist", { artistId: art.id });
-  else toast("Artist channel not found.");
-}
-
-async function toggleTweetReplies(tweetId){
-  const box = document.getElementById(`replies-${tweetId}`);
-  if (!box) return;
-  const isOpen = box.classList.toggle("open");
-  if (isOpen) await loadTweetComments(tweetId);
-}
-
-async function loadTweetComments(tweetId){
-  const listEl = document.getElementById(`replies-list-${tweetId}`);
-  if (!listEl) return;
-  listEl.innerHTML = `<div style="font-size:10px;color:var(--gray)">Loading...</div>`;
-  try {
-    const { data } = await supabaseClient
-      .from("tweet_comments")
-      .select("*")
-      .eq("tweet_id", tweetId)
-      .order("created_at", { ascending: true });
-
-    const comments = data || [];
-    listEl.innerHTML = comments.length
-      ? comments.map(c => `<div class="reply-item"><strong>${escapeHTML(c.author_name)} <span style="color:var(--gray);font-weight:500">@${escapeHTML(c.author_username)}</span></strong><span>${escapeHTML(c.comment_text)}</span></div>`).join("")
-      : `<div style="font-size:10.5px;color:var(--gray);margin-bottom:6px">No replies yet. Be the first!</div>`;
-  } catch(e) {
-    listEl.innerHTML = `<div style="font-size:10.5px;color:var(--gray)">Could not load replies.</div>`;
-  }
-}
-
-async function submitTweetReply(tweetId){
-  if (!currentUser) return openAuth("login");
-  const input = document.getElementById(`reply-input-${tweetId}`);
-  const text = input?.value.trim();
-  if (!text) return toast("Write a reply first.");
-
-  try {
-    const authorName = currentProfile?.display_name || currentUser.email.split("@")[0];
-    const authorUsername = currentProfile?.username || currentUser.email.split("@")[0];
-    const { error } = await supabaseClient.from("tweet_comments").insert({
-      tweet_id: tweetId,
-      user_id: currentUser.id,
-      author_name: authorName,
-      author_username: authorUsername,
-      comment_text: text
-    });
-    if (error) throw error;
-    input.value = "";
-    await loadTweetComments(tweetId);
-  } catch(e) {
-    toast(e.message || "Reply failed.");
-  }
-}
-
-function runSearch(){
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-  const box = document.getElementById("searchResults");
-  const feedEl = document.getElementById("tweetsFeedList");
-
-  if (!q) {
-    box.innerHTML = "";
-    renderTweetsFeed(tweets, feedEl);
-    return;
-  }
-
-  const ar = artists.filter(a => (a.name + " " + a.username).toLowerCase().includes(q));
-  const tr = tracks.filter(t => (t.title + " " + t.artist).toLowerCase().includes(q));
-  const tw = tweets.filter(item => (item.content + " " + item.author_name + " " + item.author_username).toLowerCase().includes(q));
-
-  let out = "";
-  if (ar.length) {
-    out += `<div class="search-group-title">CHANNELS & ARTISTS</div>` + ar.map(a => `
-      <div class="artist-result" onclick="navigate('artist', { artistId: '${a.id}' })">
-        ${a.avatar ? `<img src="${safeURL(a.avatar)}">` : `<div class="artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`}
-        <div><strong>${escapeHTML(a.name)}</strong><br><small style="color:var(--gray)">@${escapeHTML(a.username)}</small></div>
-      </div>
-    `).join("");
-  }
-  if (tr.length) {
-    out += `<div class="search-group-title">TRACKS</div>` + tr.map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
-  }
-  box.innerHTML = out || "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No matching tracks or channels.</p>";
-  bindTrackClicks(box);
-  syncAllPlayStates();
-
-  renderTweetsFeed(tw, feedEl);
-}
-
-function switchProfileTab(tab) {
-  document.querySelectorAll("[data-profile-tab]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.profileTab === tab);
-  });
-  document.getElementById("profileMusicTab").style.display = tab === "music" ? "block" : "none";
-  document.getElementById("profileLostTimeTab").style.display = tab === "lost-time" ? "block" : "none";
-  if (tab === "lost-time" && currentUser) {
-    renderTweetsFeed(tweets.filter(t => t.user_id === currentUser.id), document.getElementById("profileTweets"));
-  }
-}
-
-function renderProfile(){
-  const pName = document.getElementById("profileName"), pUser = document.getElementById("profileUsername");
-  const pActs = document.getElementById("profileActions"), pTracks = document.getElementById("profileTracks");
-  const avatarImg = document.getElementById("profileAvatar"), fallback = document.getElementById("profileAvatarFallback");
-
-  if (!currentUser) {
-    if(pName) pName.textContent = "LOST SOUND";
-    if(pUser) pUser.textContent = "@guest";
-    if(avatarImg) avatarImg.style.display = "none";
-    if(fallback) fallback.style.display = "grid";
-    if(pActs) pActs.innerHTML = `<button class="small-btn" onclick="openAuth('login')">Login / Register</button>`;
-    if(pTracks) pTracks.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your tracks.</p>";
-    document.getElementById("profileTweets").innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your Lost Time posts.</p>";
-    return;
-  }
-
-  if(pName) pName.textContent = currentProfile?.display_name || "Artist";
-  if(pUser) pUser.textContent = "@" + (currentProfile?.username || "user");
-  if (currentProfile?.avatar_url) {
-    avatarImg.src = currentProfile.avatar_url; avatarImg.style.display = "block"; fallback.style.display = "none";
-  } else {
-    avatarImg.style.display = "none"; fallback.style.display = "grid";
-  }
-
-  pActs.innerHTML = `<button class="small-btn" onclick="navigate('editProfile')">Edit Profile</button><button class="small-btn" onclick="navigate('upload')">+ Upload</button><button class="small-btn" onclick="logout()">Logout</button>`;
-
-  const mine = tracks.filter(t => t.artistUserId === currentUser.id);
-  pTracks.innerHTML = mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No uploads yet.</p>";
-  bindTrackClicks(pTracks);
-  syncAllPlayStates();
-
-  renderTweetsFeed(tweets.filter(t => t.user_id === currentUser.id), document.getElementById("profileTweets"));
-}
-
-function renderArtistChannel(id){
-  const a = artistById(id), c = document.getElementById("artistPage");
-  if (!c) return;
-  if (!a) { c.innerHTML = "<p style='padding:20px'>Channel not found.</p>"; return; }
-  const mine = tracks.filter(t => String(t.artistId) === String(a.id));
-  const userTweets = tweets.filter(tw => tw.user_id === a.userId);
-  const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
-  const isOwner = currentUser && a.userId === currentUser.id;
-
-  c.innerHTML = `
-    <div class="channel-hero">
-      ${av}
-      <div class="channel-meta">
-        <div class="hero-meta-top">ARTIST CHANNEL</div>
-        <h2>${escapeHTML(a.name)}</h2>
-        <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
-        <div class="channel-actions">
-          ${isOwner ? `<button class="small-btn" id="editChannelBtn">✎ Edit Channel</button>` : ''}
-          <button class="small-btn" id="shareChannelBtn">↗ Share Profile</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="sub-tabs">
-      <button type="button" class="sub-tab-btn active" id="chTabMusic">Music (${mine.length})</button>
-      <button type="button" class="sub-tab-btn" id="chTabLostTime">Lost Time (${userTweets.length})</button>
-    </div>
-
-    <div id="chMusicSection">
-      <div id="channelTrackList">${mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray)'>No tracks.</p>"}</div>
-    </div>
-    <div id="chLostTimeSection" style="display:none;">
-      <div id="channelTweetList"></div>
-    </div>
-  `;
-
-  bindTrackClicks(c);
-  syncAllPlayStates();
-  renderTweetsFeed(userTweets, document.getElementById("channelTweetList"));
-
-  document.getElementById("chTabMusic").onclick = () => {
-    document.getElementById("chTabMusic").classList.add("active");
-    document.getElementById("chTabLostTime").classList.remove("active");
-    document.getElementById("chMusicSection").style.display = "block";
-    document.getElementById("chLostTimeSection").style.display = "none";
-  };
-  document.getElementById("chTabLostTime").onclick = () => {
-    document.getElementById("chTabLostTime").classList.add("active");
-    document.getElementById("chTabMusic").classList.remove("active");
-    document.getElementById("chLostTimeSection").style.display = "block";
-    document.getElementById("chMusicSection").style.display = "none";
-  };
-  document.getElementById("shareChannelBtn").onclick = () => shareProfile(a);
-  if (isOwner) document.getElementById("editChannelBtn").onclick = () => navigate("editProfile");
-}
-
 function selectTrack(i){
   if (i < 0 || i >= tracks.length) return;
-  clearTimeout(canvasRevealTimer);
-  document.getElementById("fullBgVideoLayer")?.classList.remove("canvas-active");
-  document.getElementById("fullPlayerStage")?.classList.remove("canvas-mode");
-
   currentIndex = i;
   currentTrackObj = tracks[i];
-  listeningSeconds = 0;
-  lastAudioTime = 0;
+  listeningSeconds = 0; lastAudioTime = 0;
 
   document.getElementById("dockTitle").textContent = currentTrackObj.title;
   document.getElementById("dockArtist").textContent = currentTrackObj.artist;
   document.getElementById("dockImg").src = currentTrackObj.cover;
   document.getElementById("dockPlayer").classList.add("open");
 
-  const promoTitle = document.getElementById("promoTitle");
-  if (promoTitle) promoTitle.textContent = currentTrackObj.title;
-  const promoArtist = document.getElementById("promoArtist");
-  if (promoArtist) promoArtist.textContent = currentTrackObj.artist;
-  const promoCover = document.getElementById("promoCover");
-  if (promoCover) promoCover.src = currentTrackObj.cover;
+  document.getElementById("promoTitle").textContent = currentTrackObj.title;
+  document.getElementById("promoArtist").textContent = currentTrackObj.artist;
+  document.getElementById("promoCover").src = currentTrackObj.cover;
 
   document.getElementById("fullTitle").textContent = currentTrackObj.title;
   document.getElementById("fullArtist").textContent = currentTrackObj.artist;
   document.getElementById("fullCoverImg").src = currentTrackObj.cover;
 
+  const fv = document.getElementById("fullCoverVideo");
+  if (fv) {
+    if (currentTrackObj.video) {
+      fv.src = currentTrackObj.video;
+      fv.oncanplay = () => { fv.style.display = "block"; if (!audio.paused) fv.play().catch(()=>{}); };
+      fv.load();
+    } else {
+      fv.removeAttribute("src");
+      fv.style.display = "none";
+    }
+  }
   updateFullLikeBtn();
 }
 
@@ -2137,32 +1667,22 @@ function playIndex(i){
     audio.load();
     audio.play().catch(()=>{});
   }
-  syncAllPlayStates();
+  renderLatestList();
 }
 
 function togglePlay(){
   if (currentIndex < 0) { if (tracks.length) playIndex(0); return; }
   if (audio.paused) audio.play().catch(()=>{}); else audio.pause();
-  syncAllPlayStates();
 }
 
-function prevTrack(){
-  if (!tracks.length) return;
-  playIndex(currentIndex <= 0 ? tracks.length - 1 : currentIndex - 1);
-}
-
-function nextTrack(forceLoop = false){
-  if (!tracks.length) return;
-  if (currentIndex >= tracks.length - 1 && !forceLoop && repeatMode === 0) return;
-  playIndex((currentIndex + 1) % tracks.length);
-}
+function nextTrack(){ if (tracks.length) playIndex((currentIndex + 1) % tracks.length); }
 
 function updateProgress(){
   if (!audio.duration) return;
   if (!audio.paused && audio.currentTime > 0) {
-    const timeDelta = audio.currentTime - lastAudioTime;
-    if (timeDelta > 0 && timeDelta < 1.5) {
-      listeningSeconds += timeDelta;
+    const delta = audio.currentTime - lastAudioTime;
+    if (delta > 0 && delta < 1.5) {
+      listeningSeconds += delta;
       if (listeningSeconds >= 60) {
         listeningSeconds = 0;
         if (currentTrackObj) countPlay(currentTrackObj);
@@ -2172,12 +1692,9 @@ function updateProgress(){
   lastAudioTime = audio.currentTime;
   const pct = (audio.currentTime / audio.duration) * 100;
 
-  const promoFill = document.getElementById("promoProgressFill");
-  if(promoFill) promoFill.style.width = pct + "%";
-  const promoCur = document.getElementById("promoCurrentTime");
-  if(promoCur) promoCur.textContent = formatSeconds(audio.currentTime);
-  const promoDur = document.getElementById("promoDuration");
-  if(promoDur) promoDur.textContent = formatSeconds(audio.duration);
+  document.getElementById("promoProgressFill").style.width = pct + "%";
+  document.getElementById("promoCurrentTime").textContent = formatSeconds(audio.currentTime);
+  document.getElementById("promoDuration").textContent = formatSeconds(audio.duration);
 
   document.getElementById("dockProgressBar").style.width = pct + "%";
   document.getElementById("dockCurrentTime").textContent = formatSeconds(audio.currentTime);
@@ -2201,29 +1718,25 @@ function seekAudio(e){
   audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
   lastAudioTime = audio.currentTime;
 }
-
-function seekAudioFull(e){
-  if (!audio.duration) return;
-  const rect = e.currentTarget.getBoundingClientRect();
-  audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
-  lastAudioTime = audio.currentTime;
-}
+function seekAudioFull(e){ seekAudio(e); }
 
 async function toggleLikeCurrent(){
   if (!currentUser) return openAuth("login");
   if (!currentTrackObj) return;
   const id = currentTrackObj.id;
   if (liked.has(id)) {
-    await supabaseClient.from("track_likes").delete().eq("user_id", currentUser.id).eq("track_id", id);
     liked.delete(id);
+    updateFullLikeBtn();
+    renderLibrary();
     toast("Removed from Library");
+    await supabaseClient.from("track_likes").delete().eq("user_id", currentUser.id).eq("track_id", id);
   } else {
-    await supabaseClient.from("track_likes").insert({ user_id: currentUser.id, track_id: id });
     liked.add(id);
+    updateFullLikeBtn();
+    renderLibrary();
     toast("Saved to Library!");
+    await supabaseClient.from("track_likes").insert({ user_id: currentUser.id, track_id: id });
   }
-  updateFullLikeBtn();
-  renderLibrary();
 }
 
 function updateFullLikeBtn(){
@@ -2231,30 +1744,194 @@ function updateFullLikeBtn(){
   const promoLikeBtn = document.getElementById("promoLikeBtn");
   if (!currentTrackObj) return;
   const isLiked = liked.has(currentTrackObj.id);
-  if(btn) { btn.textContent = isLiked ? "♥" : "♡"; btn.classList.toggle("liked", isLiked); }
-  if(promoLikeBtn){ promoLikeBtn.classList.toggle("liked", isLiked); }
+  if (btn) btn.classList.toggle("liked", isLiked);
+  if (promoLikeBtn) promoLikeBtn.classList.toggle("liked", isLiked);
 }
 
-// CROPPER
+async function publishTrack(){
+  if (!currentUser) return openAuth("login");
+  const aFile = document.getElementById("audioFile").files[0];
+  const cFile = croppedCoverBlob || document.getElementById("coverFile").files[0];
+  const vFile = document.getElementById("videoFile").files[0];
+  const title = document.getElementById("uploadTitle").value.trim();
+  const artistName = document.getElementById("uploadArtist").value.trim();
+  if (!aFile || !cFile || !title) return toast("Fill required fields.");
+
+  const btn = document.getElementById("publishButton"), progressWrap = document.getElementById("uploadProgressWrap"), progressFill = document.getElementById("uploadProgressFill"), progressText = document.getElementById("uploadProgressText");
+  btn.disabled = true; btn.textContent = "UPLOADING...";
+  progressWrap.style.display = "block";
+
+  function updateUploadProgress(pct){ progressFill.style.width = pct + "%"; progressText.textContent = Math.round(pct) + "%"; }
+
+  try {
+    let { data: art, error: artErr } = await supabaseClient.from("artists").select("*").eq("user_id", currentUser.id).maybeSingle();
+    if (artErr) throw artErr;
+    if (!art) {
+      const { data: newArt, error: newArtErr } = await supabaseClient.from("artists").insert({
+        user_id: currentUser.id, name: artistName || currentProfile?.display_name || "Artist", username: currentProfile?.username || "artist"
+      }).select().single();
+      if (newArtErr || !newArt) throw newArtErr || new Error("Artist profile error.");
+      art = newArt;
+    }
+
+    updateUploadProgress(15);
+    const cPath = `${currentUser.id}/${Date.now()}-cover.jpg`;
+    const { error: coverErr } = await supabaseClient.storage.from("covers").upload(cPath, cFile, { upsert: false, contentType: "image/jpeg" });
+    if (coverErr) throw new Error("Cover upload: " + coverErr.message);
+    updateUploadProgress(45);
+
+    const safeAudioName = (aFile.name || "track.mp3").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const aPath = `${currentUser.id}/${Date.now()}-${safeAudioName}`;
+    const { error: audioErr } = await supabaseClient.storage.from("audio").upload(aPath, aFile, { upsert: false, contentType: aFile.type || "audio/mpeg" });
+    if (audioErr) throw new Error("Audio upload: " + audioErr.message);
+    updateUploadProgress(80);
+
+    let vUrl = null;
+    if (vFile) {
+      const safeVideoName = (vFile.name || "video.mp4").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const vPath = `${currentUser.id}/${Date.now()}-${safeVideoName}`;
+      const { error: videoErr } = await supabaseClient.storage.from("videos").upload(vPath, vFile, { upsert: false, contentType: vFile.type || "video/mp4" });
+      if (videoErr) throw new Error("Video upload: " + videoErr.message);
+      vUrl = supabaseClient.storage.from("videos").getPublicUrl(vPath).data.publicUrl;
+    }
+
+    const aUrl = supabaseClient.storage.from("audio").getPublicUrl(aPath).data.publicUrl;
+    const cUrl = supabaseClient.storage.from("covers").getPublicUrl(cPath).data.publicUrl;
+
+    const payload = { artist_id: art.id, title, cover_url: cUrl, audio_url: aUrl, play_count: 0, is_published: true, is_featured: false };
+    if (vUrl) payload.video_url = vUrl;
+
+    const { error: dbErr } = await supabaseClient.from("tracks").insert(payload);
+    if (dbErr) throw new Error("Database: " + dbErr.message);
+
+    updateUploadProgress(100);
+    setTimeout(async () => {
+      toast("Track published!");
+      document.getElementById("audioFile").value = "";
+      document.getElementById("coverFile").value = "";
+      document.getElementById("videoFile").value = "";
+      croppedCoverBlob = null;
+      progressWrap.style.display = "none";
+      await loadTracksBatch(true);
+      navigate("home");
+    }, 350);
+  } catch(e) {
+    toast(e.message || "Upload failed.");
+    progressWrap.style.display = "none";
+  } finally {
+    btn.disabled = false; btn.textContent = "PUBLISH TRACK";
+  }
+}
+
+function renderAdminPanel(){
+  const list = document.getElementById("adminTrackList");
+  if (!list) return;
+  list.innerHTML = tracks.map(t => `
+    <div class="admin-track-item">
+      <div class="admin-track-info"><h4>${escapeHTML(t.title)}</h4><p>${escapeHTML(t.artist)} • ${t.plays} plays</p></div>
+      <button class="admin-toggle-btn ${t.isFeatured ? 'featured' : ''}" onclick="toggleFeaturedTrack('${t.id}', ${t.isFeatured})">${t.isFeatured ? '★ Promoted' : '☆ Promote'}</button>
+    </div>
+  `).join("");
+}
+
+async function toggleFeaturedTrack(trackId, currentStatus){
+  try {
+    if (!currentStatus) await supabaseClient.from("tracks").update({ is_featured: false }).neq("id", "00000000-0000-0000-0000-000000000000");
+    const { error } = await supabaseClient.from("tracks").update({ is_featured: !currentStatus }).eq("id", trackId);
+    if (error) throw error;
+    toast("Updated!");
+    await loadTracksBatch(true);
+    renderAdminPanel();
+  } catch(e) { toast(e.message || "Failed."); }
+}
+
+function animateSearchPill(){
+  const pill = document.getElementById("searchPill"), input = document.getElementById("searchInput");
+  if (!pill) return;
+  pill.classList.remove("expanded");
+  setTimeout(() => { pill.classList.add("expanded"); if (input) input.focus(); }, 80);
+}
+
+function runSearch(){
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const box = document.getElementById("searchResults");
+  if (!q) { box.innerHTML = ""; return; }
+  const ar = artists.filter(a => (a.name + " " + a.username).toLowerCase().includes(q));
+  const tr = tracks.filter(t => (t.title + " " + t.artist).toLowerCase().includes(q));
+  let out = "";
+  if (ar.length) {
+    out += `<div class="search-group-title">ARTISTS</div>` + ar.map(a => `
+      <div class="artist-result" onclick="navigate('artist', { artistId: '${a.id}' })">
+        ${a.avatar ? `<img src="${safeURL(a.avatar)}">` : `<div class="artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`}
+        <div><strong>${escapeHTML(a.name)}</strong><br><small style="color:var(--gray)">@${escapeHTML(a.username)}</small></div>
+      </div>
+    `).join("");
+  }
+  if (tr.length) out += `<div class="search-group-title">TRACKS</div>` + tr.map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
+  box.innerHTML = out || "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No results.</p>";
+  bindTrackClicks(box);
+}
+
+function renderProfile(){
+  const pName = document.getElementById("profileName"), pUser = document.getElementById("profileUsername"), pActs = document.getElementById("profileActions"), pTracks = document.getElementById("profileTracks");
+  const avatarImg = document.getElementById("profileAvatar"), fallback = document.getElementById("profileAvatarFallback");
+  if (!currentUser) {
+    pName.textContent = "LOST SOUND"; pUser.textContent = "@guest";
+    avatarImg.style.display = "none"; fallback.style.display = "grid";
+    pActs.innerHTML = `<button class="small-btn" onclick="openAuth('login')">Login / Register</button>`;
+    pTracks.innerHTML = "<p style='font-size:11px;color:var(--gray);margin-top:10px'>Login to view your tracks.</p>";
+    return;
+  }
+  pName.textContent = currentProfile?.display_name || "Artist";
+  pUser.textContent = "@" + (currentProfile?.username || "user");
+  if (currentProfile?.avatar_url) { avatarImg.src = currentProfile.avatar_url; avatarImg.style.display = "block"; fallback.style.display = "none"; }
+  else { avatarImg.style.display = "none"; fallback.style.display = "grid"; }
+  pActs.innerHTML = `<button class="small-btn" onclick="navigate('editProfile')">Edit Profile</button><button class="small-btn" onclick="navigate('upload')">+ Upload</button><button class="small-btn" onclick="logout()">Logout</button>`;
+  const mine = tracks.filter(t => t.artistUserId === currentUser.id);
+  pTracks.innerHTML = mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray);margin-top:10px'>No uploads yet.</p>";
+  bindTrackClicks(pTracks);
+}
+
+function renderArtistChannel(id){
+  const a = artistById(id), c = document.getElementById("artistPage");
+  if (!c) return;
+  if (!a) { c.innerHTML = "<p style='padding:20px'>Channel not found.</p>"; return; }
+  const mine = tracks.filter(t => String(t.artistId) === String(a.id));
+  const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
+  const isOwner = currentUser && a.userId === currentUser.id;
+  c.innerHTML = `
+    <div class="channel-hero">
+      ${av}
+      <div class="channel-meta">
+        <div class="hero-meta-top">ARTIST CHANNEL</div>
+        <h2>${escapeHTML(a.name)}</h2>
+        <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
+        <div class="channel-actions">
+          ${isOwner ? `<button class="small-btn" id="editChannelBtn">✎ Edit Channel</button>` : ''}
+          <button class="small-btn" id="shareChannelBtn">↗ Share Profile</button>
+        </div>
+      </div>
+    </div>
+    <div class="section-title-line"><div class="section-title">RELEASES (${mine.length})</div></div>
+    <div>${mine.length ? mine.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray)'>No tracks.</p>"}</div>
+  `;
+  bindTrackClicks(c);
+  document.getElementById("shareChannelBtn").onclick = () => shareProfile(a);
+  if (isOwner) document.getElementById("editChannelBtn").onclick = () => navigate("editProfile");
+}
+
 function startCropping(file, target){
   if (!file) return;
   cropTarget = target;
   const stage = document.getElementById("cropStage");
-  if (target === "profile") {
-    stage.className = "crop-stage circle";
-    document.getElementById("cropLabel").textContent = "ADJUST PROFILE PHOTO";
-  } else {
-    stage.className = "crop-stage square";
-    document.getElementById("cropLabel").textContent = "ADJUST COVER ARTWORK";
-  }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
+  stage.className = target === "profile" ? "crop-stage circle" : "crop-stage square";
+  document.getElementById("cropLabel").textContent = target === "profile" ? "ADJUST PROFILE PHOTO" : "ADJUST COVER ARTWORK";
+  const url = URL.createObjectURL(file), img = new Image();
   img.onload = () => {
     cropFile = file; cropImage = img; cropScale = 1; cropX = 0; cropY = 0;
     document.getElementById("cropZoom").value = "1";
     document.getElementById("cropOverlay").classList.add("open");
-    drawCrop();
-    URL.revokeObjectURL(url);
+    drawCrop(); URL.revokeObjectURL(url);
   };
   img.src = url;
 }
@@ -2265,35 +1942,30 @@ function drawCrop(){
   if (!cropImage) return;
   const base = Math.max(s / cropImage.naturalWidth, s / cropImage.naturalHeight);
   const w = cropImage.naturalWidth * base * cropScale, h = cropImage.naturalHeight * base * cropScale;
-  const x = (s - w) / 2 + cropX, y = (s - h) / 2 + cropY;
   ctx.save(); ctx.beginPath();
-  if (cropTarget === "profile") ctx.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
-  else ctx.rect(0, 0, s, s);
-  ctx.clip(); ctx.drawImage(cropImage, x, y, w, h); ctx.restore();
+  if (cropTarget === "profile") ctx.arc(s/2, s/2, s/2, 0, Math.PI*2); else ctx.rect(0, 0, s, s);
+  ctx.clip(); ctx.drawImage(cropImage, (s-w)/2 + cropX, (s-h)/2 + cropY, w, h); ctx.restore();
 }
 
 function cropPointerStart(e){ if (!cropImage) return; cropDragging = true; const p = e.touches?.[0] || e; cropLastX = p.clientX; cropLastY = p.clientY; }
 function cropPointerMove(e){ if (!cropDragging) return; const p = e.touches?.[0] || e; cropX += p.clientX - cropLastX; cropY += p.clientY - cropLastY; cropLastX = p.clientX; cropLastY = p.clientY; drawCrop(); e.preventDefault(); }
 function cropPointerEnd(){ cropDragging = false; }
 
-async function applyCroppedImage(){
+function applyCroppedImage(){
   if (!cropImage) return;
   const canvas = document.createElement("canvas"); canvas.width = 400; canvas.height = 400;
   const ctx = canvas.getContext("2d"), s = 400;
   const base = Math.max(s / cropImage.naturalWidth, s / cropImage.naturalHeight);
   const w = cropImage.naturalWidth * base * cropScale, h = cropImage.naturalHeight * base * cropScale;
-  const x = (s - w) / 2 + cropX, y = (s - h) / 2 + cropY;
   ctx.save(); ctx.beginPath();
-  if (cropTarget === "profile") ctx.arc(200, 200, 200, 0, Math.PI * 2);
-  else ctx.rect(0, 0, s, s);
-  ctx.clip(); ctx.drawImage(cropImage, x, y, w, h); ctx.restore();
-
+  if (cropTarget === "profile") ctx.arc(200, 200, 200, 0, Math.PI*2); else ctx.rect(0, 0, s, s);
+  ctx.clip(); ctx.drawImage(cropImage, (s-w)/2 + cropX, (s-h)/2 + cropY, w, h); ctx.restore();
   canvas.toBlob(blob => {
     if (cropTarget === "profile") croppedAvatarBlob = blob;
     else if (cropTarget === "cover") croppedCoverBlob = blob;
     else if (cropTarget === "editCover") croppedEditCoverBlob = blob;
     document.getElementById("cropOverlay").classList.remove("open");
-    toast("Image cropped & ready.");
+    toast("Image ready.");
   }, "image/jpeg", 0.85);
 }
 
@@ -2303,10 +1975,8 @@ async function saveProfile(){
   const displayName = document.getElementById("editDisplayName").value.trim();
   const newPassword = document.getElementById("editNewPassword").value;
   let avatarUrl = currentProfile?.avatar_url || null;
-
   const btn = document.getElementById("saveProfileButton");
   btn.disabled = true; btn.textContent = "SAVING...";
-
   try {
     if (newPassword) {
       if (newPassword.length < 6) throw new Error("Password must be at least 6 characters.");
@@ -2321,194 +1991,12 @@ async function saveProfile(){
     }
     await supabaseClient.from("profiles").upsert({ id: currentUser.id, username, display_name: displayName, avatar_url: avatarUrl });
     await supabaseClient.from("artists").update({ name: displayName, username }).eq("user_id", currentUser.id);
-
     await checkSession();
     await loadArtists();
     navigate("profile");
     toast("Profile updated!");
-    document.getElementById("editNewPassword").value = "";
   } catch(e) { toast(e.message || "Update failed."); }
   finally { btn.disabled = false; btn.textContent = "SAVE PROFILE"; }
-}
-
-// FAST XHR UPLOAD WITH REAL SIZE, PROGRESS & CANCEL + STORAGE CLEANUP
-function uploadFileWithProgressXHR(bucket, objectPath, fileOrBlob, contentType, onProgressBytes) {
-  return new Promise((resolve, reject) => {
-    if (activeUploadCancelled) return reject(new Error("UPLOAD_CANCELLED"));
-    const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${bucket}/${encodeURI(objectPath)}`;
-    const xhr = new XMLHttpRequest();
-    activeXHRs.add(xhr);
-
-    let lastLoaded = 0;
-    xhr.open("POST", uploadUrl, true);
-    xhr.setRequestHeader("Authorization", `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
-    xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
-    xhr.setRequestHeader("x-upsert", "false");
-    if (contentType) xhr.setRequestHeader("Content-Type", contentType);
-
-    xhr.upload.onprogress = (e) => {
-      if (activeUploadCancelled) { xhr.abort(); return; }
-      if (e.lengthComputable) {
-        const delta = Math.max(0, e.loaded - lastLoaded);
-        lastLoaded = e.loaded;
-        onProgressBytes(delta);
-      }
-    };
-
-    xhr.onload = () => {
-      activeXHRs.delete(xhr);
-      if (activeUploadCancelled) return reject(new Error("UPLOAD_CANCELLED"));
-      if (xhr.status >= 200 && xhr.status < 300) {
-        uploadedStorageFiles.push({ bucket, path: objectPath });
-        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${encodeURI(objectPath)}`;
-        resolve(publicUrl);
-      } else {
-        reject(new Error(`Upload error (${xhr.status})`));
-      }
-    };
-
-    xhr.onerror = () => {
-      activeXHRs.delete(xhr);
-      reject(new Error("Network error during upload"));
-    };
-
-    xhr.onabort = () => {
-      activeXHRs.delete(xhr);
-      reject(new Error("UPLOAD_CANCELLED"));
-    };
-
-    xhr.send(fileOrBlob);
-  });
-}
-
-async function cleanupUploadedFiles() {
-  const byBucket = new Map();
-  for (const item of uploadedStorageFiles) {
-    if (!byBucket.has(item.bucket)) byBucket.set(item.bucket, []);
-    byBucket.get(item.bucket).push(item.path);
-  }
-  for (const [bucket, paths] of byBucket.entries()) {
-    try { await supabaseClient.storage.from(bucket).remove(paths); } catch(e) {}
-  }
-  uploadedStorageFiles = [];
-}
-
-async function cancelActiveUpload() {
-  activeUploadCancelled = true;
-  activeXHRs.forEach(xhr => { try { xhr.abort(); } catch(e) {} });
-  activeXHRs.clear();
-  await cleanupUploadedFiles();
-  document.getElementById("uploadBoxLive").classList.remove("show");
-  const btn = document.getElementById("publishButton");
-  btn.disabled = false;
-  btn.textContent = "PUBLISH TRACK";
-  toast("Upload cancelled & files cleaned.");
-}
-
-async function publishTrack(){
-  if (!currentUser) return openAuth("login");
-  const aFile = document.getElementById("audioFile").files[0];
-  const cFile = croppedCoverBlob || document.getElementById("coverFile").files[0];
-  const vFile = document.getElementById("videoFile").files[0];
-  const title = document.getElementById("uploadTitle").value.trim();
-  const artistName = document.getElementById("uploadArtist").value.trim();
-
-  if (!aFile || !cFile || !title) return toast("Fill required fields (audio, cover, title).");
-
-  activeUploadCancelled = false;
-  uploadedStorageFiles = [];
-  activeXHRs.clear();
-
-  const btn = document.getElementById("publishButton");
-  const boxLive = document.getElementById("uploadBoxLive");
-  const statsEl = document.getElementById("uploadLiveStats");
-  const progressFill = document.getElementById("uploadProgressFill");
-  const progressText = document.getElementById("uploadProgressText");
-
-  const totalBytes = (aFile?.size || 0) + (cFile?.size || 0) + (vFile?.size || 0);
-  let sentBytes = 0;
-
-  btn.disabled = true;
-  btn.textContent = "UPLOADING...";
-  boxLive.classList.add("show");
-
-  function refreshProgressUI() {
-    const pct = totalBytes > 0 ? Math.min(99, (sentBytes / totalBytes) * 100) : 0;
-    progressFill.style.width = pct.toFixed(1) + "%";
-    progressText.textContent = Math.round(pct) + "%";
-    statsEl.textContent = `${formatBytes(sentBytes)} / ${formatBytes(totalBytes)}`;
-  }
-
-  refreshProgressUI();
-
-  try {
-    let { data: art } = await supabaseClient.from("artists").select("*").eq("user_id", currentUser.id).maybeSingle();
-    if (!art) {
-      const { data: newArt } = await supabaseClient
-        .from("artists")
-        .insert({ user_id: currentUser.id, name: artistName || currentProfile?.display_name || "Artist", username: currentProfile?.username || "artist" })
-        .select().single();
-      art = newArt;
-    }
-
-    const ts = Date.now();
-    const aExt = (aFile.name.split(".").pop() || "mp3").toLowerCase();
-    const vExt = vFile ? (vFile.name.split(".").pop() || "mp4").toLowerCase() : null;
-
-    const cPath = `${currentUser.id}/${ts}-cover.jpg`;
-    const aPath = `${currentUser.id}/${ts}-track.${aExt}`;
-    const vPath = vFile ? `${currentUser.id}/${ts}-video.${vExt}` : null;
-
-    const onBytes = (delta) => {
-      sentBytes = Math.min(totalBytes, sentBytes + delta);
-      refreshProgressUI();
-    };
-
-    const jobs = [
-      uploadFileWithProgressXHR("covers", cPath, cFile, "image/jpeg", onBytes),
-      uploadFileWithProgressXHR("audio", aPath, aFile, aFile.type || "audio/mpeg", onBytes)
-    ];
-    if (vFile && vPath) {
-      jobs.push(uploadFileWithProgressXHR("videos", vPath, vFile, vFile.type || "video/mp4", onBytes));
-    }
-
-    const [cUrl, aUrl, vUrl] = await Promise.all(jobs);
-    if (activeUploadCancelled) throw new Error("UPLOAD_CANCELLED");
-
-    const { error: dbErr } = await supabaseClient.from("tracks").insert({
-      artist_id: art.id, title, cover_url: cUrl, audio_url: aUrl, video_url: vUrl || null,
-      play_count: 0, is_published: true, is_featured: false
-    });
-    if (dbErr) throw dbErr;
-
-    progressFill.style.width = "100%";
-    progressText.textContent = "100%";
-    statsEl.textContent = `${formatBytes(totalBytes)} / ${formatBytes(totalBytes)}`;
-    uploadedStorageFiles = [];
-
-    setTimeout(async () => {
-      toast("Track published!");
-      document.getElementById("audioFile").value = "";
-      document.getElementById("coverFile").value = "";
-      document.getElementById("videoFile").value = "";
-      document.getElementById("uploadTitle").value = "";
-      croppedCoverBlob = null;
-      boxLive.classList.remove("show");
-      loadedPages.clear();
-      await loadTracks();
-      navigate("home");
-    }, 350);
-
-  } catch(e) {
-    if (e.message !== "UPLOAD_CANCELLED") {
-      await cleanupUploadedFiles();
-      toast(e.message || "Upload failed.");
-    }
-    boxLive.classList.remove("show");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "PUBLISH TRACK";
-  }
 }
 
 function openTrackOptions(t){
@@ -2545,8 +2033,7 @@ async function saveTrackEdit(){
     }
     await supabaseClient.from("tracks").update(updatePayload).eq("id", id);
     toast("Track updated!");
-    loadedPages.clear();
-    await loadTracks();
+    await loadTracksBatch(true);
     navigate("profile");
   } catch(e){ toast("Edit failed."); }
   finally { btn.disabled = false; btn.textContent = "UPDATE TRACK"; }
@@ -2556,9 +2043,11 @@ async function deleteTrack(t){
   if (!confirm(`Delete "${t.title}" permanently?`)) return;
   try {
     await supabaseClient.from("tracks").delete().eq("id", t.id);
+    tracks = tracks.filter(x => String(x.id) !== String(t.id));
+    saveCache();
+    renderLatestList();
+    renderProfile();
     toast("Track deleted.");
-    loadedPages.clear();
-    await loadTracks();
   } catch(e){ toast("Delete failed."); }
 }
 
@@ -2572,7 +2061,7 @@ function navigate(view, opts = {}){
 }
 
 function updatePillGlider(viewName){
-  const navMap = { "home": 0, "discover": 1, "search": 2, "library": 3, "profile": 4 };
+  const navMap = { "home": 0, "discover": 1, "losttime": 2, "search": 3, "library": 4, "profile": 5 };
   const idx = navMap[viewName] !== undefined ? navMap[viewName] : 0;
   const glider = document.getElementById("pillGlider");
   if (glider) glider.style.transform = `translateX(${idx * 100}%)`;
@@ -2589,18 +2078,21 @@ async function applyRoute(fromPop = true){
   if (activeViewEl) activeViewEl.classList.add("active");
 
   if (view === "home") {
-    if (!loadedPages.has("home")) await loadInitialHomeData();
-    syncAllPlayStates();
+    if (!loadedPages.has("home") && !tracks.length) await loadTracksBatch(true);
   } else if (view === "discover") {
     renderDiscover();
+  } else if (view === "losttime") {
+    // اگر توییت‌ها قبلاً لود شده باشند، دوباره از نو لود نمی‌شوند
+    if (tweets.length) renderTweetsFeed();
+    if (!loadedPages.has("losttime")) {
+      await loadTweetsBatch(tweets.length === 0);
+    }
   } else if (view === "admin") {
     renderAdminPanel();
   } else if (view === "search") {
-    document.getElementById("searchPill")?.classList.remove("expanded");
-    toggleLostTimeComposer(false);
-    await loadTweets();
+    animateSearchPill();
   } else if (view === "library") {
-    await loadLikes();
+    renderLibrary();
   } else if (view === "profile") {
     renderProfile();
   } else if (view === "artist") {
@@ -2625,11 +2117,6 @@ function shareTrack(t){
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Track link copied!"));
 }
 
-function formatBytes(bytes){
-  if (!bytes || bytes <= 0) return "0.0 MB";
-  const mb = bytes / (1024 * 1024);
-  return mb >= 1 ? `${mb.toFixed(2)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
-}
 function formatSeconds(s){ if (!isFinite(s)) return "0:00"; return Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2, "0"); }
 function formatDate(d){ if (!d) return "Recently"; return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(d)); }
 function toast(m){ document.querySelector(".toast")?.remove(); const e = document.createElement("div"); e.className = "toast"; e.textContent = m; document.body.appendChild(e); setTimeout(() => e.remove(), 2200); }
