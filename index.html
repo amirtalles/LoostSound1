@@ -184,15 +184,116 @@ audio { display: none; }
 .cf-meta h4 { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-meta p { font-size: 8.5px; color: #ccc; margin-top: 1px; }
 
-/* SEARCH PILL & SOCIAL TWEETS (X / THREADS STYLE) */
-.search-pill-container { display: flex; justify-content: center; margin: 12px 0 18px; }
-.search-pill { width: 50px; height: 50px; border-radius: 30px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--search-glow); display: flex; align-items: center; padding: 0 14px; gap: 10px; overflow: hidden; transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease; margin: 0 auto; cursor: pointer; }
-.search-pill.expanded { width: 100%; max-width: 440px; cursor: text; }
-.search-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: var(--black); opacity: 0.85; }
-.search-pill input { width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
+/* SEARCH BAR + LOST TIME TOGGLE BUTTON */
+.search-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+
+.search-pill {
+  width: 50px;
+  height: 50px;
+  border-radius: 30px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--search-glow);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 10px;
+  overflow: hidden;
+  transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), border-color 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.search-pill.expanded {
+  width: 100%;
+  max-width: 300px;
+  flex: 1;
+  cursor: text;
+}
+.search-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: var(--black); opacity: 0.88; }
+.search-pill input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 700;
+  outline: none;
+  color: var(--black);
+  opacity: 0;
+  transition: opacity 0.28s ease 0.12s;
+}
 .search-pill.expanded input { opacity: 1; }
 
-.tweet-composer { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.lost-time-toggle-btn {
+  height: 50px;
+  padding: 0 15px;
+  border-radius: 30px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--search-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--black);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.25s ease, color 0.25s ease;
+  flex-shrink: 0;
+}
+.lost-time-toggle-btn:active { transform: scale(0.92); }
+.lost-time-toggle-btn.active {
+  background: var(--black);
+  color: var(--white);
+}
+.lost-time-toggle-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.lost-time-toggle-btn.active svg {
+  transform: rotate(15deg) scale(1.06);
+}
+
+/* SMOOTH COLLAPSIBLE TWEET COMPOSER */
+.tweet-composer-collapse {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(-10px) scale(0.98);
+  margin-bottom: 0;
+  transition:
+    max-height 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.tweet-composer-collapse.open {
+  max-height: 540px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  margin-bottom: 18px;
+  pointer-events: auto;
+}
+
+.tweet-composer {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
 .tweet-composer-top { display: flex; gap: 12px; align-items: flex-start; }
 .tweet-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); border: 1px solid var(--line); flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
 .tweet-composer textarea { width: 100%; min-height: 68px; resize: vertical; background: transparent; font-size: 13.5px; line-height: 1.45; outline: none; padding-top: 4px; }
@@ -200,12 +301,47 @@ audio { display: none; }
 .tweet-preview-wrap.show { display: block; }
 .tweet-preview-wrap img { width: 100%; max-height: 220px; object-fit: cover; }
 .tweet-preview-remove { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font-size: 14px; display: grid; place-items: center; }
-.tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); gap: 10px; flex-wrap: wrap; }
+.tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); gap: 10px; }
 .tweet-tools { display: flex; align-items: center; gap: 8px; }
-.tweet-img-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 20px; background: var(--paper-sub); border: 1px solid var(--line); font-size: 11px; font-weight: 700; cursor: pointer; }
-.tweet-post-btn { padding: 8px 18px; border-radius: 20px; background: var(--black); color: var(--white); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; }
 
-.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.modern-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 22px;
+  background: var(--paper-sub);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--black);
+  transition: transform 0.16s ease, background 0.2s ease;
+}
+.modern-photo-btn:active { transform: scale(0.92); }
+.modern-photo-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.1; }
+.modern-photo-btn.has-file {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #22c55e;
+}
+
+.tweet-post-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  background: var(--black);
+  color: var(--white);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition: transform 0.16s ease, opacity 0.2s ease;
+}
+.tweet-post-btn:active { transform: scale(0.93); }
+.tweet-post-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.3; }
+
+.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .tweet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tweet-author-box { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .tweet-author-name { font-size: 13px; font-weight: 800; }
@@ -213,9 +349,22 @@ audio { display: none; }
 .tweet-time { font-size: 10px; color: var(--gray); }
 .tweet-body { margin-top: 9px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .tweet-media-img { margin-top: 10px; border-radius: 12px; width: 100%; max-height: 300px; object-fit: cover; border: 1px solid var(--line); }
-.tweet-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
-.tweet-action-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--gray); }
+.tweet-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
+.tweet-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 16px;
+  background: var(--paper-sub);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray);
+  transition: color 0.18s ease, transform 0.15s ease;
+}
 .tweet-action-btn:hover { color: var(--black); }
+.tweet-action-btn:active { transform: scale(0.94); }
+.tweet-action-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.1; }
 
 .tweet-replies-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: none; }
 .tweet-replies-box.open { display: block; }
@@ -397,6 +546,7 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
   .stage-vinyl { left: 55px; }
   .track-row { grid-template-columns: 64px 38px minmax(0, 1fr) 20px; gap: 10px; }
   .track-thumb-wrap { width: 64px; height: 64px; }
+  .lost-time-toggle-btn { padding: 0 12px; font-size: 11px; }
 }
 </style>
 </head>
@@ -523,37 +673,58 @@ body.morning-mode .full-bg-scrim { background: linear-gradient(180deg, rgba(245,
       <div id="adminTrackList"></div>
     </section>
 
-    <!-- SEARCH + SOCIAL FEED (X / THREADS) -->
+    <!-- SEARCH + LOST TIME COMPOSER & FEED -->
     <section id="search" class="view">
       <div class="hero-meta-top">LOST TIME & SEARCH</div>
 
-      <div class="search-pill-container">
+      <div class="search-action-row">
         <div id="searchPill" class="search-pill">
           <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
-          <input id="searchInput" type="text" placeholder="Search artist, track, tweet...">
+          <input id="searchInput" type="text" placeholder="Search artist, track, post...">
         </div>
+
+        <button type="button" id="lostTimeToggleBtn" class="lost-time-toggle-btn" title="Open Lost Time Composer">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Lost Time</span>
+        </button>
       </div>
 
-      <!-- TWEET COMPOSER -->
-      <div class="tweet-composer">
-        <div class="tweet-composer-top">
-          <div id="composerAvatar" class="tweet-avatar">LS</div>
-          <div style="flex:1;min-width:0;">
-            <textarea id="tweetInput" placeholder="What's happening in Lost Sound? Post a thought or attach a photo..."></textarea>
-            <div id="tweetPreviewWrap" class="tweet-preview-wrap">
-              <img id="tweetPreviewImg" src="" alt="Preview">
-              <button type="button" id="tweetRemoveImgBtn" class="tweet-preview-remove">×</button>
+      <!-- SMOOTH COLLAPSIBLE TWEET COMPOSER -->
+      <div id="tweetComposerCollapse" class="tweet-composer-collapse">
+        <div class="tweet-composer">
+          <div class="tweet-composer-top">
+            <div id="composerAvatar" class="tweet-avatar">LS</div>
+            <div style="flex:1;min-width:0;">
+              <textarea id="tweetInput" placeholder="Write a Lost Time post or attach a photo..."></textarea>
+              <div id="tweetPreviewWrap" class="tweet-preview-wrap">
+                <img id="tweetPreviewImg" src="" alt="Preview">
+                <button type="button" id="tweetRemoveImgBtn" class="tweet-preview-remove">×</button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="tweet-composer-bar">
-          <div class="tweet-tools">
-            <label class="tweet-img-btn" for="tweetImageFile">
-              <span>📷 Photo</span>
-            </label>
-            <input id="tweetImageFile" type="file" accept="image/*" style="display:none">
+          <div class="tweet-composer-bar">
+            <div class="tweet-tools">
+              <button type="button" id="tweetPhotoPickBtn" class="modern-photo-btn">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span id="tweetPhotoBtnLabel">Photo</span>
+              </button>
+              <input id="tweetImageFile" type="file" accept="image/*" style="display:none">
+            </div>
+            <button type="button" id="publishTweetBtn" class="tweet-post-btn">
+              <svg viewBox="0 0 24 24">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+              <span>POST</span>
+            </button>
           </div>
-          <button type="button" id="publishTweetBtn" class="tweet-post-btn">POST</button>
         </div>
       </div>
 
@@ -850,8 +1021,9 @@ let repeatMode = 0; // 0: normal/sequence, 1: repeat playlist, 2: repeat one
 let canvasRevealTimer = null;
 let activeUploadCancelled = false;
 let activeXHRs = new Set();
-let uploadedStorageFiles = []; // { bucket, path }
+let uploadedStorageFiles = [];
 let tweetImageFileData = null;
+let isLostTimeComposerOpen = false;
 
 const loadedPages = new Set();
 const audio = document.getElementById("audio");
@@ -870,7 +1042,6 @@ function playIconSVG(isPlaying) {
 function syncAllPlayStates() {
   const isAudioPlaying = !audio.paused && !!currentTrackObj;
 
-  // Sync all track list buttons across ALL views (including home!)
   document.querySelectorAll("[data-play-index]").forEach(btn => {
     const idx = Number(btn.dataset.playIndex);
     const active = isAudioPlaying && currentIndex === idx;
@@ -878,20 +1049,17 @@ function syncAllPlayStates() {
     btn.classList.toggle("playing", active);
   });
 
-  // Sync Dock button
   const dockPlayBtn = document.getElementById("dockPlayBtn");
   if (dockPlayBtn) {
     dockPlayBtn.innerHTML = playIconSVG(isAudioPlaying);
     dockPlayBtn.classList.toggle("playing", isAudioPlaying);
   }
 
-  // Sync Full player button
   const fullPlayBtn = document.getElementById("fullPlayBtn");
   if (fullPlayBtn) {
     fullPlayBtn.innerHTML = playIconSVG(isAudioPlaying);
   }
 
-  // Sync Promo button
   const promoIcon = document.getElementById("promoPlayIcon");
   if (promoIcon) {
     promoIcon.innerHTML = isAudioPlaying
@@ -899,7 +1067,6 @@ function syncAllPlayStates() {
       : '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
   }
 
-  // Sync vinyl & background canvas video
   document.getElementById("heroVinyl")?.classList.toggle("playing", isAudioPlaying);
   const bgVid = document.getElementById("fullBgVideo");
   if (bgVid && bgVid.src) {
@@ -912,7 +1079,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   setupIntroVideo();
   bindButtons();
-  setupPullToRefresh();
   syncAllPlayStates();
 
   await checkSession();
@@ -965,30 +1131,42 @@ function restoreMemoryAfterPicker(){
   if(bgVid && bgVid.src && !audio.paused) bgVid.play().catch(()=>{});
 }
 
-function setupPullToRefresh(){
-  let touchStartY = 0, isPulling = false;
-  window.addEventListener('touchstart', (e) => {
-    if (window.scrollY === 0) { touchStartY = e.touches[0].clientY; isPulling = true; }
-  }, { passive: true });
-  window.addEventListener('touchmove', (e) => {
-    if (!isPulling) return;
-    if (e.touches[0].clientY - touchStartY > 75 && window.scrollY === 0) {
-      const spinner = document.getElementById("pullRefreshSpinner");
-      if (spinner) spinner.style.display = "block";
-    }
-  }, { passive: true });
-  window.addEventListener('touchend', async () => {
-    if (!isPulling) return;
-    isPulling = false;
-    const spinner = document.getElementById("pullRefreshSpinner");
-    if (spinner && spinner.style.display === "block") {
-      loadedPages.clear();
-      await loadInitialHomeData();
-      await loadTweets();
-      spinner.style.display = "none";
-      toast("Archive Updated!");
-    }
-  });
+function toggleLostTimeComposer(forceState = null) {
+  isLostTimeComposerOpen = typeof forceState === "boolean" ? forceState : !isLostTimeComposerOpen;
+  const box = document.getElementById("tweetComposerCollapse");
+  const btn = document.getElementById("lostTimeToggleBtn");
+  if (box) box.classList.toggle("open", isLostTimeComposerOpen);
+  if (btn) btn.classList.toggle("active", isLostTimeComposerOpen);
+  if (isLostTimeComposerOpen) {
+    setTimeout(() => document.getElementById("tweetInput")?.focus(), 180);
+  }
+}
+
+function handleSelectedTweetPhoto(file) {
+  restoreMemoryAfterPicker();
+  if (!file) return;
+  tweetImageFileData = file;
+  const previewImg = document.getElementById("tweetPreviewImg");
+  const previewWrap = document.getElementById("tweetPreviewWrap");
+  const photoBtn = document.getElementById("tweetPhotoPickBtn");
+  const photoLabel = document.getElementById("tweetPhotoBtnLabel");
+
+  const objectUrl = URL.createObjectURL(file);
+  previewImg.onload = () => {
+    previewWrap.classList.add("show");
+  };
+  previewImg.onerror = () => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      previewImg.src = ev.target.result;
+      previewWrap.classList.add("show");
+    };
+    reader.readAsDataURL(file);
+  };
+  previewImg.src = objectUrl;
+
+  if (photoBtn) photoBtn.classList.add("has-file");
+  if (photoLabel) photoLabel.textContent = "Photo Added";
 }
 
 function bindButtons(){
@@ -1046,7 +1224,7 @@ function bindButtons(){
   document.getElementById("fullScrubBar").onclick = seekAudioFull;
   document.getElementById("fullLikeBtn").onclick = toggleLikeCurrent;
 
-  // Search pill click to focus explicitly
+  // Search pill click to focus explicitly + Lost Time button
   const searchPill = document.getElementById("searchPill");
   const searchInput = document.getElementById("searchInput");
   if (searchPill && searchInput) {
@@ -1056,26 +1234,33 @@ function bindButtons(){
     };
     searchInput.oninput = runSearch;
   }
+  document.getElementById("lostTimeToggleBtn").onclick = () => toggleLostTimeComposer();
 
-  // Tweets composer
+  // Tweet photo picker & composer
   const tweetImgInput = document.getElementById("tweetImageFile");
-  if (tweetImgInput) {
-    tweetImgInput.addEventListener("click", (e) => { e.stopPropagation(); freeMemoryForPicker(); });
-    tweetImgInput.onchange = (e) => {
-      restoreMemoryAfterPicker();
-      const f = e.target.files[0];
-      if (!f) return;
-      tweetImageFileData = f;
-      const url = URL.createObjectURL(f);
-      document.getElementById("tweetPreviewImg").src = url;
-      document.getElementById("tweetPreviewWrap").classList.add("show");
+  const tweetPhotoPickBtn = document.getElementById("tweetPhotoPickBtn");
+  if (tweetPhotoPickBtn && tweetImgInput) {
+    tweetPhotoPickBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      freeMemoryForPicker();
+      tweetImgInput.value = "";
+      tweetImgInput.click();
     };
+    tweetImgInput.addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      handleSelectedTweetPhoto(f);
+    });
   }
+
   document.getElementById("tweetRemoveImgBtn").onclick = () => {
     tweetImageFileData = null;
     document.getElementById("tweetImageFile").value = "";
     document.getElementById("tweetPreviewImg").src = "";
     document.getElementById("tweetPreviewWrap").classList.remove("show");
+    document.getElementById("tweetPhotoPickBtn")?.classList.remove("has-file");
+    const lbl = document.getElementById("tweetPhotoBtnLabel");
+    if (lbl) lbl.textContent = "Photo";
   };
   document.getElementById("publishTweetBtn").onclick = publishTweet;
 
@@ -1142,17 +1327,9 @@ function cycleRepeatMode() {
   btn.classList.remove("active-mode", "repeat-one");
   icon.classList.remove("spinning");
 
-  if (repeatMode === 0) {
-    toast("Repeat: Off (Sequence)");
-  } else if (repeatMode === 1) {
-    btn.classList.add("active-mode");
-    icon.classList.add("spinning");
-    toast("Repeat: All Tracks");
-  } else if (repeatMode === 2) {
-    btn.classList.add("active-mode", "repeat-one");
-    icon.classList.add("spinning");
-    toast("Repeat: Current Track (1)");
-  }
+  if (repeatMode === 0) toast("Repeat: Off (Sequence)");
+  else if (repeatMode === 1) { btn.classList.add("active-mode"); icon.classList.add("spinning"); toast("Repeat: All Tracks"); }
+  else if (repeatMode === 2) { btn.classList.add("active-mode", "repeat-one"); icon.classList.add("spinning"); toast("Repeat: Current Track (1)"); }
 }
 
 function handleTrackEnded() {
@@ -1162,15 +1339,9 @@ function handleTrackEnded() {
     return;
   }
   if (!tracks.length) return;
-  if (repeatMode === 1) {
-    nextTrack(true);
-  } else {
-    if (currentIndex < tracks.length - 1) {
-      nextTrack(true);
-    } else {
-      syncAllPlayStates();
-    }
-  }
+  if (repeatMode === 1) nextTrack(true);
+  else if (currentIndex < tracks.length - 1) nextTrack(true);
+  else syncAllPlayStates();
 }
 
 function scheduleCanvasVideoIfAvailable() {
@@ -1190,7 +1361,6 @@ function scheduleCanvasVideoIfAvailable() {
     bgVid.load();
   }
 
-  // After 3 seconds of playback, bring video into background & slide cover aside
   canvasRevealTimer = setTimeout(() => {
     if (!audio.paused && currentTrackObj?.video) {
       bgLayer?.classList.add("canvas-active");
@@ -1265,9 +1435,7 @@ function openAuth(mode = "register") {
   document.getElementById("authOverlay")?.classList.add("open");
 }
 
-function toggleAuthMode() {
-  openAuth(authMode === "register" ? "login" : "register");
-}
+function toggleAuthMode() { openAuth(authMode === "register" ? "login" : "register"); }
 
 async function checkSession(){
   try {
@@ -1280,8 +1448,7 @@ async function checkSession(){
       currentProfile = null;
     }
   } catch (err) {
-    currentUser = null;
-    currentProfile = null;
+    currentUser = null; currentProfile = null;
   }
 
   const adminBtn = document.getElementById("adminMenuBtn");
@@ -1644,7 +1811,7 @@ async function publishTweet(){
   if (!content && !tweetImageFileData) return toast("Write something or attach a photo.");
 
   const btn = document.getElementById("publishTweetBtn");
-  btn.disabled = true; btn.textContent = "POSTING...";
+  btn.disabled = true;
 
   try {
     let imageUrl = null;
@@ -1673,14 +1840,19 @@ async function publishTweet(){
     document.getElementById("tweetInput").value = "";
     tweetImageFileData = null;
     document.getElementById("tweetImageFile").value = "";
+    document.getElementById("tweetPreviewImg").src = "";
     document.getElementById("tweetPreviewWrap").classList.remove("show");
+    document.getElementById("tweetPhotoPickBtn")?.classList.remove("has-file");
+    const lbl = document.getElementById("tweetPhotoBtnLabel");
+    if (lbl) lbl.textContent = "Photo";
 
+    toggleLostTimeComposer(false);
     toast("Posted to Lost Time!");
     await loadTweets();
   } catch(e) {
     toast(e.message || "Failed to post.");
   } finally {
-    btn.disabled = false; btn.textContent = "POST";
+    btn.disabled = false;
   }
 }
 
@@ -1712,8 +1884,16 @@ function renderTweetsFeed(list, container){
         <div class="tweet-body">${escapeHTML(tw.content)}</div>
         ${tw.image_url ? `<img class="tweet-media-img" src="${safeURL(tw.image_url)}" alt="">` : ""}
         <div class="tweet-actions">
-          <button type="button" class="tweet-action-btn" onclick="toggleTweetReplies('${tw.id}', this)">💬 Reply / Comments</button>
-          ${matchedArtist ? `<button type="button" class="tweet-action-btn" onclick="navigate('artist', { artistId: '${matchedArtist.id}' })">🎵 Channel</button>` : ""}
+          <button type="button" class="tweet-action-btn" onclick="toggleTweetReplies('${tw.id}')">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Reply / Comments</span>
+          </button>
+          ${matchedArtist ? `
+            <button type="button" class="tweet-action-btn" onclick="navigate('artist', { artistId: '${matchedArtist.id}' })">
+              <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+              <span>Channel</span>
+            </button>
+          ` : ""}
         </div>
         <div id="replies-${tw.id}" class="tweet-replies-box">
           <div id="replies-list-${tw.id}"></div>
@@ -1729,11 +1909,8 @@ function renderTweetsFeed(list, container){
 
 function openUserChannelByUserId(userId) {
   const art = artists.find(a => a.userId === userId);
-  if (art) {
-    navigate("artist", { artistId: art.id });
-  } else {
-    toast("Artist channel not found.");
-  }
+  if (art) navigate("artist", { artistId: art.id });
+  else toast("Artist channel not found.");
 }
 
 async function toggleTweetReplies(tweetId){
@@ -2287,7 +2464,6 @@ async function publishTrack(){
       refreshProgressUI();
     };
 
-    // Parallel fast upload
     const jobs = [
       uploadFileWithProgressXHR("covers", cPath, cFile, "image/jpeg", onBytes),
       uploadFileWithProgressXHR("audio", aPath, aFile, aFile.type || "audio/mpeg", onBytes)
@@ -2300,14 +2476,8 @@ async function publishTrack(){
     if (activeUploadCancelled) throw new Error("UPLOAD_CANCELLED");
 
     const { error: dbErr } = await supabaseClient.from("tracks").insert({
-      artist_id: art.id,
-      title,
-      cover_url: cUrl,
-      audio_url: aUrl,
-      video_url: vUrl || null,
-      play_count: 0,
-      is_published: true,
-      is_featured: false
+      artist_id: art.id, title, cover_url: cUrl, audio_url: aUrl, video_url: vUrl || null,
+      play_count: 0, is_published: true, is_featured: false
     });
     if (dbErr) throw dbErr;
 
@@ -2426,8 +2596,8 @@ async function applyRoute(fromPop = true){
   } else if (view === "admin") {
     renderAdminPanel();
   } else if (view === "search") {
-    // Do NOT auto-focus searchInput so keyboard doesn't pop up unexpectedly
     document.getElementById("searchPill")?.classList.remove("expanded");
+    toggleLostTimeComposer(false);
     await loadTweets();
   } else if (view === "library") {
     await loadLikes();
