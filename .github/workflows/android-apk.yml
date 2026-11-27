@@ -8,14 +8,11 @@ on:
 
 jobs:
   build-apk:
-
     runs-on: ubuntu-latest
 
     steps:
-
       - name: Checkout
         uses: actions/checkout@v4
-
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -23,21 +20,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-
       - name: Create Android Project
         run: |
-
           mkdir -p app/src/main/java/com/lostsound/app
           mkdir -p app/src/main/res/values
           mkdir -p app/src/main/res/drawable
 
-
-          cp app-icon.png app/src/main/res/drawable/app_icon.png
-
+          if [ -f "app-icon.png" ]; then
+            cp app-icon.png app/src/main/res/drawable/app_icon.png
+          elif [ -f "assets/icon.png" ]; then
+            cp assets/icon.png app/src/main/res/drawable/app_icon.png
+          else
+            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
+          fi
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -56,10 +54,9 @@ jobs:
               }
           }
 
-          rootProject.name="LostSound"
+          rootProject.name = "LostSound"
           include(":app")
           EOF
-
 
           cat > build.gradle <<'EOF'
           plugins {
@@ -67,174 +64,225 @@ jobs:
           }
           EOF
 
-
           cat > app/build.gradle <<'EOF'
           plugins {
               id 'com.android.application'
           }
 
           android {
-
               namespace 'com.lostsound.app'
               compileSdk 35
 
               defaultConfig {
-
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 3
+                  versionName "1.2"
               }
           }
           EOF
 
-
           cat > app/src/main/res/values/styles.xml <<'EOF'
           <resources>
-
-              <style name="AppTheme"
-              parent="android:style/Theme.Material.Light.NoActionBar">
-
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
                   <item name="android:fontFamily">sans</item>
                   <item name="android:colorAccent">#000000</item>
-                  <item name="android:statusBarColor">#000000</item>
-                  <item name="android:navigationBarColor">#000000</item>
-
+                  <item name="android:statusBarColor">#0D0D0D</item>
+                  <item name="android:navigationBarColor">#0D0D0D</item>
               </style>
-
           </resources>
           EOF
-
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-permission android:name="android.permission.INTERNET"/>
-
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
 
               <application
-
                   android:theme="@style/AppTheme"
                   android:label="LOST SOUND"
                   android:icon="@drawable/app_icon"
+                  android:hardwareAccelerated="true"
                   android:usesCleartextTraffic="true">
 
-
                   <activity
-
                       android:name=".MainActivity"
                       android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
                       android:exported="true">
 
-
                       <intent-filter>
-
                           <action android:name="android.intent.action.MAIN"/>
-
                           <category android:name="android.intent.category.LAUNCHER"/>
-
                       </intent-filter>
-
 
                   </activity>
 
-
               </application>
-
 
           </manifest>
           EOF
 
-
-
           cat > app/src/main/java/com/lostsound/app/MainActivity.java <<'EOF'
           package com.lostsound.app;
 
-
           import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
           import android.os.Bundle;
-          import android.webkit.WebView;
+          import android.webkit.CookieManager;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
           import android.webkit.WebSettings;
+          import android.webkit.WebView;
           import android.webkit.WebViewClient;
-
 
           public class MainActivity extends Activity {
 
-
-              WebView webView;
-
+              private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
+              private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+              private static final String APP_URL = "https://amirtalles.github.io/LoostSound1/";
 
               @Override
-
-              protected void onCreate(Bundle savedInstanceState){
-
+              protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-
 
                   webView = new WebView(this);
 
-
                   WebSettings settings = webView.getSettings();
-
-
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
                   settings.setDatabaseEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
                   settings.setMediaPlaybackRequiresUserGesture(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  settings.setSupportMultipleWindows(false);
 
+                  CookieManager.getInstance().setAcceptCookie(true);
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-                  webView.setWebViewClient(new WebViewClient());
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri uri = request.getUrl();
+                          String url = uri.toString();
+                          String host = uri.getHost() != null ? uri.getHost() : "";
 
+                          // Open Google OAuth & external links in external browser so Google does not block WebView
+                          if (host.contains("accounts.google.com") || url.contains("/auth/v1/authorize")) {
+                              try {
+                                  Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                  startActivity(intent);
+                                  return true;
+                              } catch (Exception ignored) {}
+                          }
 
-                  webView.loadUrl(
-                    "https://amirtalles.github.io/LoostSound1/"
-                  );
+                          if (host.contains("amirtalles.github.io") || host.contains("supabase.co")) {
+                              return false;
+                          }
 
+                          try {
+                              Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                              startActivity(intent);
+                              return true;
+                          } catch (Exception e) {
+                              return false;
+                          }
+                      }
+                  });
 
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(
+                              WebView webView,
+                              ValueCallback<Uri[]> filePathCallback,
+                              FileChooserParams fileChooserParams) {
+
+                          if (MainActivity.this.filePathCallback != null) {
+                              MainActivity.this.filePathCallback.onReceiveValue(null);
+                          }
+                          MainActivity.this.filePathCallback = filePathCallback;
+
+                          Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("*/*");
+
+                          String[] acceptTypes = fileChooserParams.getAcceptTypes();
+                          if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
+                              intent.setType(acceptTypes[0]);
+                              if (acceptTypes.length > 1) {
+                                  intent.putExtra(Intent.EXTRA_MIME_TYPES, acceptTypes);
+                              }
+                          }
+
+                          try {
+                              startActivityForResult(
+                                      Intent.createChooser(intent, "Select File"),
+                                      FILE_CHOOSER_REQUEST_CODE
+                              );
+                          } catch (Exception e) {
+                              MainActivity.this.filePathCallback = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+
+                  webView.loadUrl(APP_URL);
                   setContentView(webView);
-
               }
-
-
 
               @Override
-
-              public void onBackPressed(){
-
-                  if(webView.canGoBack()){
-
-                      webView.goBack();
-
-                  }else{
-
-                      super.onBackPressed();
-
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+                      if (filePathCallback == null) return;
+                      Uri[] results = null;
+                      if (resultCode == Activity.RESULT_OK && data != null) {
+                          String dataString = data.getDataString();
+                          if (dataString != null) {
+                              results = new Uri[]{Uri.parse(dataString)};
+                          } else if (data.getClipData() != null) {
+                              int count = data.getClipData().getItemCount();
+                              results = new Uri[count];
+                              for (int i = 0; i < count; i++) {
+                                  results[i] = data.getClipData().getItemAt(i).getUri();
+                              }
+                          }
+                      }
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
                   }
-
               }
 
-
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
           }
           EOF
-
-
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-
-
       - name: Build APK
         run: gradle assembleDebug --no-daemon
-
-
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-
           name: Lost-Sound-APK
-
           path: app/build/outputs/apk/debug/app-debug.apk
