@@ -20,10 +20,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-            
-      - name: Accept Android SDK Licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools-version: '35.0.0'
 
       - name: Create Android Project
         run: |
@@ -79,8 +80,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 3
-                  versionName "1.2"
+                  versionCode 4
+                  versionName "1.3"
               }
           }
           EOF
@@ -179,7 +180,6 @@ jobs:
                           String url = uri.toString();
                           String host = uri.getHost() != null ? uri.getHost() : "";
 
-                          // Open Google OAuth & external links in external browser so Google does not block WebView
                           if (host.contains("accounts.google.com") || url.contains("/auth/v1/authorize")) {
                               try {
                                   Intent intent = new Intent(Intent.ACTION_VIEW, uri);
@@ -282,6 +282,9 @@ jobs:
 
       - name: Build APK
         run: gradle assembleDebug --no-daemon
+
+      - name: Verify APK Output
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
