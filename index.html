@@ -871,122 +871,109 @@ video::-webkit-media-controls-enclosure {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-.stage-cover img.vinyl-poster-fallback {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 1;
+.stage-cover {
+  background: #0a0a0a !important;
 }
 .stage-cover video {
   position: relative;
   z-index: 2;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-.stage-cover video.is-playing {
-  opacity: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
-/* WELCOME SCREEN (FIRST-TIME ONBOARDING) */
+/* WELCOME SCREEN (EXACT VIDEO DESIGN: SOLID BLACK + PARTICLE WAVE + WHITE/BLACK BUTTONS) */
 .welcome-screen {
   position: fixed;
   inset: 0;
   z-index: 100000;
-  background: #08080a;
+  background: #000000;
+  color: #ffffff;
   display: none;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: space-between;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 26px calc(28px + env(safe-area-inset-bottom, 0px));
   overflow: hidden;
 }
 .welcome-screen.open {
   display: flex;
 }
-.welcome-bg-art {
+#welcomeParticleCanvas {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 38%, rgba(8, 8, 10, 0.96) 76%),
-    linear-gradient(180deg, #1b1c20 0%, #09090b 65%, #000000 100%);
+  width: 100%;
+  height: 100%;
   z-index: 0;
+  pointer-events: none;
 }
-.welcome-silhouette {
-  position: absolute;
-  top: calc(44px + env(safe-area-inset-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(360px, 88vw);
-  height: 52vh;
+.welcome-top-brand {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  z-index: 1;
-  pointer-events: none;
+  gap: 10px;
+  margin-top: 8px;
 }
-.welcome-bunny-badge {
-  width: 124px;
-  height: 124px;
-  border-radius: 32px;
+.welcome-mini-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
   overflow: hidden;
   background: #ffffff;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.16);
-  margin-bottom: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
 }
-.welcome-bunny-badge img {
+.welcome-mini-logo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.welcome-brand-kicker {
+.welcome-top-name {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.72);
 }
-.welcome-sheet {
+.welcome-bottom-block {
   position: relative;
   z-index: 2;
-  background: #ffffff;
-  color: #0d0d0d;
-  border-radius: 32px 32px 0 0;
-  padding: 32px 26px calc(26px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.65);
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
   text-align: center;
 }
 .welcome-title {
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
-  color: #000000;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #ffffff;
   margin-bottom: 10px;
 }
 .welcome-sub {
   font-size: 13.5px;
   line-height: 1.5;
-  color: #666666;
-  max-width: 310px;
-  margin: 0 auto 24px;
+  color: rgba(255, 255, 255, 0.62);
+  max-width: 300px;
+  margin: 0 auto 26px;
   font-weight: 500;
 }
 .welcome-google-btn {
   width: 100%;
-  max-width: 380px;
   height: 54px;
   margin: 0 auto 12px;
   border-radius: 30px;
-  background: #0d0d0d;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
   font-size: 14.5px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 11px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
   transition: transform 0.15s, opacity 0.15s;
 }
 .welcome-google-btn:active {
@@ -994,34 +981,33 @@ video::-webkit-media-controls-enclosure {
 }
 .welcome-guest-btn {
   width: 100%;
-  max-width: 380px;
-  height: 50px;
-  margin: 0 auto 18px;
+  height: 52px;
+  margin: 0 auto 20px;
   border-radius: 30px;
-  background: #f2f2f4;
-  color: #111111;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   transition: transform 0.15s, background 0.15s;
 }
 .welcome-guest-btn:active {
   transform: scale(0.97);
-  background: #e7e7eb;
+  background: rgba(255, 255, 255, 0.14);
 }
 .welcome-legal {
   font-size: 11px;
   line-height: 1.55;
-  color: #777777;
-  max-width: 320px;
+  color: rgba(255, 255, 255, 0.48);
+  max-width: 310px;
   margin: 0 auto;
 }
 .welcome-legal button {
-  color: #000000;
-  font-weight: 800;
+  color: #ffffff;
+  font-weight: 700;
   text-decoration: underline;
   font-size: 11px;
 }
@@ -1031,7 +1017,7 @@ video::-webkit-media-controls-enclosure {
   position: fixed;
   inset: 0;
   z-index: 100005;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(0, 0, 0, 0.84);
   backdrop-filter: blur(8px);
   display: none;
   align-items: center;
@@ -1045,25 +1031,26 @@ video::-webkit-media-controls-enclosure {
   width: 100%;
   max-width: 420px;
   max-height: 78vh;
-  background: #ffffff;
-  color: #111111;
+  background: #141416;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
   padding: 24px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
 }
 .legal-card h3 {
   font-size: 20px;
   font-weight: 900;
   margin-bottom: 12px;
-  color: #000000;
+  color: #ffffff;
 }
 .legal-body {
   overflow-y: auto;
   font-size: 13px;
   line-height: 1.65;
-  color: #444444;
+  color: rgba(255, 255, 255, 0.78);
   padding-right: 4px;
   margin-bottom: 16px;
 }
@@ -1074,10 +1061,22 @@ video::-webkit-media-controls-enclosure {
   width: 100%;
   height: 44px;
   border-radius: 22px;
-  background: #0d0d0d;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
   font-size: 13px;
   font-weight: 800;
+}
+
+/* LOST TIME TRANSPARENT CARD MODE IN STORY CREATOR */
+.story-canvas-box.transparent-card-mode {
+  background:
+    linear-gradient(45deg, #1b1b1d 25%, transparent 25%),
+    linear-gradient(-45deg, #1b1b1d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b1b1d 75%),
+    linear-gradient(-45deg, transparent 75%, #1b1b1d 75%) !important;
+  background-size: 24px 24px !important;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0 !important;
+  background-color: #111113 !important;
 }
 
 </style>
@@ -1091,42 +1090,6 @@ video::-webkit-media-controls-enclosure {
     <span></span>
     <span></span>
     <span></span>
-  </div>
-</div>
-
-
-<!-- FIRST-TIME WELCOME SCREEN -->
-<div id="welcomeScreen" class="welcome-screen">
-  <div class="welcome-bg-art"></div>
-  <div class="welcome-silhouette">
-    <div class="welcome-bunny-badge">
-      <img src="app-icon.png" onerror="this.onerror=null;this.src='assets/icon.png';" alt="LostSound">
-    </div>
-    <div class="welcome-brand-kicker">LOST SOUND</div>
-  </div>
-  <div class="welcome-sheet">
-    <h1 class="welcome-title">Welcome to<br>LostSound</h1>
-    <p class="welcome-sub">Stream independent releases, share your music, and join Lost Time.</p>
-    <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn">
-      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-      <span>Continue with Google</span>
-    </button>
-    <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn">Continue as Guest</button>
-    <div class="welcome-legal">
-      By continuing, you agree to our
-      <button type="button" onclick="openLegalModal('terms')">Terms of Service</button>
-      and
-      <button type="button" onclick="openLegalModal('privacy')">Privacy Policy</button>.
-    </div>
-  </div>
-</div>
-
-<!-- LEGAL MODAL -->
-<div id="legalOverlay" class="legal-overlay" onclick="if(event.target.id==='legalOverlay') closeLegalModal()">
-  <div class="legal-card">
-    <h3 id="legalModalTitle">Terms of Service</h3>
-    <div id="legalModalBody" class="legal-body"></div>
-    <button type="button" class="legal-close-btn" onclick="closeLegalModal()">Close</button>
   </div>
 </div>
 
@@ -1175,7 +1138,6 @@ video::-webkit-media-controls-enclosure {
         <div class="hero-vinyl-stage">
           <div id="heroVinyl" class="stage-vinyl"></div>
           <div class="stage-cover">
-            <img class="vinyl-poster-fallback" src="app-icon.png" onerror="this.onerror=null;this.src='assets/icon.png';" alt="Lost Sound">
             <video id="introCoverVideo" autoplay muted loop playsinline webkit-playsinline disablePictureInPicture preload="auto">
               <source src="assets/lost-cover.mp4" type="video/mp4">
             </video>
@@ -1586,42 +1548,43 @@ video::-webkit-media-controls-enclosure {
     </aside>
   </div>
 
-  <!-- AUTH MODAL -->
-  <div id="authOverlay" class="auth-overlay">
-    <div class="auth-panel">
-      <div id="authFeedbackOverlay" class="auth-feedback-overlay">
-        <div id="authSpinner" class="auth-spinner"></div>
-        <div id="authCheckmark" class="auth-checkmark" style="display:none">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        </div>
-        <div id="authFeedbackText" style="font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--black)">VERIFYING...</div>
+  <!-- FULL-SCREEN WELCOME / LOGIN SCREEN (EXACT VIDEO STYLE) -->
+  <div id="welcomeScreen" class="welcome-screen">
+    <canvas id="welcomeParticleCanvas"></canvas>
+
+    <div class="welcome-top-brand">
+      <div class="welcome-mini-logo">
+        <img src="app-icon.png" onerror="this.onerror=null;this.src='assets/icon.png';" alt="LostSound">
       </div>
+      <div class="welcome-top-name">LOST SOUND</div>
+    </div>
 
-      <div class="hero-meta-top">ACCOUNT</div>
-      <h2 id="authTitle" class="auth-title">REGISTER</h2>
+    <div class="welcome-bottom-block">
+      <h1 class="welcome-title">Welcome</h1>
+      <p class="welcome-sub">Discover independent tracks, share stories, and connect on LostSound.</p>
 
-      <div id="googleAuthSection">
-        <button type="button" id="btnGoogleAuth" class="btn-google-auth">
-          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-          <span>Continue with Google</span>
-        </button>
-        <div class="auth-divider">or with email</div>
+      <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn">Continue as Guest</button>
+
+      <div class="welcome-legal">
+        By continuing, you agree to our
+        <button type="button" onclick="openLegalModal('terms')">Terms of Service</button>
+        and
+        <button type="button" onclick="openLegalModal('privacy')">Privacy Policy</button>.
       </div>
+    </div>
+  </div>
 
-      <div class="field"><label>EMAIL</label><input id="authEmail" type="email" placeholder="you@example.com"></div>
-      <div id="authPasswordField" class="field"><label>PASSWORD</label><input id="authPassword" type="password" placeholder="Minimum 6 characters"></div>
-      <div id="authNameField" class="field"><label>DISPLAY NAME</label><input id="authDisplayName" placeholder="Artist Name"></div>
-
-      <div id="authForgotRow" style="text-align:right;margin:-4px 0 10px;display:none">
-        <button id="authForgotBtn" style="font-size:10px;color:var(--gray);text-decoration:underline">Forgot password?</button>
-      </div>
-
-      <button id="authSubmit" class="auth-submit">CREATE ACCOUNT</button>
-
-      <div style="text-align:center;margin-top:14px">
-        <button id="authSwitchBtn" style="font-size:11px;text-decoration:underline">Switch to Login</button> | 
-        <button id="authClose" style="font-size:11px;color:var(--gray)">Close</button>
-      </div>
+  <!-- LEGAL MODAL (TERMS & PRIVACY) -->
+  <div id="legalOverlay" class="legal-overlay" onclick="if(event.target.id==='legalOverlay') closeLegalModal()">
+    <div class="legal-card">
+      <h3 id="legalModalTitle">Terms of Service</h3>
+      <div id="legalModalBody" class="legal-body"></div>
+      <button type="button" class="legal-close-btn" onclick="closeLegalModal()">Close</button>
     </div>
   </div>
 
@@ -1791,24 +1754,74 @@ function toggleTheme(){
   setTheme(document.body.classList.contains("morning-mode") ? "night" : "morning");
 }
 
+let welcomeAnimId = null;
+
 function setupIntroVideo(){
   const v = document.getElementById("introCoverVideo");
   if (!v) return;
   v.muted = true;
   v.playsInline = true;
-  v.addEventListener("playing", () => { v.classList.add("is-playing"); });
   v.addEventListener("ended", () => { v.currentTime = 0; v.play().catch(()=>{}); });
   v.play().catch(()=>{});
 }
 
+function startWelcomeParticles(){
+  const canvas = document.getElementById("welcomeParticleCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const resize = () => {
+    canvas.width = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+    canvas.height = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
+  };
+  resize();
+
+  const cols = 34;
+  const rows = 18;
+  let t = 0;
+
+  if (welcomeAnimId) cancelAnimationFrame(welcomeAnimId);
+  const loop = () => {
+    const ws = document.getElementById("welcomeScreen");
+    if (!ws || !ws.classList.contains("open")) {
+      welcomeAnimId = null;
+      return;
+    }
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    t += 0.028;
+    const startY = H * 0.24;
+    const spanY = H * 0.34;
+
+    for (let r = 0; r < rows; r++) {
+      const normR = r / (rows - 1);
+      for (let c = 0; c < cols; c++) {
+        const normC = c / (cols - 1);
+        const x = W * (0.06 + normC * 0.88);
+        const wave1 = Math.sin(normC * 5.2 + t + normR * 2.1) * (H * 0.026);
+        const wave2 = Math.cos(normR * 4.5 - t * 0.8 + normC * 3.0) * (H * 0.018);
+        const y = startY + normR * spanY + wave1 + wave2;
+        const alpha = (0.14 + 0.45 * Math.sin(normR * Math.PI)) * (0.55 + 0.45 * Math.sin(normC * 4 + t));
+        const radius = (1.6 + 1.4 * Math.sin(normR * Math.PI)) * (W / 420);
+
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.2, radius), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+    welcomeAnimId = requestAnimationFrame(loop);
+  };
+  welcomeAnimId = requestAnimationFrame(loop);
+}
+
 function initWelcomeGate(){
-  const ws = document.getElementById("welcomeScreen");
-  if (!ws) return;
   const done = localStorage.getItem("ls_welcome_done");
   if (!currentUser && !done) {
-    ws.classList.add("open");
+    openAuth("login");
   } else {
-    ws.classList.remove("open");
+    document.getElementById("welcomeScreen")?.classList.remove("open");
   }
 }
 
@@ -1825,10 +1838,10 @@ function openLegalModal(type){
   if (type === "privacy") {
     title.textContent = "Privacy Policy";
     body.innerHTML = `
-      <p><strong>1. Information We Collect:</strong> LostSound collects basic account details (email, display name, profile photo) when you sign in with Google or create an account, as well as audio tracks, artwork, and Lost Time posts you choose to publish.</p>
+      <p><strong>1. Information We Collect:</strong> LostSound collects basic Google account details (email, display name, profile photo) when you sign in, as well as audio tracks, artwork, and Lost Time posts you choose to publish.</p>
       <p><strong>2. How We Use Information:</strong> Your data is used solely to operate your artist profile, stream music, sync your saved library, and display your public posts on LostSound.</p>
-      <p><strong>3. Guest Access:</strong> You can browse and stream music as a guest without creating an account. Local preferences are stored only on your device.</p>
-      <p><strong>4. Data Control:</strong> You may update your profile or delete your uploaded tracks and Lost Time posts at any time directly inside the app.</p>
+      <p><strong>3. Guest Access:</strong> You can browse and stream music as a guest without signing in. Local preferences are stored only on your device.</p>
+      <p><strong>4. Data Control:</strong> You may update your profile or delete your uploaded tracks and Lost Time posts at any time inside the app.</p>
     `;
   } else {
     title.textContent = "Terms of Service";
@@ -1902,11 +1915,6 @@ function bindButtons(){
   document.getElementById("closeDrawer").onclick = closeDrawer;
   document.getElementById("authMenuButton").onclick = () => { closeDrawer(); currentUser ? logout() : openAuth("login"); };
 
-  document.getElementById("authClose").onclick = () => document.getElementById("authOverlay").classList.remove("open");
-  document.getElementById("authSwitchBtn").onclick = toggleAuthMode;
-  document.getElementById("authForgotBtn").onclick = () => openAuth("forgot");
-  document.getElementById("authSubmit").onclick = submitAuth;
-  document.getElementById("btnGoogleAuth").onclick = signInWithGoogle;
   document.getElementById("welcomeGoogleBtn").onclick = signInWithGoogle;
   document.getElementById("welcomeGuestBtn").onclick = dismissWelcomeAsGuest;
 
@@ -2069,7 +2077,7 @@ function openFullPlayer(){
     videoRevealTimer = setTimeout(() => {
       if (!overlay.classList.contains("open")) return;
       fv.play().then(revealWhenReady).catch(()=>{});
-    }, 1200);
+    }, 1000);
   }
 }
 
@@ -2088,35 +2096,40 @@ function closeFullPlayer(){
 
 function closeDrawer(){ document.getElementById("drawer")?.classList.remove("open"); }
 
-function openAuth(mode = "register") {
-  authMode = mode;
-  document.getElementById("authFeedbackOverlay")?.classList.remove("show");
-  const title = document.getElementById("authTitle"), submit = document.getElementById("authSubmit");
-  const nameField = document.getElementById("authNameField"), passField = document.getElementById("authPasswordField");
-  const googleSection = document.getElementById("googleAuthSection"), forgotRow = document.getElementById("authForgotRow"), switchBtn = document.getElementById("authSwitchBtn");
-
-  if (mode === "register") {
-    title.textContent = "REGISTER"; submit.textContent = "CREATE ACCOUNT";
-    nameField.style.display = "block"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "none"; switchBtn.textContent = "Switch to Login";
-  } else if (mode === "login") {
-    title.textContent = "LOGIN"; submit.textContent = "LOGIN";
-    nameField.style.display = "none"; passField.style.display = "block"; googleSection.style.display = "block"; forgotRow.style.display = "block"; switchBtn.textContent = "Switch to Register";
-  } else {
-    title.textContent = "RESET PASSWORD"; submit.textContent = "SEND RESET LINK";
-    nameField.style.display = "none"; passField.style.display = "none"; googleSection.style.display = "none"; forgotRow.style.display = "none"; switchBtn.textContent = "Back to Login";
+function openAuth(mode = "login") {
+  const ws = document.getElementById("welcomeScreen");
+  if (ws) {
+    ws.classList.add("open");
+    startWelcomeParticles();
   }
-  document.getElementById("authOverlay")?.classList.add("open");
 }
 
-function toggleAuthMode() { openAuth(authMode === "register" ? "login" : "register"); }
+function toggleAuthMode() { openAuth("login"); }
 
 async function checkSession(){
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     currentUser = session?.user || null;
     if (currentUser) {
+      localStorage.setItem("ls_welcome_done", "1");
+      document.getElementById("welcomeScreen")?.classList.remove("open");
+      const meta = currentUser.user_metadata || {};
+      const defaultName = meta.full_name || meta.name || currentUser.email.split("@")[0];
+      const defaultUser = currentUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
       const { data: p } = await supabaseClient.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
-      currentProfile = p || { id: currentUser.id, display_name: currentUser.email.split("@")[0], username: "artist" };
+      if (!p) {
+        const newProf = {
+          id: currentUser.id,
+          display_name: defaultName,
+          username: defaultUser,
+          avatar_url: meta.avatar_url || meta.picture || null
+        };
+        await supabaseClient.from("profiles").upsert(newProf);
+        await supabaseClient.from("artists").insert({ user_id: currentUser.id, name: defaultName, username: defaultUser });
+        currentProfile = newProf;
+      } else {
+        currentProfile = p;
+      }
       await loadLikes();
     } else {
       currentProfile = null;
@@ -2138,13 +2151,20 @@ async function checkSession(){
 }
 
 async function signInWithGoogle(){
+  const btn = document.getElementById("welcomeGoogleBtn");
+  const origHtml = btn ? btn.innerHTML : "";
   try {
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span>Connecting to Google...</span>`;
+    }
     localStorage.setItem("ls_welcome_done", "1");
     const redirectUrl = window.location.origin + window.location.pathname;
-    const { error } = await supabaseClient.auth.signInWithOAuth({
+    const { data, error } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: redirectUrl,
+        skipBrowserRedirect: true,
         queryParams: {
           prompt: 'select_account',
           access_type: 'online'
@@ -2152,52 +2172,15 @@ async function signInWithGoogle(){
       }
     });
     if (error) throw error;
-  } catch(e) { toast(e.message || "Google Sign-In failed."); }
-}
-
-async function submitAuth(){
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword")?.value;
-  const name = document.getElementById("authDisplayName")?.value.trim() || email.split("@")[0];
-  if (!email) return toast("Enter your email.");
-  if (authMode !== "forgot" && !password) return toast("Enter password.");
-
-  const fbOverlay = document.getElementById("authFeedbackOverlay"), spinner = document.getElementById("authSpinner"), checkmark = document.getElementById("authCheckmark"), fbText = document.getElementById("authFeedbackText");
-  spinner.style.display = "block"; checkmark.style.display = "none"; fbText.textContent = "VERIFYING...";
-  fbOverlay.classList.add("show");
-
-  try {
-    if (authMode === "register") {
-      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: name } } });
-      if (error) throw error;
-      currentUser = data.user;
-      if (currentUser) {
-        await supabaseClient.from("profiles").upsert({ id: currentUser.id, display_name: name, username: email.split("@")[0] });
-        await supabaseClient.from("artists").insert({ user_id: currentUser.id, name, username: email.split("@")[0] });
-      }
-      fbText.textContent = "ACCOUNT CREATED!";
-    } else if (authMode === "login") {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      currentUser = data.user;
-      fbText.textContent = "WELCOME BACK!";
-    } else {
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
-      if (error) throw error;
-      fbText.textContent = "RESET LINK SENT!";
+    if (data?.url) {
+      window.location.assign(data.url);
     }
-    spinner.style.display = "none"; checkmark.style.display = "grid";
-
-    setTimeout(async () => {
-      fbOverlay.classList.remove("show");
-      document.getElementById("authOverlay").classList.remove("open");
-      await checkSession();
-      renderTweetsFeed();
-      applyRoute(false);
-    }, 900);
   } catch(e) {
-    fbOverlay.classList.remove("show");
-    toast(e.message || "Authentication failed.");
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+    toast(e.message || "Google Sign-In failed.");
   }
 }
 
@@ -2458,19 +2441,23 @@ function tweetCardHTML(tw){
           </div>
         </div>
 
-        ${isOwner ? `
-          <div class="tweet-menu-wrap" onclick="event.stopPropagation()">
-            <button class="tweet-dots-btn" onclick="toggleTweetDropdown('${tw.id}')" aria-label="Post options">
-              ${SVG_DOTS_V}
+        <div class="tweet-menu-wrap" onclick="event.stopPropagation()">
+          <button class="tweet-dots-btn" onclick="toggleTweetDropdown('${tw.id}')" aria-label="Post options">
+            ${SVG_DOTS_V}
+          </button>
+          <div class="tweet-dropdown" id="tweet-dd-${tw.id}">
+            <button onclick="toggleTweetDropdown('${tw.id}'); shareTweetPost('${tw.id}')">
+              ${SVG_SHARE_SM}
+              <span>Share Story</span>
             </button>
-            <div class="tweet-dropdown" id="tweet-dd-${tw.id}">
+            ${isOwner ? `
               <button class="danger" onclick="deleteTweet('${tw.id}')">
                 ${SVG_TRASH}
                 <span>Delete Post</span>
               </button>
-            </div>
+            ` : ""}
           </div>
-        ` : ""}
+        </div>
       </div>
 
       ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
@@ -2909,6 +2896,9 @@ async function openStoryCreator(targetApp){
   const overlay = document.getElementById("storyCreatorOverlay");
   const header = document.getElementById("storyCreatorHeader");
   const btn = document.getElementById("storyGenerateShareBtn");
+  const pickerBar = document.getElementById("storyBgPickerBar");
+  const canvasBox = document.querySelector(".story-canvas-box");
+  const canvas = document.getElementById("storyPreviewCanvas");
   overlay.classList.add("open");
 
   if (storyAnimFrameId) {
@@ -2921,6 +2911,17 @@ async function openStoryCreator(targetApp){
   storyLoadedTweetImg = null;
 
   if (activeSharePayload.type === "track") {
+    if (pickerBar) pickerBar.style.display = "flex";
+    if (canvasBox) {
+      canvasBox.classList.remove("transparent-card-mode");
+      canvasBox.style.aspectRatio = "9 / 16";
+      canvasBox.style.maxHeight = "520px";
+      canvasBox.style.width = "";
+    }
+    if (canvas) {
+      canvas.width = 720;
+      canvas.height = 1280;
+    }
     header.textContent = "MUSIC STORY • 10S VIDEO";
     btn.innerHTML = `<span>Share Video Story</span>`;
     storyLoadedCoverImg = await loadCorsImage(activeSharePayload.item.cover);
@@ -2928,14 +2929,15 @@ async function openStoryCreator(targetApp){
     const animateTrackStory = (now) => {
       if (!overlay.classList.contains("open") || activeSharePayload?.type !== "track") return;
       const elapsedSec = (now - storyStartTime) / 1000;
-      const angle = elapsedSec * (Math.PI * 0.55); // smooth vinyl rotation
+      const angle = elapsedSec * (Math.PI * 0.55);
       drawTrackStoryCanvas(angle);
       storyAnimFrameId = requestAnimationFrame(animateTrackStory);
     };
     storyAnimFrameId = requestAnimationFrame(animateTrackStory);
   } else {
-    header.textContent = "LOST TIME STORY";
-    btn.innerHTML = `<span>Share Story</span>`;
+    if (pickerBar) pickerBar.style.display = "none";
+    header.textContent = "LOST TIME STORY CARD";
+    btn.innerHTML = `<span>Share Card to Story</span>`;
     const tw = activeSharePayload.item;
     if (tw.authorAvatar) storyLoadedAvatarImg = await loadCorsImage(tw.authorAvatar);
     if (tw.imageUrl) storyLoadedTweetImg = await loadCorsImage(tw.imageUrl);
@@ -3122,44 +3124,52 @@ function drawTrackStoryCanvas(vinylAngle){
 
 function renderTweetStoryFrame(){
   const canvas = document.getElementById("storyPreviewCanvas");
+  const canvasBox = document.querySelector(".story-canvas-box");
   if (!canvas || !activeSharePayload) return;
   const ctx = canvas.getContext("2d");
-  const W = canvas.width;
-  const H = canvas.height;
   const tw = activeSharePayload.item;
 
-  ctx.clearRect(0, 0, W, H);
-  drawStoryBackground(ctx, W, H, storyLoadedTweetImg || storyLoadedAvatarImg);
-
-  const cardW = 580;
+  const cardW = 640;
   const padX = 44;
-  const padTop = 44;
-  const avSize = 66;
+  const padTop = 42;
+  const avSize = 68;
   const hasPhoto = Boolean(storyLoadedTweetImg);
 
-  ctx.font = "600 30px -apple-system, BlinkMacSystemFont, sans-serif";
-  const textLines = tw.content ? wrapCanvasText(ctx, tw.content, cardW - padX * 2, 10) : [];
-  const lineHeight = 42;
-  const textBlockH = textLines.length ? (textLines.length * lineHeight + 18) : 0;
-  const photoBlockH = hasPhoto ? 280 : 0;
-  const footerBlockH = 56;
+  ctx.font = "600 32px -apple-system, BlinkMacSystemFont, sans-serif";
+  const textLines = tw.content ? wrapCanvasText(ctx, tw.content, cardW - padX * 2, 12) : [];
+  const lineHeight = 44;
+  const textBlockH = textLines.length ? (textLines.length * lineHeight + 16) : 0;
+  const photoBlockH = hasPhoto ? 310 : 0;
+  const footerBlockH = 54;
 
-  const cardH = Math.min(1040, Math.max(270, padTop + avSize + 32 + textBlockH + photoBlockH + footerBlockH));
-  const cardX = (W - cardW) / 2;
-  const cardY = (H - cardH) / 2;
+  const cardH = Math.max(250, padTop + avSize + 34 + textBlockH + photoBlockH + footerBlockH);
 
+  // Set canvas dimensions strictly to the Lost Time card size with transparent background
+  canvas.width = cardW;
+  canvas.height = cardH;
+
+  if (canvasBox) {
+    canvasBox.classList.add("transparent-card-mode");
+    canvasBox.style.aspectRatio = `${cardW} / ${cardH}`;
+    canvasBox.style.width = "min(330px, 86vw)";
+    canvasBox.style.maxHeight = "72vh";
+  }
+
+  ctx.clearRect(0, 0, cardW, cardH);
+
+  // Draw ONLY the Lost Time post card (no outer background)
   ctx.save();
-  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 34);
-  ctx.fillStyle = "rgba(18, 18, 20, 0.86)";
+  drawRoundedRectPath(ctx, 2, 2, cardW - 4, cardH - 4, 34);
+  ctx.fillStyle = "#161618";
   ctx.fill();
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
   ctx.stroke();
   ctx.restore();
 
   // Author Avatar
-  const avX = cardX + padX;
-  const avY = cardY + padTop;
+  const avX = padX;
+  const avY = padTop;
   ctx.save();
   ctx.beginPath();
   ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
@@ -3167,27 +3177,27 @@ function renderTweetStoryFrame(){
   if (storyLoadedAvatarImg) {
     ctx.drawImage(storyLoadedAvatarImg, avX, avY, avSize, avSize);
   } else {
-    ctx.fillStyle = "#333";
+    ctx.fillStyle = "#2c2c30";
     ctx.fillRect(avX, avY, avSize, avSize);
-    ctx.fillStyle = "#fff";
-    ctx.font = "800 26px sans-serif";
-    ctx.fillText((tw.authorName || "A")[0].toUpperCase(), avX + 23, avY + 42);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 28px sans-serif";
+    ctx.fillText((tw.authorName || "A")[0].toUpperCase(), avX + 24, avY + 44);
   }
   ctx.restore();
 
   // Author Name & Handle
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 27px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(tw.authorName || "Artist", avX + avSize + 18, avY + 29);
-  ctx.fillStyle = "rgba(255,255,255,0.62)";
-  ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(`@${tw.authorUsername || "user"} • LOST TIME`, avX + avSize + 18, avY + 56);
+  ctx.font = "800 28px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(tw.authorName || "Artist", avX + avSize + 18, avY + 30);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+  ctx.font = "600 21px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`@${tw.authorUsername || "user"} • LOST TIME`, avX + avSize + 18, avY + 58);
 
   // Post Content
-  let curY = avY + avSize + 46;
+  let curY = avY + avSize + 48;
   if (textLines.length) {
     ctx.fillStyle = "#ffffff";
-    ctx.font = "600 30px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "600 32px -apple-system, BlinkMacSystemFont, sans-serif";
     textLines.forEach(line => {
       ctx.fillText(line, avX, curY);
       curY += lineHeight;
@@ -3198,9 +3208,9 @@ function renderTweetStoryFrame(){
   if (hasPhoto && storyLoadedTweetImg) {
     const imgY = curY + 8;
     const imgW = cardW - padX * 2;
-    const imgH = 260;
+    const imgH = 290;
     ctx.save();
-    drawRoundedRectPath(ctx, avX, imgY, imgW, imgH, 20);
+    drawRoundedRectPath(ctx, avX, imgY, imgW, imgH, 22);
     ctx.clip();
     const scale = Math.max(imgW / storyLoadedTweetImg.width, imgH / storyLoadedTweetImg.height);
     const dw = storyLoadedTweetImg.width * scale;
@@ -3210,8 +3220,8 @@ function renderTweetStoryFrame(){
   }
 
   // Bottom Brand Watermark
-  const brandY = cardY + cardH - 30;
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  const brandY = cardH - 28;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
   ctx.font = "900 19px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillText("LOST SOUND • LOST TIME", avX, brandY);
 }
@@ -3267,12 +3277,16 @@ async function generateAndShareStory(){
       return;
     }
 
-    // 10-Second Video Story with Spinning Vinyl + 10 Seconds of Track Audio
+    // 10-Second Video Story with Spinning Vinyl + 10 Seconds of Track Audio (with automatic fallback)
     btn.innerHTML = `<div class="story-render-spinner"></div><span>Creating 10s Story...</span>`;
     const trk = activeSharePayload.item;
     const canvas = document.getElementById("storyPreviewCanvas");
-    const videoStream = canvas.captureStream(30);
 
+    if (!window.MediaRecorder || typeof canvas.captureStream !== "function") {
+      throw new Error("MediaRecorder unsupported");
+    }
+
+    const videoStream = canvas.captureStream(24);
     let audioCtx = null;
     let tempAudio = null;
     let combinedStream = new MediaStream(videoStream.getVideoTracks());
@@ -3282,33 +3296,34 @@ async function generateAndShareStory(){
         tempAudio = new Audio();
         tempAudio.crossOrigin = "anonymous";
         tempAudio.src = trk.audio;
-        await new Promise((res, rej) => {
+        await new Promise((res) => {
           tempAudio.onloadedmetadata = res;
-          tempAudio.onerror = rej;
-          setTimeout(res, 2500);
+          tempAudio.onerror = res;
+          setTimeout(res, 2000);
         });
-        const startOffset = tempAudio.duration && tempAudio.duration > 20 ? Math.min(15, tempAudio.duration * 0.2) : 0;
-        tempAudio.currentTime = startOffset;
-
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioCtx.createMediaElementSource(tempAudio);
-        const dest = audioCtx.createMediaStreamDestination();
-        source.connect(dest);
-        dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
-        await tempAudio.play();
+        if (tempAudio.duration && isFinite(tempAudio.duration) && tempAudio.duration > 20) {
+          tempAudio.currentTime = Math.min(15, tempAudio.duration * 0.2);
+        }
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtxClass) {
+          audioCtx = new AudioCtxClass();
+          const source = audioCtx.createMediaElementSource(tempAudio);
+          const dest = audioCtx.createMediaStreamDestination();
+          source.connect(dest);
+          dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+          await tempAudio.play();
+        }
       } catch (audioErr) {
-        // Proceed with video even if remote audio CORS restricts stream capture
+        // Continue with spinning vinyl video even if audio CORS is blocked
       }
     }
 
     const mimeCandidates = [
-      "video/mp4;codecs=avc1,mp4a.40.2",
       "video/mp4",
-      "video/webm;codecs=vp9,opus",
       "video/webm;codecs=vp8,opus",
       "video/webm"
     ];
-    const supportedMime = mimeCandidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    const supportedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || "";
     const recorder = supportedMime ? new MediaRecorder(combinedStream, { mimeType: supportedMime }) : new MediaRecorder(combinedStream);
     const chunks = [];
 
@@ -3318,15 +3333,18 @@ async function generateAndShareStory(){
 
     const recordingDone = new Promise(resolve => {
       recorder.onstop = resolve;
+      recorder.onerror = resolve;
     });
 
-    recorder.start(250);
-    await new Promise(r => setTimeout(r, 10000)); // 10 seconds recording
-    recorder.stop();
+    recorder.start(300);
+    await new Promise(r => setTimeout(r, 10000));
+    if (recorder.state !== "inactive") recorder.stop();
     await recordingDone;
 
     if (tempAudio) { tempAudio.pause(); tempAudio.src = ""; }
     if (audioCtx) { audioCtx.close().catch(()=>{}); }
+
+    if (!chunks.length) throw new Error("Empty video chunks");
 
     const finalMime = recorder.mimeType || supportedMime || "video/webm";
     const ext = finalMime.includes("mp4") ? "mp4" : "webm";
@@ -3355,6 +3373,7 @@ async function generateAndShareStory(){
       closeStoryCreator();
     }
   } catch (err) {
+    // Seamless fallback to high-res PNG story card if WebView restricts video encoding
     try {
       const canvas = document.getElementById("storyPreviewCanvas");
       const dataUrl = canvas.toDataURL("image/png");
@@ -3372,7 +3391,7 @@ async function generateAndShareStory(){
           a.href = dataUrl;
           a.download = "lostsound-story.png";
           a.click();
-          toast("Story saved!");
+          toast("Story card saved!");
         }
         closeStoryCreator();
       }
