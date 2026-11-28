@@ -149,17 +149,17 @@ audio { display: none; }
 .top-left { position: relative; display: flex; align-items: center; gap: 8px; }
 .brand-logo-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--black); color: var(--white); display: grid; place-items: center; cursor: pointer; overflow: hidden; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15); border: 1px solid var(--line); }
 .top-right { display: flex; align-items: center; gap: 12px; }
-.theme-toggle-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: var(--paper-sub); border: 1px solid var(--line); transition: transform 0.2s; }
+.theme-toggle-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--black); background: var(--paper-sub); border: 1px solid var(--line); transition: transform 0.2s; }
 .theme-toggle-btn:active { transform: scale(0.9); }
-.social-popup { position: absolute; top: 46px; left: 0; background: var(--paper); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 175px; display: none; z-index: 500; }
+.social-popup { position: absolute; top: 46px; left: 0; background: var(--paper); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 185px; display: none; z-index: 500; }
 .social-popup.show { display: flex; flex-direction: column; gap: 2px; animation: popIn .16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 @keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 .social-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; transition: 0.15s; }
 .social-item:hover { background: var(--paper-sub); }
 .social-item.highlight { background: var(--black); color: var(--white); margin-bottom: 4px; }
 .top-title { font-size: 11px; letter-spacing: .22em; font-weight: 800; text-transform: uppercase; }
-.top-menu-btn { font-size: 20px; padding: 4px; line-height: 1; color: var(--black); display: inline-flex; align-items: center; justify-content: center; }
-#siteBackButton { visibility: hidden; opacity: .35; transition: .2s; font-size: 22px; }
+.top-menu-btn { padding: 4px; line-height: 1; color: var(--black); display: inline-flex; align-items: center; justify-content: center; }
+#siteBackButton { visibility: hidden; opacity: .35; transition: .2s; }
 #siteBackButton.visible { visibility: visible; opacity: 1; }
 
 /* PAGES */
@@ -214,7 +214,7 @@ audio { display: none; }
 .search-pill-container { display: flex; justify-content: center; margin: 10px 0 18px; }
 .search-pill { width: 50px; height: 46px; border-radius: 30px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--search-glow); display: flex; align-items: center; padding: 0 14px; gap: 10px; overflow: hidden; transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease; margin: 0 auto; }
 .search-pill.expanded { width: 100%; max-width: 440px; }
-.search-icon { width: 19px; height: 19px; flex: 0 0 auto; fill: var(--black); opacity: 0.85; }
+.search-icon { width: 18px; height: 18px; flex: 0 0 auto; color: var(--black); opacity: 0.85; }
 .search-pill input { width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; outline: none; color: var(--black); opacity: 0; transition: opacity 0.3s ease 0.15s; }
 .search-pill.expanded input { opacity: 1; }
 
@@ -226,7 +226,7 @@ audio { display: none; }
 /* TRACK ROWS */
 .section-title-line { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
 .section-title { font-size: 10px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; color: var(--gray); }
-.track-row { display: grid; grid-template-columns: 74px 38px minmax(0, 1fr) 24px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.track-row { display: grid; grid-template-columns: 74px 38px minmax(0, 1fr) 28px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .track-thumb-wrap { position: relative; width: 74px; height: 74px; }
 .track-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; background: var(--paper-sub); border: 1px solid var(--line); }
 .avatar-badge { position: absolute; top: -6px; left: -6px; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); z-index: 4; cursor: pointer; }
@@ -237,25 +237,54 @@ audio { display: none; }
 .track-meta h4 { font-size: 13.5px; font-weight: 800; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
 .track-meta .artist-name { font-size: 11px; color: var(--gray); margin-top: 3px; font-weight: 500; }
 .track-meta .track-stats { font-size: 9.5px; color: var(--gray); margin-top: 4px; display: flex; gap: 6px; }
-.track-more-btn { font-size: 18px; color: var(--black); cursor: pointer; text-align: right; }
+.track-more-btn { width: 28px; height: 28px; border-radius: 50%; color: var(--gray); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; }
+.track-more-btn:active { background: var(--paper-sub); color: var(--black); }
 
 .load-more-wrap { text-align: center; margin: 22px 0 10px; }
 .load-more-btn { padding: 10px 22px; border-radius: 24px; border: 1px solid var(--line); background: var(--paper); color: var(--black); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 
-/* LOST TIME (TWEETS) */
+/* LOST TIME (TWEETS) - MODERN SVG ICONS, THREE-DOT MENU, REPLIES, SHARE, VIEWS */
 .tweet-composer { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 18px; }
 .tweet-composer textarea { width: 100%; min-height: 66px; resize: none; font-size: 13.5px; line-height: 1.45; color: var(--black); outline: none; }
 .tweet-composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.tweet-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; position: relative; }
 .tweet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .tweet-user { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .tweet-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
-.tweet-body { font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+.tweet-body { font-size: 13.5px; line-height: 1.55; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
 .tweet-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--line); }
-.tweet-actions { display: flex; align-items: center; gap: 18px; padding-top: 8px; border-top: 1px solid var(--line); }
-.tweet-act-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gray); transition: 0.15s; }
+
+.tweet-menu-wrap { position: relative; }
+.tweet-dots-btn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--gray); transition: 0.15s; }
+.tweet-dots-btn:hover, .tweet-dots-btn:active { background: var(--paper-sub); color: var(--black); }
+.tweet-dropdown { position: absolute; top: 34px; right: 0; min-width: 145px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 5px; box-shadow: var(--shadow); z-index: 60; display: none; }
+.tweet-dropdown.open { display: block; animation: popIn .15s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.tweet-dropdown button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; text-align: left; transition: 0.15s; }
+.tweet-dropdown button:hover { background: var(--paper-sub); }
+.tweet-dropdown button.danger { color: var(--red); }
+
+.tweet-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
+.tweet-actions-left { display: flex; align-items: center; gap: 20px; }
+.tweet-act-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--gray); transition: color 0.15s, transform 0.15s; padding: 3px 0; }
+.tweet-act-btn:active { transform: scale(0.92); }
+.tweet-act-btn:hover { color: var(--black); }
 .tweet-act-btn.liked { color: var(--red); }
-.tweet-delete-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--red); padding: 4px 10px; border-radius: 12px; background: rgba(255, 77, 77, 0.12); }
+.tweet-views-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gray); opacity: 0.85; }
+
+/* REPLIES SECTION UNDER TWEET */
+.tweet-replies-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); display: none; }
+.tweet-replies-box.open { display: block; }
+.reply-input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.reply-input-row input { flex: 1; background: var(--paper-sub); border: 1px solid var(--line); border-radius: 20px; padding: 8px 14px; font-size: 12px; outline: none; color: var(--black); }
+.reply-send-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--black); color: var(--white); display: grid; place-items: center; flex: 0 0 auto; }
+.reply-item { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.reply-item:last-child { border-bottom: none; padding-bottom: 0; }
+.reply-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--paper-sub); display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: 0 0 auto; }
+.reply-content-wrap { flex: 1; min-width: 0; }
+.reply-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.reply-author { font-size: 11.5px; font-weight: 800; }
+.reply-date { font-size: 9.5px; color: var(--gray); }
+.reply-text { font-size: 12.5px; line-height: 1.45; margin-top: 2px; word-break: break-word; }
 
 /* DOCK PLAYER */
 .dock-player { display: none; position: fixed; left: 14px; right: 14px; bottom: 78px; z-index: 400; padding: 8px 12px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; }
@@ -297,7 +326,6 @@ audio { display: none; }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Fullscreen Background Video Canvas */
 .full-bg-video-wrap {
   position: fixed;
   inset: 0;
@@ -322,7 +350,6 @@ audio { display: none; }
   background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.82) 100%);
 }
 
-/* Keep all player controls & text clearly above the fullscreen video */
 .full-player-top,
 .full-player-stage,
 .full-player-bottom-block {
@@ -390,6 +417,337 @@ audio { display: none; }
 .full-play-btn { width: 66px; height: 66px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
 .full-play-btn:active { transform: scale(0.94); }
 
+/* ==========================================================================
+   SOUNDCLOUD-STYLE SHARE BOTTOM SHEET (TRACKS & LOST TIME)
+   ========================================================================== */
+.sc-share-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sc-share-overlay.open {
+  display: flex;
+  animation: fadeInBg 0.2s ease forwards;
+}
+@keyframes fadeInBg { from { opacity: 0; } to { opacity: 1; } }
+
+.sc-share-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: #161616;
+  color: #ffffff;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  animation: slideSheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+}
+@keyframes slideSheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sc-share-banner {
+  position: relative;
+  padding: 14px 20px 20px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sc-share-banner-bg {
+  position: absolute;
+  inset: -20px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) brightness(0.45);
+  z-index: 0;
+}
+.sc-share-handle {
+  position: relative;
+  z-index: 2;
+  width: 38px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.38);
+  margin: 0 auto 16px;
+}
+.sc-share-preview-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.sc-cover-vinyl-combo {
+  position: relative;
+  width: 126px;
+  height: 96px;
+  flex: 0 0 auto;
+}
+.sc-combo-cover {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.sc-combo-vinyl {
+  position: absolute;
+  z-index: 1;
+  left: 44px;
+  top: 7px;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #111 0 38%, #222 39% 41%, #080808 42% 62%, #1d1d1d 63% 65%, #070707 66% 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rotateVinyl 6s linear infinite;
+}
+.sc-combo-vinyl-label {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #000;
+}
+.sc-combo-vinyl-hole {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #161616;
+}
+.sc-share-info {
+  min-width: 0;
+  flex: 1;
+}
+.sc-share-info h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sc-share-info p {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+/* Tweet Preview inside Share Bottom Sheet */
+.sc-tweet-preview-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(24, 24, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.sc-tweet-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sc-tweet-preview-head img, .sc-tweet-preview-head .avatar-fb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #333;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sc-tweet-preview-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sc-share-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 16px 20px 12px;
+}
+.sc-share-actions-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 12px 6px;
+  gap: 8px;
+}
+.sc-share-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 74px;
+  color: #ffffff;
+}
+.sc-share-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #262626;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s;
+}
+.sc-share-action:active .sc-share-circle {
+  transform: scale(0.9);
+}
+.sc-share-circle.ig-grad {
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
+}
+.sc-share-circle.wa-green {
+  background: #25D366;
+}
+.sc-share-action span {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+
+/* ==========================================================================
+   FULL-SCREEN STORY CREATOR MODAL (10s VINYL VIDEO & LOST TIME STORY)
+   ========================================================================== */
+.story-creator-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: #0d0d0d;
+  color: #ffffff;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 20px calc(20px + env(safe-area-inset-bottom));
+}
+.story-creator-overlay.open {
+  display: flex;
+  animation: slideUpPlayer 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.story-creator-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+}
+.story-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+.story-stage-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  min-height: 0;
+}
+.story-canvas-box {
+  height: 100%;
+  max-height: 520px;
+  aspect-ratio: 9 / 16;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  position: relative;
+  background: #141414;
+}
+#storyPreviewCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.story-bg-picker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #1c1c1c;
+  padding: 10px 16px;
+  border-radius: 40px;
+  width: fit-content;
+  margin: 8px auto 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.story-bg-swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+  flex: 0 0 auto;
+}
+.story-bg-swatch.active {
+  border-color: #ffffff;
+  transform: scale(1.1);
+}
+.story-share-submit {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  height: 52px;
+  border-radius: 30px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 25px rgba(255, 255, 255, 0.18);
+  transition: transform 0.15s, opacity 0.2s;
+}
+.story-share-submit:active {
+  transform: scale(0.97);
+}
+.story-share-submit:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+.story-render-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(0, 0, 0, 0.2);
+  border-top-color: #000000;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
 /* FLOATING PILL TABBAR (5 ITEMS) */
 .pill-nav-container { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 350; display: flex; justify-content: center; pointer-events: none; }
 .pill-nav { pointer-events: auto; position: relative; display: flex; align-items: center; background: var(--pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); padding: 4px; border-radius: 40px; border: 1px solid var(--line); box-shadow: var(--shadow); width: min(390px, 93vw); }
@@ -403,7 +761,7 @@ audio { display: none; }
 .field label { display: block; font-size: 9px; font-weight: 800; letter-spacing: .12em; margin-bottom: 6px; color: var(--gray); }
 .field input, .field textarea, .field select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-sub); font-size: 13px; outline: none; color: var(--black); }
 .primary-btn { padding: 11px 20px; background: var(--black); color: var(--white); border-radius: 24px; font-size: 10px; font-weight: 800; letter-spacing: .12em; width: 100%; margin-top: 8px; }
-.small-btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; font-size: 9.5px; background: var(--paper-sub); font-weight: bold; color: var(--black); }
+.small-btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; font-size: 9.5px; background: var(--paper-sub); font-weight: bold; color: var(--black); display: inline-flex; align-items: center; gap: 5px; }
 .toast { position: fixed; left: 50%; bottom: 140px; z-index: 99999; transform: translateX(-50%); padding: 10px 18px; background: var(--black); color: var(--white); border-radius: 30px; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: var(--shadow); }
 .upload-progress-wrap { display: none; margin-top: 14px; background: var(--paper-sub); border-radius: 20px; height: 18px; position: relative; overflow: hidden; border: 1px solid var(--line); }
 .upload-progress-fill { height: 100%; width: 0%; background: var(--black); border-radius: 20px; transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -414,7 +772,7 @@ audio { display: none; }
 .drawer-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 85vw); padding: 22px; background: var(--paper); overflow-y: auto; border-left: 1px solid var(--line); }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
 .drawer-list { margin-top: 25px; }
-.drawer-list button, .drawer-list a { width: 100%; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--black); display: block; }
+.drawer-list button, .drawer-list a { width: 100%; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--black); display: flex; align-items: center; gap: 8px; }
 
 .auth-overlay { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); }
 .auth-overlay.open { display: flex; }
@@ -424,12 +782,12 @@ audio { display: none; }
 .auth-feedback-overlay { position: absolute; inset: 0; background: var(--paper); border-radius: 16px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 10; }
 .auth-feedback-overlay.show { display: flex; }
 .auth-spinner { width: 36px; height: 36px; border: 3px solid var(--line); border-top-color: var(--black); border-radius: 50%; animation: spin 0.8s linear infinite; }
-.auth-checkmark { width: 44px; height: 44px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; display: grid; place-items: center; font-size: 22px; color: #22c55e; }
+.auth-checkmark { width: 44px; height: 44px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; display: grid; place-items: center; color: #22c55e; }
 .btn-google-auth { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 25px; background: var(--paper-sub); color: var(--black); border: 1px solid var(--line); font-size: 11.5px; font-weight: 800; margin-bottom: 14px; cursor: pointer; }
 .auth-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 14px; color: var(--gray); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
-.crop-overlay { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); }
+.crop-overlay { position: fixed; inset: 0; z-index: 9600; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); }
 .crop-overlay.open { display: flex; }
 .crop-panel { width: min(400px, 100%); background: var(--paper); border-radius: 16px; padding: 18px; border: 1px solid var(--line); }
 .crop-stage { width: min(260px, 70vw); height: min(260px, 70vw); margin: 0 auto; background: #050505; overflow: hidden; touch-action: none; position: relative; border: 1px solid var(--line); }
@@ -443,7 +801,7 @@ audio { display: none; }
 .track-options-sheet { position: fixed; inset: 0; z-index: 7000; background: rgba(0, 0, 0, 0.7); display: none; align-items: flex-end; justify-content: center; padding: 14px; }
 .track-options-sheet.open { display: flex; }
 .track-options-box { width: min(460px, 100%); background: var(--paper); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--line); }
-.track-options-box button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; font-size: 12px; font-weight: bold; text-align: left; background: var(--paper-sub); color: var(--black); }
+.track-options-box button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; font-size: 12px; font-weight: bold; text-align: left; background: var(--paper-sub); color: var(--black); display: flex; align-items: center; gap: 8px; }
 .track-options-box button.danger { color: var(--red); }
 
 .search-group-title { font-size: 10px; letter-spacing: .16em; font-weight: bold; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--gray); }
@@ -453,7 +811,7 @@ audio { display: none; }
 .admin-track-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .admin-track-info h4 { font-size: 14px; margin: 0 0 4px 0; }
 .admin-track-info p { font-size: 11px; color: var(--gray); margin: 0; }
-.admin-toggle-btn { padding: 6px 12px; border-radius: 14px; font-size: 10px; font-weight: bold; border: 1px solid var(--line); }
+.admin-toggle-btn { padding: 6px 12px; border-radius: 14px; font-size: 10px; font-weight: bold; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 4px; }
 .admin-toggle-btn.featured { background: var(--red); color: #fff; border-color: var(--red); }
 .channel-hero { display: flex; align-items: center; gap: 16px; padding: 8px 0 20px; border-bottom: 1px solid var(--line); }
 .channel-avatar { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; background: #111; flex: 0 0 auto; border: 1px solid var(--line); }
@@ -465,7 +823,7 @@ audio { display: none; }
   .hero-layout { grid-template-columns: 1fr 160px; gap: 8px; }
   .stage-cover, .stage-vinyl { width: 115px; height: 115px; }
   .stage-vinyl { left: 55px; }
-  .track-row { grid-template-columns: 64px 34px minmax(0, 1fr) 20px; gap: 10px; }
+  .track-row { grid-template-columns: 64px 34px minmax(0, 1fr) 26px; gap: 10px; }
   .track-thumb-wrap { width: 64px; height: 64px; }
   .track-play-btn { width: 34px; height: 34px; }
 }
@@ -489,13 +847,16 @@ audio { display: none; }
 
   <header class="topbar">
     <div class="top-left">
-      <button id="siteBackButton" class="top-menu-btn" title="Back">‹</button>
+      <button id="siteBackButton" class="top-menu-btn" title="Back" aria-label="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
       <div id="brandLogoBtn" class="brand-logo-btn" role="button" aria-label="Menu">
         <img src="assets/icon.png" alt="Lost Sound" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
       </div>
       <div id="socialPopup" class="social-popup">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" class="social-item highlight">
-          <span>✦ Download App (APK)</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Download App (APK)</span>
         </a>
       </div>
     </div>
@@ -503,7 +864,7 @@ audio { display: none; }
     <div class="top-title">LOST SOUND</div>
 
     <div class="top-right">
-      <button id="themeToggleBtn" class="theme-toggle-btn" title="Toggle Mode">🌙</button>
+      <button id="themeToggleBtn" class="theme-toggle-btn" title="Toggle Mode" aria-label="Theme"></button>
       <button id="menuButton" class="top-menu-btn" aria-label="Menu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
@@ -596,15 +957,14 @@ audio { display: none; }
       <div id="discoverList"></div>
     </section>
 
-    <!-- LOST TIME (WITH SEARCH INSIDE + TWEETS + OWNER DELETE) -->
+    <!-- LOST TIME (SEARCH + TWEETS + 3-DOT MENU + LIKE / REPLY / SHARE / VIEWS) -->
     <section id="losttime" class="view">
       <div class="hero-meta-top">LOST TIME • SEARCH & FEED</div>
       <h1 class="hero-title" style="font-size:32px;margin-bottom:10px">LOST TIME</h1>
 
-      <!-- Search Pill inside Lost Time -->
       <div class="search-pill-container">
         <div id="searchPill" class="search-pill">
-          <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/></svg>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input id="searchInput" type="text" placeholder="Search artist, track, post...">
         </div>
       </div>
@@ -618,7 +978,8 @@ audio { display: none; }
         </div>
         <div class="tweet-composer-bar">
           <label class="small-btn" style="cursor:pointer;">
-            ✦ Photo
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>Photo</span>
             <input id="tweetImageInput" type="file" accept="image/*" style="display:none;">
           </label>
           <button id="postTweetBtn" class="small-btn" style="background:var(--black);color:var(--white);padding:8px 18px;">POST</button>
@@ -655,12 +1016,12 @@ audio { display: none; }
       <div id="likedList"></div>
     </section>
 
-    <!-- ARTIST CHANNEL (PUBLIC PROFILE WITH BOTH TRACKS & LOST TIME) -->
+    <!-- ARTIST CHANNEL -->
     <section id="artist" class="view">
       <div id="artistPage"></div>
     </section>
 
-    <!-- PROFILE (CURRENT USER PROFILE WITH BOTH TRACKS & LOST TIME) -->
+    <!-- PROFILE -->
     <section id="profile" class="view">
       <div style="display:flex;align-items:center;gap:15px;margin-bottom:14px">
         <div style="width:64px;height:64px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden" id="profileAvatarWrap">
@@ -759,7 +1120,6 @@ audio { display: none; }
 
   <!-- FULL-SCREEN PLAYER OVERLAY WITH FULL-SCREEN CANVAS VIDEO -->
   <div id="fullPlayerOverlay" class="full-player-overlay">
-    <!-- Fullscreen Video Layer (appears 2 seconds after opening player) -->
     <div id="fullBgVideoWrap" class="full-bg-video-wrap">
       <video id="fullCoverVideo" muted loop playsinline></video>
       <div class="full-bg-video-scrim"></div>
@@ -818,6 +1178,86 @@ audio { display: none; }
     </div>
   </div>
 
+  <!-- ========================================================================
+       SOUNDCLOUD-STYLE SHARE BOTTOM SHEET (FOR BOTH TRACKS & LOST TIME)
+       ======================================================================== -->
+  <div id="scShareOverlay" class="sc-share-overlay">
+    <div class="sc-share-sheet" id="scShareSheet">
+      <div class="sc-share-banner">
+        <div id="scBannerBg" class="sc-share-banner-bg"></div>
+        <div class="sc-share-handle"></div>
+        <div id="scSharePreviewContent"></div>
+      </div>
+
+      <div class="sc-share-section-label">SHARE</div>
+      <div class="sc-share-actions-row">
+        <button class="sc-share-action" id="scBtnCopyLink">
+          <div class="sc-share-circle">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          </div>
+          <span>Copy Link</span>
+        </button>
+
+        <button class="sc-share-action" id="scBtnIgStories">
+          <div class="sc-share-circle ig-grad">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          </div>
+          <span>Stories</span>
+        </button>
+
+        <button class="sc-share-action" id="scBtnWhatsApp">
+          <div class="sc-share-circle wa-green">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          </div>
+          <span>WhatsApp</span>
+        </button>
+
+        <button class="sc-share-action" id="scBtnMoreShare">
+          <div class="sc-share-circle">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          </div>
+          <span>More</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       INTERACTIVE 9:16 STORY CREATOR OVERLAY (10s VINYL VIDEO & LOST TIME POST)
+       ======================================================================== -->
+  <div id="storyCreatorOverlay" class="story-creator-overlay">
+    <div class="story-creator-top">
+      <button id="storyCloseBtn" class="story-close-btn" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+      <div class="hero-meta-top" style="margin:0;color:rgba(255,255,255,0.75)" id="storyCreatorHeader">SHARE STORY</div>
+      <div style="width:36px"></div>
+    </div>
+
+    <div class="story-stage-wrap">
+      <div class="story-canvas-box">
+        <canvas id="storyPreviewCanvas" width="720" height="1280"></canvas>
+      </div>
+    </div>
+
+    <div>
+      <div class="story-bg-picker-bar" id="storyBgPickerBar">
+        <label class="story-bg-swatch" title="Custom Background Photo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <input type="file" id="storyCustomBgInput" accept="image/*" style="display:none;">
+        </label>
+        <button class="story-bg-swatch active" data-bg="dark" style="background:#141414" title="Obsidian"></button>
+        <button class="story-bg-swatch" data-bg="cover_blur" style="background:linear-gradient(135deg,#444,#111)" title="Artwork Blur"></button>
+        <button class="story-bg-swatch" data-bg="ember" style="background:#c84316" title="Ember"></button>
+        <button class="story-bg-swatch" data-bg="cream" style="background:#ebe6dc" title="Sand"></button>
+      </div>
+
+      <button id="storyGenerateShareBtn" class="story-share-submit">
+        <span>Share</span>
+      </button>
+    </div>
+  </div>
+
   <!-- FLOATING PILL TABBAR (5 ITEMS) -->
   <div class="pill-nav-container">
     <nav class="pill-nav" id="pillNav">
@@ -835,11 +1275,14 @@ audio { display: none; }
     <aside class="drawer-panel">
       <div class="drawer-head">
         <strong>LSO</strong>
-        <button id="closeDrawer" style="color:var(--black)">×</button>
+        <button id="closeDrawer" style="color:var(--black)" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
       <div class="drawer-list">
         <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" style="font-weight:bold;color:var(--black)">
-          ✦ Download App
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Download App</span>
         </a>
         <button data-go="home">Home</button>
         <button data-go="discover">Discover</button>
@@ -858,7 +1301,9 @@ audio { display: none; }
     <div class="auth-panel">
       <div id="authFeedbackOverlay" class="auth-feedback-overlay">
         <div id="authSpinner" class="auth-spinner"></div>
-        <div id="authCheckmark" class="auth-checkmark" style="display:none">✓</div>
+        <div id="authCheckmark" class="auth-checkmark" style="display:none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
         <div id="authFeedbackText" style="font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--black)">VERIFYING...</div>
       </div>
 
@@ -894,7 +1339,24 @@ audio { display: none; }
   <div id="cropOverlay" class="crop-overlay"><div class="crop-panel"><div id="cropLabel" class="hero-meta-top" style="margin-bottom:10px">ADJUST PHOTO</div><div class="crop-stage circle" id="cropStage"><canvas id="cropCanvas" width="400" height="400"></canvas></div><div class="crop-controls"><button id="cropZoomOut">−</button><input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"><button id="cropZoomIn">+</button></div><div class="crop-actions"><button id="cropCancel">Cancel</button><button id="cropSave" style="background:var(--black);color:var(--white)">USE THIS PHOTO</button></div></div></div>
 
   <!-- TRACK OPTIONS -->
-  <div id="trackOptionsSheet" class="track-options-sheet"><div class="track-options-box"><div class="hero-meta-top" id="optionsTrackTitle">TRACK OPTIONS</div><button id="optEditTrack" style="display:none">✎ Edit Track</button><button id="optShareTrack">↗ Share Track</button><button id="optDeleteTrack" class="danger" style="display:none">🗑 Delete Track</button><button id="optCloseTrack" style="margin-top:10px;text-align:center">Cancel</button></div></div>
+  <div id="trackOptionsSheet" class="track-options-sheet">
+    <div class="track-options-box">
+      <div class="hero-meta-top" id="optionsTrackTitle">TRACK OPTIONS</div>
+      <button id="optEditTrack" style="display:none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        <span>Edit Track</span>
+      </button>
+      <button id="optShareTrack">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+        <span>Share Track</span>
+      </button>
+      <button id="optDeleteTrack" class="danger" style="display:none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span>Delete Track</span>
+      </button>
+      <button id="optCloseTrack" style="margin-top:10px;justify-content:center">Cancel</button>
+    </div>
+  </div>
 
 </div>
 
@@ -908,14 +1370,16 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 
 const ADMIN_EMAILS = ["admin@lostsound.com", "amirtalles@gmail.com"];
 
-const CACHE_KEY_TRACKS = "ls_cached_tracks_v1";
-const CACHE_KEY_ARTISTS = "ls_cached_artists_v1";
-const CACHE_KEY_TWEETS = "ls_cached_tweets_v1";
+const CACHE_KEY_TRACKS = "ls_cached_tracks_v2";
+const CACHE_KEY_ARTISTS = "ls_cached_artists_v2";
+const CACHE_KEY_TWEETS = "ls_cached_tweets_v2";
 const INITIAL_TRACK_BATCH = 6;
 const INITIAL_TWEET_BATCH = 8;
 
 let tracks = [], artists = [], tweets = [];
 let liked = new Set(), likedTweets = new Set();
+let viewedTweetsSession = new Set();
+let tweetRepliesMap = new Map();
 let currentIndex = -1, currentUser = null, currentProfile = null;
 let listeningSeconds = 0, lastAudioTime = 0, currentTrackObj = null, authMode = "register", selectedOptionTrack = null;
 let isLooping = false;
@@ -924,13 +1388,33 @@ let tweetsOffset = 0, hasMoreTweets = true;
 let selectedTweetImageFile = null;
 let videoRevealTimer = null;
 
+// Share & Story Creator State
+let activeSharePayload = null; // { type: 'track'|'tweet', item: Object }
+let storyPreferredTarget = "instagram_story"; // 'instagram_story' | 'whatsapp' | 'system'
+let storyBgMode = "dark";
+let storyCustomBgImg = null;
+let storyLoadedCoverImg = null;
+let storyLoadedAvatarImg = null;
+let storyLoadedTweetImg = null;
+let storyAnimFrameId = null;
+let storyStartTime = 0;
+let isGeneratingStory = false;
+
 const loadedPages = new Set();
 const audio = document.getElementById("audio");
 
+// Modern SVG Icon Constants (No Emojis)
 const SVG_PLAY_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
 const SVG_PAUSE_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
 const SVG_PLAY_LG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
 const SVG_PAUSE_LG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+const SVG_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+const SVG_SUN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+const SVG_DOTS_V = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>';
+const SVG_EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const SVG_REPLY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
+const SVG_SHARE_SM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>';
+const SVG_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
 
 let cfCurrentIndex = 0, cfStartX = 0, cfIsDragging = false;
 let cropTarget = "profile", cropFile = null, cropImage = null, cropScale = 1, cropX = 0, cropY = 0, cropDragging = false, cropLastX = 0, cropLastY = 0;
@@ -1002,11 +1486,11 @@ function setTheme(mode){
   const btn = document.getElementById("themeToggleBtn");
   if (mode === "morning") {
     document.body.classList.add("morning-mode");
-    if(btn) btn.textContent = "☀️";
+    if(btn) btn.innerHTML = SVG_SUN;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f5f2eb');
   } else {
     document.body.classList.remove("morning-mode");
-    if(btn) btn.textContent = "🌙";
+    if(btn) btn.innerHTML = SVG_MOON;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0d0d0d');
   }
   localStorage.setItem("ls_theme", mode);
@@ -1065,7 +1549,10 @@ function bindButtons(){
   const logoBtn = document.getElementById("brandLogoBtn"), popup = document.getElementById("socialPopup");
   if (logoBtn && popup) {
     logoBtn.onclick = (e) => { e.stopPropagation(); popup.classList.toggle("show"); };
-    document.addEventListener("click", () => popup.classList.remove("show"));
+    document.addEventListener("click", () => {
+      popup.classList.remove("show");
+      document.querySelectorAll(".tweet-dropdown.open").forEach(d => d.classList.remove("open"));
+    });
   }
 
   document.getElementById("themeToggleBtn").onclick = toggleTheme;
@@ -1106,6 +1593,41 @@ function bindButtons(){
     audio.loop = isLooping;
     document.getElementById("fullRepeatBtn").classList.toggle("active-repeat", isLooping);
     toast(isLooping ? "Repeat Track: ON" : "Repeat Track: OFF");
+  };
+
+  // Share Sheet & Story Creator Events
+  document.getElementById("scShareOverlay").onclick = (e) => {
+    if (e.target.id === "scShareOverlay") closeShareSheet();
+  };
+  document.getElementById("scBtnCopyLink").onclick = handleCopyShareLink;
+  document.getElementById("scBtnIgStories").onclick = () => openStoryCreator("instagram_story");
+  document.getElementById("scBtnWhatsApp").onclick = () => openStoryCreator("whatsapp");
+  document.getElementById("scBtnMoreShare").onclick = handleSystemTextShare;
+
+  document.getElementById("storyCloseBtn").onclick = closeStoryCreator;
+  document.getElementById("storyGenerateShareBtn").onclick = generateAndShareStory;
+  document.querySelectorAll(".story-bg-swatch[data-bg]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".story-bg-swatch").forEach(s => s.classList.remove("active"));
+      btn.classList.add("active");
+      storyBgMode = btn.dataset.bg;
+      storyCustomBgImg = null;
+      if (activeSharePayload?.type === "tweet") renderTweetStoryFrame();
+    };
+  });
+  document.getElementById("storyCustomBgInput").onchange = (e) => {
+    restoreMemoryAfterPicker();
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      storyCustomBgImg = img;
+      storyBgMode = "custom";
+      document.querySelectorAll(".story-bg-swatch").forEach(s => s.classList.remove("active"));
+      if (activeSharePayload?.type === "tweet") renderTweetStoryFrame();
+    };
+    img.src = url;
   };
 
   document.getElementById("loadMoreTracksBtn").onclick = () => loadTracksBatch(false);
@@ -1178,7 +1700,6 @@ function bindButtons(){
   audio.onended = () => { if (!isLooping) nextTrack(); };
 }
 
-// باز کردن پلیر تمام صفحه و شروع ویدیو تمام صفحه بعد از ۲ ثانیه
 function openFullPlayer(){
   if (!currentTrackObj) return;
   const overlay = document.getElementById("fullPlayerOverlay");
@@ -1451,7 +1972,7 @@ function trackRowHTML(t, i){
         <div class="artist-name">${escapeHTML(t.artist)}</div>
         <div class="track-stats"><span>${t.date}</span><span>•</span><span data-play-count-id="${t.id}">${Number(t.plays||0).toLocaleString()} plays</span></div>
       </div>
-      <div class="track-more-btn" data-track-sheet="${t.id}">⋮</div>
+      <button class="track-more-btn" data-track-sheet="${t.id}" aria-label="Options">${SVG_DOTS_V}</button>
     </div>
   `;
 }
@@ -1479,7 +2000,7 @@ function artistById(id){ return artists.find(a => String(a.id) === String(id)); 
 function artistByUserId(uid){ return artists.find(a => String(a.userId) === String(uid)); }
 
 // ==========================================================================
-// LOST TIME (TWEETS) - FIXED UPLOAD & CARD RENDERING
+// LOST TIME (TWEETS) - 3-DOT MENU, LIKE, REPLY, SHARE STORY, LIVE VIEWS
 // ==========================================================================
 async function loadTweetsBatch(reset = false){
   const loader = document.getElementById("tweetsLoader");
@@ -1494,9 +2015,10 @@ async function loadTweetsBatch(reset = false){
     const from = tweetsOffset;
     const to = from + INITIAL_TWEET_BATCH - 1;
 
+    // Select * safely works whether views_count column is already added or not
     const { data, error } = await supabaseClient
       .from("tweets")
-      .select("id,user_id,content,image_url,likes_count,created_at")
+      .select("*")
       .order("created_at", { ascending: false })
       .range(from, to);
 
@@ -1508,6 +2030,23 @@ async function loadTweetsBatch(reset = false){
         if (profs) profMap = new Map(profs.map(p => [p.id, p]));
       }
 
+      // Fetch reply counts for loaded tweets safely
+      const tweetIds = data.map(x => x.id);
+      let replyCountsMap = new Map();
+      if (tweetIds.length) {
+        try {
+          const { data: repRows, error: repErr } = await supabaseClient
+            .from("tweet_replies")
+            .select("tweet_id")
+            .in("tweet_id", tweetIds);
+          if (!repErr && repRows) {
+            repRows.forEach(r => {
+              replyCountsMap.set(r.tweet_id, (replyCountsMap.get(r.tweet_id) || 0) + 1);
+            });
+          }
+        } catch (e) {}
+      }
+
       const mapped = data.map(tw => {
         const p = profMap.get(tw.user_id) || {};
         return {
@@ -1516,6 +2055,8 @@ async function loadTweetsBatch(reset = false){
           content: tw.content || "",
           imageUrl: tw.image_url || "",
           likesCount: tw.likes_count || 0,
+          viewsCount: tw.views_count || 0,
+          repliesCount: replyCountsMap.get(tw.id) || 0,
           authorName: p.display_name || "Artist",
           authorUsername: p.username || "user",
           authorAvatar: p.avatar_url || "",
@@ -1553,7 +2094,7 @@ function tweetCardHTML(tw){
     : `<div class="tweet-avatar">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
 
   return `
-    <div class="tweet-card" id="tweet-card-${tw.id}">
+    <div class="tweet-card" id="tweet-card-${tw.id}" data-tweet-observe="${tw.id}">
       <div class="tweet-head">
         <div class="tweet-user" ${clickAttr}>
           ${avatarHtml}
@@ -1562,18 +2103,66 @@ function tweetCardHTML(tw){
             <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
           </div>
         </div>
-        ${isOwner ? `<button class="tweet-delete-btn" onclick="deleteTweet('${tw.id}')">✕ Delete</button>` : ""}
+
+        ${isOwner ? `
+          <div class="tweet-menu-wrap" onclick="event.stopPropagation()">
+            <button class="tweet-dots-btn" onclick="toggleTweetDropdown('${tw.id}')" aria-label="Post options">
+              ${SVG_DOTS_V}
+            </button>
+            <div class="tweet-dropdown" id="tweet-dd-${tw.id}">
+              <button class="danger" onclick="deleteTweet('${tw.id}')">
+                ${SVG_TRASH}
+                <span>Delete Post</span>
+              </button>
+            </div>
+          </div>
+        ` : ""}
       </div>
+
       ${tw.content ? `<div class="tweet-body">${escapeHTML(tw.content)}</div>` : ""}
       ${tw.imageUrl ? `<img class="tweet-img" src="${safeURL(tw.imageUrl)}" alt="" loading="lazy">` : ""}
+
       <div class="tweet-actions">
-        <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-          <span>${Number(tw.likesCount || 0)}</span>
-        </button>
+        <div class="tweet-actions-left">
+          <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')" aria-label="Like">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            <span>${Number(tw.likesCount || 0)}</span>
+          </button>
+
+          <button class="tweet-act-btn" onclick="toggleTweetReplies('${tw.id}')" aria-label="Reply">
+            ${SVG_REPLY}
+            <span id="tweet-rep-count-${tw.id}">${Number(tw.repliesCount || 0)}</span>
+          </button>
+
+          <button class="tweet-act-btn" onclick="shareTweetPost('${tw.id}')" aria-label="Share">
+            ${SVG_SHARE_SM}
+          </button>
+        </div>
+
+        <div class="tweet-views-badge" title="Views">
+          ${SVG_EYE}
+          <span id="tweet-view-count-${tw.id}">${Number(tw.viewsCount || 0).toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div class="tweet-replies-box" id="tweet-replies-box-${tw.id}">
+        <div class="reply-input-row">
+          <input type="text" id="reply-input-${tw.id}" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') submitTweetReply('${tw.id}')">
+          <button class="reply-send-btn" onclick="submitTweetReply('${tw.id}')" aria-label="Send reply">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </button>
+        </div>
+        <div id="tweet-replies-list-${tw.id}"></div>
       </div>
     </div>
   `;
+}
+
+function toggleTweetDropdown(tweetId){
+  const target = document.getElementById(`tweet-dd-${tweetId}`);
+  const wasOpen = target?.classList.contains("open");
+  document.querySelectorAll(".tweet-dropdown.open").forEach(d => d.classList.remove("open"));
+  if (!wasOpen && target) target.classList.add("open");
 }
 
 function renderTweetsFeed(){
@@ -1584,6 +2173,160 @@ function renderTweetsFeed(){
     return;
   }
   box.innerHTML = tweets.map(tw => tweetCardHTML(tw)).join("");
+  observeTweetViews();
+}
+
+function observeTweetViews(){
+  if (!("IntersectionObserver" in window)) return;
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const tid = entry.target.dataset.tweetObserve;
+        if (tid && !viewedTweetsSession.has(tid)) {
+          viewedTweetsSession.add(tid);
+          incrementTweetView(tid);
+        }
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.45 });
+
+  document.querySelectorAll("[data-tweet-observe]").forEach(el => obs.observe(el));
+}
+
+async function incrementTweetView(tweetId){
+  const tw = tweets.find(x => String(x.id) === String(tweetId));
+  if (!tw) return;
+  tw.viewsCount = Number(tw.viewsCount || 0) + 1;
+  document.querySelectorAll(`#tweet-view-count-${tweetId}`).forEach(el => {
+    el.textContent = Number(tw.viewsCount).toLocaleString();
+  });
+  saveCache();
+  try {
+    await supabaseClient.rpc("increment_tweet_views", { tweet_id_input: tweetId });
+  } catch (e) {}
+}
+
+async function toggleTweetReplies(tweetId){
+  const box = document.getElementById(`tweet-replies-box-${tweetId}`);
+  if (!box) return;
+  const isOpen = box.classList.toggle("open");
+  if (isOpen) {
+    await loadTweetReplies(tweetId);
+  }
+}
+
+async function loadTweetReplies(tweetId){
+  const listEl = document.getElementById(`tweet-replies-list-${tweetId}`);
+  if (!listEl) return;
+  listEl.innerHTML = "<p style='font-size:11px;color:var(--gray);padding:6px 0;'>Loading replies...</p>";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("tweet_replies")
+      .select("id,tweet_id,user_id,content,created_at")
+      .eq("tweet_id", tweetId)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      listEl.innerHTML = "<p style='font-size:11px;color:var(--gray);padding:6px 0;'>No replies yet.</p>";
+      return;
+    }
+
+    const userIds = [...new Set((data || []).map(r => r.user_id).filter(Boolean))];
+    let profMap = new Map();
+    if (userIds.length) {
+      const { data: profs } = await supabaseClient.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds);
+      if (profs) profMap = new Map(profs.map(p => [p.id, p]));
+    }
+
+    const mapped = (data || []).map(r => {
+      const p = profMap.get(r.user_id) || {};
+      return {
+        id: r.id,
+        userId: r.user_id,
+        content: r.content,
+        authorName: p.display_name || "Artist",
+        avatar: p.avatar_url || "",
+        date: formatDate(r.created_at)
+      };
+    });
+
+    tweetRepliesMap.set(tweetId, mapped);
+    renderRepliesListHTML(tweetId, mapped);
+  } catch (e) {
+    listEl.innerHTML = "<p style='font-size:11px;color:var(--gray);padding:6px 0;'>No replies yet.</p>";
+  }
+}
+
+function renderRepliesListHTML(tweetId, replies){
+  const listEl = document.getElementById(`tweet-replies-list-${tweetId}`);
+  if (!listEl) return;
+  if (!replies.length) {
+    listEl.innerHTML = "<p style='font-size:11px;color:var(--gray);padding:4px 0;'>No replies yet. Start the conversation!</p>";
+    return;
+  }
+  listEl.innerHTML = replies.map(r => `
+    <div class="reply-item">
+      ${r.avatar ? `<img class="reply-avatar" src="${safeURL(r.avatar)}" alt="">` : `<div class="reply-avatar">${escapeHTML((r.authorName || "A")[0].toUpperCase())}</div>`}
+      <div class="reply-content-wrap">
+        <div class="reply-head">
+          <span class="reply-author">${escapeHTML(r.authorName)}</span>
+          <span class="reply-date">${r.date}</span>
+        </div>
+        <div class="reply-text">${escapeHTML(r.content)}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function submitTweetReply(tweetId){
+  if (!currentUser) return openAuth("login");
+  const inp = document.getElementById(`reply-input-${tweetId}`);
+  const text = inp?.value.trim();
+  if (!text) return;
+
+  inp.disabled = true;
+  try {
+    await supabaseClient.from("profiles").upsert({
+      id: currentUser.id,
+      display_name: currentProfile?.display_name || currentUser.email.split("@")[0],
+      username: currentProfile?.username || currentUser.email.split("@")[0],
+      avatar_url: currentProfile?.avatar_url || null
+    });
+
+    const { data, error } = await supabaseClient
+      .from("tweet_replies")
+      .insert({ tweet_id: tweetId, user_id: currentUser.id, content: text })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const currentList = tweetRepliesMap.get(tweetId) || [];
+    currentList.push({
+      id: data.id,
+      userId: currentUser.id,
+      content: text,
+      authorName: currentProfile?.display_name || currentUser.email.split("@")[0],
+      avatar: currentProfile?.avatar_url || "",
+      date: "Just now"
+    });
+    tweetRepliesMap.set(tweetId, currentList);
+    renderRepliesListHTML(tweetId, currentList);
+
+    const tw = tweets.find(x => String(x.id) === String(tweetId));
+    if (tw) {
+      tw.repliesCount = Number(tw.repliesCount || 0) + 1;
+      document.querySelectorAll(`#tweet-rep-count-${tweetId}`).forEach(el => el.textContent = tw.repliesCount);
+    }
+    inp.value = "";
+    toast("Reply sent!");
+  } catch (e) {
+    toast("Could not send reply.");
+  } finally {
+    inp.disabled = false;
+  }
 }
 
 async function publishTweet(){
@@ -1595,7 +2338,6 @@ async function publishTweet(){
   btn.disabled = true; btn.textContent = "POSTING...";
 
   try {
-    // اطمینان از وجود پروفایل کاربر در جدول profiles قبل از درج توییت
     await supabaseClient.from("profiles").upsert({
       id: currentUser.id,
       display_name: currentProfile?.display_name || currentUser.email.split("@")[0],
@@ -1607,7 +2349,6 @@ async function publishTweet(){
     if (selectedTweetImageFile) {
       const safeName = (selectedTweetImageFile.name || "photo.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${currentUser.id}/tweet-${Date.now()}-${safeName}`;
-      // آپلود داخل باکت فعال covers که دسترسی آن باز است
       const { error: upErr } = await supabaseClient.storage
         .from("covers")
         .upload(path, selectedTweetImageFile, { upsert: false, contentType: selectedTweetImageFile.type || "image/jpeg" });
@@ -1635,6 +2376,8 @@ async function publishTweet(){
       content: data.content || "",
       imageUrl: data.image_url || "",
       likesCount: 0,
+      viewsCount: 1,
+      repliesCount: 0,
       authorName: currentProfile?.display_name || currentUser.email.split("@")[0],
       authorUsername: currentProfile?.username || "user",
       authorAvatar: currentProfile?.avatar_url || "",
@@ -1695,6 +2438,566 @@ async function toggleTweetLike(tweetId){
     await supabaseClient.from("tweets").update({ likes_count: tw.likesCount }).eq("id", tweetId);
   }
   saveCache();
+}
+
+// ==========================================================================
+// SHARE BOTTOM SHEET & 10-SECOND VINYL / LOST TIME STORY GENERATOR
+// ==========================================================================
+function shareTrack(t){
+  const trk = t || (currentIndex >= 0 ? tracks[currentIndex] : null);
+  if (!trk) return;
+  activeSharePayload = { type: "track", item: trk };
+
+  const coverUrl = safeURL(trk.cover || "assets/icon.png");
+  document.getElementById("scBannerBg").style.backgroundImage = `url('${coverUrl}')`;
+  document.getElementById("scSharePreviewContent").innerHTML = `
+    <div class="sc-share-preview-row">
+      <div class="sc-cover-vinyl-combo">
+        <img class="sc-combo-cover" src="${coverUrl}" alt="">
+        <div class="sc-combo-vinyl">
+          <img class="sc-combo-vinyl-label" src="${coverUrl}" alt="">
+          <div class="sc-combo-vinyl-hole"></div>
+        </div>
+      </div>
+      <div class="sc-share-info">
+        <h3>${escapeHTML(trk.title)}</h3>
+        <p>${escapeHTML(trk.artist)}</p>
+      </div>
+    </div>
+  `;
+  document.getElementById("scShareOverlay").classList.add("open");
+}
+
+function shareTweetPost(tweetId){
+  const tw = tweets.find(x => String(x.id) === String(tweetId));
+  if (!tw) return;
+  activeSharePayload = { type: "tweet", item: tw };
+
+  const bgImg = safeURL(tw.imageUrl || tw.authorAvatar || "assets/icon.png");
+  document.getElementById("scBannerBg").style.backgroundImage = `url('${bgImg}')`;
+  const av = tw.authorAvatar
+    ? `<img src="${safeURL(tw.authorAvatar)}" alt="">`
+    : `<div class="avatar-fb">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
+
+  document.getElementById("scSharePreviewContent").innerHTML = `
+    <div class="sc-tweet-preview-card">
+      <div class="sc-tweet-preview-head">
+        ${av}
+        <div>
+          <div style="font-size:12.5px;font-weight:800;color:#fff;">${escapeHTML(tw.authorName)}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.6);">@${escapeHTML(tw.authorUsername)} • LOST TIME</div>
+        </div>
+      </div>
+      <div class="sc-tweet-preview-text">${escapeHTML(tw.content || "Shared a moment on Lost Sound")}</div>
+    </div>
+  `;
+  document.getElementById("scShareOverlay").classList.add("open");
+}
+
+function closeShareSheet(){
+  document.getElementById("scShareOverlay").classList.remove("open");
+}
+
+function getActiveShareUrl(){
+  if (!activeSharePayload) return location.href;
+  if (activeSharePayload.type === "track") {
+    return `${location.origin}${location.pathname}?view=track&id=${activeSharePayload.item.id}`;
+  }
+  return `${location.origin}${location.pathname}?view=losttime&post=${activeSharePayload.item.id}`;
+}
+
+function handleCopyShareLink(){
+  const url = getActiveShareUrl();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast("Link copied to clipboard!"));
+  }
+  closeShareSheet();
+}
+
+async function handleSystemTextShare(){
+  const url = getActiveShareUrl();
+  const title = activeSharePayload?.type === "track"
+    ? `${activeSharePayload.item.title} - ${activeSharePayload.item.artist}`
+    : `${activeSharePayload?.item?.authorName || "Lost Sound"} on Lost Time`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: title, url });
+    } catch (e) {}
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast("Link copied!"));
+  }
+  closeShareSheet();
+}
+
+function loadCorsImage(url){
+  return new Promise((resolve) => {
+    if (!url) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      // Fallback without crossOrigin if server blocks CORS headers
+      const fallback = new Image();
+      fallback.onload = () => resolve(fallback);
+      fallback.onerror = () => resolve(null);
+      fallback.src = url;
+    };
+    img.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+  });
+}
+
+async function openStoryCreator(targetApp){
+  if (!activeSharePayload) return;
+  storyPreferredTarget = targetApp || "instagram_story";
+  closeShareSheet();
+
+  const overlay = document.getElementById("storyCreatorOverlay");
+  const header = document.getElementById("storyCreatorHeader");
+  const btn = document.getElementById("storyGenerateShareBtn");
+  overlay.classList.add("open");
+
+  if (storyAnimFrameId) {
+    cancelAnimationFrame(storyAnimFrameId);
+    storyAnimFrameId = null;
+  }
+
+  storyLoadedCoverImg = null;
+  storyLoadedAvatarImg = null;
+  storyLoadedTweetImg = null;
+
+  if (activeSharePayload.type === "track") {
+    header.textContent = "MUSIC STORY • 10S VIDEO";
+    btn.innerHTML = `<span>Share Video Story</span>`;
+    storyLoadedCoverImg = await loadCorsImage(activeSharePayload.item.cover);
+    storyStartTime = performance.now();
+    const animateTrackStory = (now) => {
+      if (!overlay.classList.contains("open") || activeSharePayload?.type !== "track") return;
+      const elapsedSec = (now - storyStartTime) / 1000;
+      const angle = elapsedSec * (Math.PI * 0.55); // smooth vinyl rotation
+      drawTrackStoryCanvas(angle);
+      storyAnimFrameId = requestAnimationFrame(animateTrackStory);
+    };
+    storyAnimFrameId = requestAnimationFrame(animateTrackStory);
+  } else {
+    header.textContent = "LOST TIME STORY";
+    btn.innerHTML = `<span>Share Story</span>`;
+    const tw = activeSharePayload.item;
+    if (tw.authorAvatar) storyLoadedAvatarImg = await loadCorsImage(tw.authorAvatar);
+    if (tw.imageUrl) storyLoadedTweetImg = await loadCorsImage(tw.imageUrl);
+    renderTweetStoryFrame();
+  }
+}
+
+function closeStoryCreator(){
+  if (storyAnimFrameId) {
+    cancelAnimationFrame(storyAnimFrameId);
+    storyAnimFrameId = null;
+  }
+  document.getElementById("storyCreatorOverlay").classList.remove("open");
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawStoryBackground(ctx, W, H, fallbackCoverImg){
+  if (storyBgMode === "custom" && storyCustomBgImg) {
+    const scale = Math.max(W / storyCustomBgImg.width, H / storyCustomBgImg.height);
+    const dw = storyCustomBgImg.width * scale;
+    const dh = storyCustomBgImg.height * scale;
+    ctx.drawImage(storyCustomBgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    ctx.fillRect(0, 0, W, H);
+  } else if (storyBgMode === "cover_blur" && fallbackCoverImg) {
+    ctx.save();
+    ctx.filter = "blur(42px) brightness(0.55)";
+    const scale = Math.max(W / fallbackCoverImg.width, H / fallbackCoverImg.height) * 1.15;
+    const dw = fallbackCoverImg.width * scale;
+    const dh = fallbackCoverImg.height * scale;
+    ctx.drawImage(fallbackCoverImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+  } else if (storyBgMode === "ember") {
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, "#d94814");
+    grad.addColorStop(1, "#421204");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  } else if (storyBgMode === "cream") {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#f2ede2");
+    grad.addColorStop(1, "#d8d0c0");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#1d1d1b");
+    grad.addColorStop(1, "#0d0d0d");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function drawTrackStoryCanvas(vinylAngle){
+  const canvas = document.getElementById("storyPreviewCanvas");
+  if (!canvas || !activeSharePayload) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;  // 720
+  const H = canvas.height; // 1280
+  const trk = activeSharePayload.item;
+
+  ctx.clearRect(0, 0, W, H);
+  drawStoryBackground(ctx, W, H, storyLoadedCoverImg);
+
+  // Center Translucent Card (SoundCloud Story Style)
+  const cardW = 540;
+  const cardH = 620;
+  const cardX = (W - cardW) / 2;
+  const cardY = (H - cardH) / 2;
+
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 34);
+  ctx.fillStyle = "rgba(22, 22, 22, 0.78)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.stroke();
+  ctx.restore();
+
+  // Vinyl Disc behind right side of cover
+  const coverSize = 270;
+  const coverX = cardX + 52;
+  const coverY = cardY + 56;
+  const vinylRadius = 118;
+  const vinylCX = coverX + coverSize + 36;
+  const vinylCY = coverY + coverSize / 2;
+
+  ctx.save();
+  ctx.translate(vinylCX, vinylCY);
+  ctx.rotate(vinylAngle);
+
+  // Outer black vinyl
+  ctx.beginPath();
+  ctx.arc(0, 0, vinylRadius, 0, Math.PI * 2);
+  ctx.fillStyle = "#0a0a0a";
+  ctx.fill();
+
+  // Grooves
+  ctx.strokeStyle = "rgba(255,255,255,0.09)";
+  ctx.lineWidth = 1.5;
+  [98, 82, 66].forEach(r => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Track Cover inside Vinyl Center Label
+  const labelR = 46;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, labelR, 0, Math.PI * 2);
+  ctx.clip();
+  if (storyLoadedCoverImg) {
+    ctx.drawImage(storyLoadedCoverImg, -labelR, -labelR, labelR * 2, labelR * 2);
+  } else {
+    ctx.fillStyle = "#333";
+    ctx.fillRect(-labelR, -labelR, labelR * 2, labelR * 2);
+  }
+  ctx.restore();
+
+  // Center spindle hole
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#141414";
+  ctx.fill();
+  ctx.restore();
+
+  // Main Square Cover Artwork
+  ctx.save();
+  drawRoundedRectPath(ctx, coverX, coverY, coverSize, coverSize, 24);
+  ctx.clip();
+  if (storyLoadedCoverImg) {
+    ctx.drawImage(storyLoadedCoverImg, coverX, coverY, coverSize, coverSize);
+  } else {
+    ctx.fillStyle = "#222";
+    ctx.fillRect(coverX, coverY, coverSize, coverSize);
+  }
+  ctx.restore();
+
+  // Track Title
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 40px -apple-system, BlinkMacSystemFont, sans-serif";
+  const titleLines = wrapCanvasText(ctx, trk.title || "Track", cardW - 104, 2);
+  let textY = coverY + coverSize + 64;
+  titleLines.forEach(line => {
+    ctx.fillText(line, coverX, textY);
+    textY += 48;
+  });
+
+  // Artist Name
+  ctx.fillStyle = "rgba(255,255,255,0.78)";
+  ctx.font = "600 28px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(trk.artist || "Artist", coverX, textY + 4);
+
+  // TRACK Badge
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.font = "800 20px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("TRACK", coverX, textY + 44);
+
+  // Bottom Brand Watermark (LOST SOUND)
+  const brandY = cardY + cardH - 42;
+  ctx.fillStyle = "#ffffff";
+  // Minimal audio wave icon
+  const bars = [10, 18, 24, 14, 20, 12];
+  bars.forEach((bh, idx) => {
+    ctx.fillRect(coverX + idx * 7, brandY - bh, 4, bh);
+  });
+  ctx.font = "900 21px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("LOST SOUND", coverX + 54, brandY - 3);
+}
+
+function renderTweetStoryFrame(){
+  const canvas = document.getElementById("storyPreviewCanvas");
+  if (!canvas || !activeSharePayload) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  const tw = activeSharePayload.item;
+
+  ctx.clearRect(0, 0, W, H);
+  drawStoryBackground(ctx, W, H, storyLoadedTweetImg || storyLoadedAvatarImg);
+
+  const cardW = 560;
+  const hasPhoto = Boolean(storyLoadedTweetImg);
+  const cardH = hasPhoto ? 690 : 450;
+  const cardX = (W - cardW) / 2;
+  const cardY = (H - cardH) / 2;
+
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 34);
+  ctx.fillStyle = "rgba(20, 20, 20, 0.84)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+  ctx.stroke();
+  ctx.restore();
+
+  // Author Avatar
+  const avX = cardX + 44;
+  const avY = cardY + 44;
+  const avSize = 68;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
+  ctx.clip();
+  if (storyLoadedAvatarImg) {
+    ctx.drawImage(storyLoadedAvatarImg, avX, avY, avSize, avSize);
+  } else {
+    ctx.fillStyle = "#333";
+    ctx.fillRect(avX, avY, avSize, avSize);
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 28px sans-serif";
+    ctx.fillText((tw.authorName || "A")[0].toUpperCase(), avX + 24, avY + 44);
+  }
+  ctx.restore();
+
+  // Author Name & Handle
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 28px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(tw.authorName || "Artist", avX + avSize + 20, avY + 30);
+  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.font = "600 21px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`@${tw.authorUsername || "user"} • LOST TIME`, avX + avSize + 20, avY + 58);
+
+  // Post Content
+  let curY = avY + avSize + 48;
+  if (tw.content) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "600 30px -apple-system, BlinkMacSystemFont, sans-serif";
+    const lines = wrapCanvasText(ctx, tw.content, cardW - 88, 5);
+    lines.forEach(line => {
+      ctx.fillText(line, avX, curY);
+      curY += 42;
+    });
+  }
+
+  // Attached Photo if available
+  if (hasPhoto && storyLoadedTweetImg) {
+    const imgY = curY + 12;
+    const imgW = cardW - 88;
+    const imgH = 260;
+    ctx.save();
+    drawRoundedRectPath(ctx, avX, imgY, imgW, imgH, 20);
+    ctx.clip();
+    const scale = Math.max(imgW / storyLoadedTweetImg.width, imgH / storyLoadedTweetImg.height);
+    const dw = storyLoadedTweetImg.width * scale;
+    const dh = storyLoadedTweetImg.height * scale;
+    ctx.drawImage(storyLoadedTweetImg, avX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+
+  // Bottom Brand Watermark
+  const brandY = cardY + cardH - 38;
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.font = "900 20px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("LOST SOUND • LOST TIME", avX, brandY);
+}
+
+function wrapCanvasText(ctx, text, maxWidth, maxLines){
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let current = "";
+  for (let i = 0; i < words.length; i++) {
+    const test = current ? current + " " + words[i] : words[i];
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = words[i];
+      if (lines.length >= maxLines) break;
+    } else {
+      current = test;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  return lines;
+}
+
+async function generateAndShareStory(){
+  if (isGeneratingStory || !activeSharePayload) return;
+  const btn = document.getElementById("storyGenerateShareBtn");
+  isGeneratingStory = true;
+  btn.disabled = true;
+
+  try {
+    if (activeSharePayload.type === "tweet") {
+      renderTweetStoryFrame();
+      const canvas = document.getElementById("storyPreviewCanvas");
+      const dataUrl = canvas.toDataURL("image/png");
+      const shareUrl = getActiveShareUrl();
+
+      if (window.LostSoundNative && typeof window.LostSoundNative.shareMedia === "function") {
+        window.LostSoundNative.shareMedia(dataUrl, "image/png", `losttime-${Date.now()}.png`, storyPreferredTarget, shareUrl);
+        closeStoryCreator();
+      } else {
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], "lost-time-story.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Lost Time Story", url: shareUrl });
+        } else {
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = "lost-time-story.png";
+          a.click();
+          toast("Story image downloaded!");
+        }
+        closeStoryCreator();
+      }
+      return;
+    }
+
+    // 10-Second Video Story with Spinning Vinyl + 10 Seconds of Track Audio
+    btn.innerHTML = `<div class="story-render-spinner"></div><span>Creating 10s Story...</span>`;
+    const trk = activeSharePayload.item;
+    const canvas = document.getElementById("storyPreviewCanvas");
+    const videoStream = canvas.captureStream(30);
+
+    let audioCtx = null;
+    let tempAudio = null;
+    let combinedStream = new MediaStream(videoStream.getVideoTracks());
+
+    if (trk.audio) {
+      try {
+        tempAudio = new Audio();
+        tempAudio.crossOrigin = "anonymous";
+        tempAudio.src = trk.audio;
+        await new Promise((res, rej) => {
+          tempAudio.onloadedmetadata = res;
+          tempAudio.onerror = rej;
+          setTimeout(res, 2500);
+        });
+        const startOffset = tempAudio.duration && tempAudio.duration > 20 ? Math.min(15, tempAudio.duration * 0.2) : 0;
+        tempAudio.currentTime = startOffset;
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaElementSource(tempAudio);
+        const dest = audioCtx.createMediaStreamDestination();
+        source.connect(dest);
+        dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+        await tempAudio.play();
+      } catch (audioErr) {
+        // Proceed with video even if remote audio CORS restricts stream capture
+      }
+    }
+
+    const mimeCandidates = [
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    const supportedMime = mimeCandidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    const recorder = supportedMime ? new MediaRecorder(combinedStream, { mimeType: supportedMime }) : new MediaRecorder(combinedStream);
+    const chunks = [];
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const recordingDone = new Promise(resolve => {
+      recorder.onstop = resolve;
+    });
+
+    recorder.start(250);
+    await new Promise(r => setTimeout(r, 10000)); // 10 seconds recording
+    recorder.stop();
+    await recordingDone;
+
+    if (tempAudio) { tempAudio.pause(); tempAudio.src = ""; }
+    if (audioCtx) { audioCtx.close().catch(()=>{}); }
+
+    const finalMime = recorder.mimeType || supportedMime || "video/webm";
+    const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+    const videoBlob = new Blob(chunks, { type: finalMime });
+    const shareUrl = getActiveShareUrl();
+
+    if (window.LostSoundNative && typeof window.LostSoundNative.shareMedia === "function") {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        window.LostSoundNative.shareMedia(reader.result, finalMime.split(";")[0], `lostsound-story-${Date.now()}.${ext}`, storyPreferredTarget, shareUrl);
+        closeStoryCreator();
+      };
+      reader.readAsDataURL(videoBlob);
+    } else {
+      const file = new File([videoBlob], `lostsound-story.${ext}`, { type: finalMime.split(";")[0] });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: trk.title, url: shareUrl });
+      } else {
+        const url = URL.createObjectURL(videoBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `lostsound-story.${ext}`;
+        a.click();
+        toast("10s Story video downloaded!");
+      }
+      closeStoryCreator();
+    }
+  } catch (err) {
+    toast("Story generation failed. Try again.");
+  } finally {
+    isGeneratingStory = false;
+    btn.disabled = false;
+    btn.innerHTML = `<span>Share</span>`;
+  }
 }
 
 // ==========================================================================
@@ -1778,13 +3081,12 @@ async function renderArtistChannel(id){
   const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
   const isOwner = currentUser && String(a.userId) === String(currentUser.id);
 
-  // دریافت پست‌های Lost Time این کاربر از دیتابیس (اگر در حافظه نبود)
   let userTweets = tweets.filter(tw => String(tw.userId) === String(a.userId));
   if (!userTweets.length && a.userId) {
     try {
       const { data: fetchedTw } = await supabaseClient
         .from("tweets")
-        .select("id,user_id,content,image_url,likes_count,created_at")
+        .select("*")
         .eq("user_id", a.userId)
         .order("created_at", { ascending: false })
         .limit(20);
@@ -1795,6 +3097,8 @@ async function renderArtistChannel(id){
           content: tw.content || "",
           imageUrl: tw.image_url || "",
           likesCount: tw.likes_count || 0,
+          viewsCount: tw.views_count || 0,
+          repliesCount: 0,
           authorName: a.name,
           authorUsername: a.username || "user",
           authorAvatar: a.avatar || "",
@@ -1812,8 +3116,8 @@ async function renderArtistChannel(id){
         <h2>${escapeHTML(a.name)}</h2>
         <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
         <div class="channel-actions">
-          ${isOwner ? `<button class="small-btn" id="editChannelBtn">✎ Edit Channel</button>` : ''}
-          <button class="small-btn" id="shareChannelBtn">↗ Share Profile</button>
+          ${isOwner ? `<button class="small-btn" id="editChannelBtn">Edit Channel</button>` : ''}
+          <button class="small-btn" id="shareChannelBtn">${SVG_SHARE_SM}<span>Share Profile</span></button>
         </div>
       </div>
     </div>
@@ -2147,7 +3451,7 @@ function renderAdminPanel(){
   list.innerHTML = tracks.map(t => `
     <div class="admin-track-item">
       <div class="admin-track-info"><h4>${escapeHTML(t.title)}</h4><p>${escapeHTML(t.artist)} • ${t.plays} plays</p></div>
-      <button class="admin-toggle-btn ${t.isFeatured ? 'featured' : ''}" onclick="toggleFeaturedTrack('${t.id}', ${t.isFeatured})">${t.isFeatured ? '★ Promoted' : '☆ Promote'}</button>
+      <button class="admin-toggle-btn ${t.isFeatured ? 'featured' : ''}" onclick="toggleFeaturedTrack('${t.id}', ${t.isFeatured})">${t.isFeatured ? 'Promoted' : 'Promote'}</button>
     </div>
   `).join("");
 }
@@ -2273,8 +3577,8 @@ function openTrackOptions(t){
   selectedOptionTrack = t;
   document.getElementById("optionsTrackTitle").textContent = t.title;
   const isOwner = currentUser && t.artistUserId === currentUser.id;
-  document.getElementById("optEditTrack").style.display = isOwner ? "block" : "none";
-  document.getElementById("optDeleteTrack").style.display = isOwner ? "block" : "none";
+  document.getElementById("optEditTrack").style.display = isOwner ? "flex" : "none";
+  document.getElementById("optDeleteTrack").style.display = isOwner ? "flex" : "none";
   document.getElementById("trackOptionsSheet").classList.add("open");
 }
 function closeTrackOptions(){ document.getElementById("trackOptionsSheet").classList.remove("open"); }
@@ -2377,13 +3681,6 @@ function goBack(){ history.length > 1 ? history.back() : navigate("home"); }
 function shareProfile(a){
   const url = `${location.origin}${location.pathname}?view=artist&artist=${a.id}`;
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Channel link copied!"));
-}
-
-function shareTrack(t){
-  const trk = t || (currentIndex >= 0 ? tracks[currentIndex] : null);
-  if (!trk) return;
-  const url = `${location.origin}${location.pathname}?view=track&id=${trk.id}`;
-  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Track link copied!"));
 }
 
 function formatSeconds(s){ if (!isFinite(s)) return "0:00"; return Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2, "0"); }
