@@ -42,6 +42,14 @@ jobs:
           mkdir -p app/src/main/res/mipmap-anydpi-v26
           mkdir -p app/src/main/res/xml
 
+          if [ -f "app-icon.png" ]; then
+            cp app-icon.png app/src/main/res/drawable/app_icon.png
+          elif [ -f "assets/icon.png" ]; then
+            cp assets/icon.png app/src/main/res/drawable/app_icon.png
+          else
+            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
+          fi
+
           if [ -f "ic_launcher_foreground.png" ]; then
             cp ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_foreground.png
           else
@@ -71,14 +79,6 @@ jobs:
           EOF
 
           cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-
-          if [ -f "app-icon.png" ]; then
-            cp app-icon.png app/src/main/res/drawable/app_icon.png
-          elif [ -f "assets/icon.png" ]; then
-            cp assets/icon.png app/src/main/res/drawable/app_icon.png
-          else
-            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
-          fi
 
           cat > gradle.properties <<'EOF'
           android.useAndroidX=true
@@ -126,8 +126,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 10
-                  versionName "1.9"
+                  versionCode 11
+                  versionName "2.0"
               }
 
               lint {
@@ -181,6 +181,7 @@ jobs:
 
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
               <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
               <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
               <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
@@ -232,6 +233,7 @@ jobs:
           package com.lostsound.app;
 
           import android.app.Activity;
+          import android.content.ClipData;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.content.pm.ResolveInfo;
@@ -361,15 +363,6 @@ jobs:
                               File dir = new File(getCacheDir(), "stories");
                               if (!dir.exists()) dir.mkdirs();
 
-                              File[] existing = dir.listFiles();
-                              if (existing != null) {
-                                  for (File f : existing) {
-                                      if (System.currentTimeMillis() - f.lastModified() > 3600000) {
-                                          f.delete();
-                                      }
-                                  }
-                              }
-
                               File outFile = new File(dir, fileName);
                               FileOutputStream fos = new FileOutputStream(outFile);
                               fos.write(bytes);
@@ -384,8 +377,10 @@ jobs:
 
                               if ("instagram_story".equals(targetApp)) {
                                   Intent igIntent = new Intent("com.instagram.share.ADD_TO_STORY");
-                                  igIntent.setDataAndType(contentUri, mimeType);
-                                  igIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  igIntent.setType(mimeType);
+                                  igIntent.putExtra("interactive_asset_uri", contentUri);
+                                  igIntent.setClipData(ClipData.newRawUri("", contentUri));
+                                  igIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                   if (shareText != null && !shareText.isEmpty()) {
                                       igIntent.putExtra("content_url", shareText);
                                   }
@@ -399,6 +394,7 @@ jobs:
                               Intent sendIntent = new Intent(Intent.ACTION_SEND);
                               sendIntent.setType(mimeType);
                               sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                              sendIntent.setClipData(ClipData.newRawUri("", contentUri));
                               if (shareText != null && !shareText.isEmpty()) {
                                   sendIntent.putExtra(Intent.EXTRA_TEXT, shareText);
                               }
