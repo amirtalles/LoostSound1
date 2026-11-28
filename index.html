@@ -1069,14 +1069,17 @@ video::-webkit-media-controls-enclosure {
 
 /* LOST TIME TRANSPARENT CARD MODE IN STORY CREATOR */
 .story-canvas-box.transparent-card-mode {
-  background:
-    linear-gradient(45deg, #1b1b1d 25%, transparent 25%),
-    linear-gradient(-45deg, #1b1b1d 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #1b1b1d 75%),
-    linear-gradient(-45deg, transparent 75%, #1b1b1d 75%) !important;
-  background-size: 24px 24px !important;
-  background-position: 0 0, 0 12px, 12px -12px, -12px 0 !important;
-  background-color: #111113 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.story-canvas-box.transparent-card-mode #storyPreviewCanvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block !important;
 }
 
 </style>
@@ -3129,43 +3132,45 @@ function renderTweetStoryFrame(){
   const ctx = canvas.getContext("2d");
   const tw = activeSharePayload.item;
 
-  const cardW = 640;
-  const padX = 44;
-  const padTop = 42;
-  const avSize = 68;
+  const outerPad = 18;
+  const cardW = 620;
+  const totalW = cardW + outerPad * 2;
+  const padX = outerPad + 42;
+  const padTop = outerPad + 38;
+  const avSize = 64;
   const hasPhoto = Boolean(storyLoadedTweetImg);
 
-  ctx.font = "600 32px -apple-system, BlinkMacSystemFont, sans-serif";
-  const textLines = tw.content ? wrapCanvasText(ctx, tw.content, cardW - padX * 2, 12) : [];
-  const lineHeight = 44;
-  const textBlockH = textLines.length ? (textLines.length * lineHeight + 16) : 0;
-  const photoBlockH = hasPhoto ? 310 : 0;
-  const footerBlockH = 54;
+  ctx.font = "600 28px -apple-system, BlinkMacSystemFont, sans-serif";
+  const textLines = tw.content ? wrapCanvasText(ctx, tw.content, cardW - 84, 10) : [];
+  const lineHeight = 38;
+  const textBlockH = textLines.length ? (textLines.length * lineHeight + 12) : 0;
+  const photoBlockH = hasPhoto ? 280 : 0;
+  const footerBlockH = 48;
 
-  const cardH = Math.max(250, padTop + avSize + 34 + textBlockH + photoBlockH + footerBlockH);
+  const cardH = Math.max(220, (padTop - outerPad) + avSize + 32 + textBlockH + photoBlockH + footerBlockH);
+  const totalH = cardH + outerPad * 2;
 
-  // Set canvas dimensions strictly to the Lost Time card size with transparent background
-  canvas.width = cardW;
-  canvas.height = cardH;
+  canvas.width = totalW;
+  canvas.height = totalH;
 
   if (canvasBox) {
     canvasBox.classList.add("transparent-card-mode");
-    canvasBox.style.aspectRatio = `${cardW} / ${cardH}`;
-    canvasBox.style.width = "min(330px, 86vw)";
-    canvasBox.style.maxHeight = "72vh";
+    canvasBox.style.aspectRatio = `${totalW} / ${totalH}`;
+    canvasBox.style.width = "min(336px, 88vw)";
+    canvasBox.style.height = "auto";
+    canvasBox.style.maxHeight = "none";
   }
 
-  ctx.clearRect(0, 0, cardW, cardH);
+  ctx.clearRect(0, 0, totalW, totalH);
 
-  // Draw ONLY the Lost Time post card (no outer background)
+  // Clip entire card to rounded corners so outer corners are 100% transparent
+  const radius = 36;
   ctx.save();
-  drawRoundedRectPath(ctx, 2, 2, cardW - 4, cardH - 4, 34);
+  drawRoundedRectPath(ctx, outerPad, outerPad, cardW, cardH, radius);
+  ctx.clip();
+
   ctx.fillStyle = "#161618";
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-  ctx.stroke();
-  ctx.restore();
+  ctx.fillRect(outerPad, outerPad, cardW, cardH);
 
   // Author Avatar
   const avX = padX;
@@ -3175,29 +3180,32 @@ function renderTweetStoryFrame(){
   ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
   ctx.clip();
   if (storyLoadedAvatarImg) {
-    ctx.drawImage(storyLoadedAvatarImg, avX, avY, avSize, avSize);
+    const sc = Math.max(avSize / storyLoadedAvatarImg.width, avSize / storyLoadedAvatarImg.height);
+    const dw = storyLoadedAvatarImg.width * sc;
+    const dh = storyLoadedAvatarImg.height * sc;
+    ctx.drawImage(storyLoadedAvatarImg, avX + (avSize - dw) / 2, avY + (avSize - dh) / 2, dw, dh);
   } else {
     ctx.fillStyle = "#2c2c30";
     ctx.fillRect(avX, avY, avSize, avSize);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 28px sans-serif";
-    ctx.fillText((tw.authorName || "A")[0].toUpperCase(), avX + 24, avY + 44);
+    ctx.font = "800 26px sans-serif";
+    ctx.fillText((tw.authorName || "A")[0].toUpperCase(), avX + 22, avY + 42);
   }
   ctx.restore();
 
   // Author Name & Handle
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 28px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(tw.authorName || "Artist", avX + avSize + 18, avY + 30);
+  ctx.font = "800 26px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(tw.authorName || "Artist", avX + avSize + 18, avY + 28);
   ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
-  ctx.font = "600 21px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(`@${tw.authorUsername || "user"} • LOST TIME`, avX + avSize + 18, avY + 58);
+  ctx.font = "600 19px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`@${tw.authorUsername || "user"} • LOST TIME`, avX + avSize + 18, avY + 54);
 
   // Post Content
-  let curY = avY + avSize + 48;
+  let curY = avY + avSize + 44;
   if (textLines.length) {
     ctx.fillStyle = "#ffffff";
-    ctx.font = "600 32px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "600 28px -apple-system, BlinkMacSystemFont, sans-serif";
     textLines.forEach(line => {
       ctx.fillText(line, avX, curY);
       curY += lineHeight;
@@ -3207,10 +3215,10 @@ function renderTweetStoryFrame(){
   // Attached Photo if available
   if (hasPhoto && storyLoadedTweetImg) {
     const imgY = curY + 8;
-    const imgW = cardW - padX * 2;
-    const imgH = 290;
+    const imgW = cardW - 84;
+    const imgH = 264;
     ctx.save();
-    drawRoundedRectPath(ctx, avX, imgY, imgW, imgH, 22);
+    drawRoundedRectPath(ctx, avX, imgY, imgW, imgH, 20);
     ctx.clip();
     const scale = Math.max(imgW / storyLoadedTweetImg.width, imgH / storyLoadedTweetImg.height);
     const dw = storyLoadedTweetImg.width * scale;
@@ -3220,10 +3228,20 @@ function renderTweetStoryFrame(){
   }
 
   // Bottom Brand Watermark
-  const brandY = cardH - 28;
+  const brandY = outerPad + cardH - 26;
   ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-  ctx.font = "900 19px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.font = "900 18px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillText("LOST SOUND • LOST TIME", avX, brandY);
+
+  ctx.restore();
+
+  // Subtle rounded border around the clipped card
+  ctx.save();
+  drawRoundedRectPath(ctx, outerPad, outerPad, cardW, cardH, radius);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.stroke();
+  ctx.restore();
 }
 
 function wrapCanvasText(ctx, text, maxWidth, maxLines){
