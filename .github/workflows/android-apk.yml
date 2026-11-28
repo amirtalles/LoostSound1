@@ -88,8 +88,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 8
-                  versionName "1.7"
+                  versionCode 9
+                  versionName "1.8"
               }
 
               lint {
@@ -218,7 +218,7 @@ jobs:
               private WebView webView;
               private ValueCallback<Uri[]> filePathCallback;
               private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
-              private static final String APP_URL = "https://amirtalles.github.io/LoostSound1/";
+              private static final String APP_URL = "https://lostsound.ir/";
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -256,7 +256,7 @@ jobs:
                               } catch (Exception ignored) {}
                           }
 
-                          if (host.contains("amirtalles.github.io") || host.contains("supabase.co")) {
+                          if (host.contains("lostsound.ir") || host.contains("amirtalles.github.io") || host.contains("supabase.co")) {
                               return false;
                           }
 
