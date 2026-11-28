@@ -37,7 +37,9 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/lostsound/app
           mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/values-night
           mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
           mkdir -p app/src/main/res/xml
 
           if [ -f "app-icon.png" ]; then
@@ -47,6 +49,36 @@ jobs:
           else
             printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
           fi
+
+          if [ -f "ic_launcher_foreground.png" ]; then
+            cp ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_foreground.png
+          else
+            cp app/src/main/res/drawable/app_icon.png app/src/main/res/drawable/ic_launcher_foreground.png
+          fi
+
+          cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FFFFFF</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/values-night/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           cat > gradle.properties <<'EOF'
           android.useAndroidX=true
@@ -94,8 +126,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 9
-                  versionName "1.8"
+                  versionCode 10
+                  versionName "1.9"
               }
 
               lint {
@@ -163,7 +195,8 @@ jobs:
               <application
                   android:theme="@style/AppTheme"
                   android:label="LostSound"
-                  android:icon="@drawable/app_icon"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:hardwareAccelerated="true"
                   android:usesCleartextTraffic="true">
 
@@ -241,6 +274,7 @@ jobs:
                   settings.setMediaPlaybackRequiresUserGesture(false);
                   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
                   settings.setSupportMultipleWindows(false);
+                  settings.setUserAgentString(settings.getUserAgentString().replace("; wv", ""));
 
                   CookieManager.getInstance().setAcceptCookie(true);
                   CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
@@ -252,17 +286,14 @@ jobs:
                       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                           Uri uri = request.getUrl();
                           String url = uri.toString();
-                          String host = uri.getHost() != null ? uri.getHost() : "";
+                          String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
 
-                          if (host.contains("accounts.google.com") || url.contains("/auth/v1/authorize")) {
-                              try {
-                                  Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                                  startActivity(intent);
-                                  return true;
-                              } catch (Exception ignored) {}
-                          }
-
-                          if (host.contains("lostsound.ir") || host.contains("amirtalles.github.io") || host.contains("supabase.co")) {
+                          if (host.endsWith("lostsound.ir") ||
+                              host.endsWith("amirtalles.github.io") ||
+                              host.endsWith("google.com") ||
+                              host.endsWith("googleusercontent.com") ||
+                              host.endsWith("gstatic.com") ||
+                              host.endsWith("supabase.co")) {
                               return false;
                           }
 
