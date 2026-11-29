@@ -42,19 +42,45 @@ jobs:
           mkdir -p app/src/main/res/mipmap-anydpi-v26
           mkdir -p app/src/main/res/xml
 
-          if [ -f "app-icon.png" ]; then
-            cp app-icon.png app/src/main/res/drawable/app_icon.png
-          elif [ -f "assets/icon.png" ]; then
-            cp assets/icon.png app/src/main/res/drawable/app_icon.png
-          else
-            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
-          fi
+          python3 - <<'PYEOF'
+import os, shutil, struct, zlib
 
-          if [ -f "ic_launcher_foreground.png" ]; then
-            cp ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_foreground.png
-          else
-            cp app/src/main/res/drawable/app_icon.png app/src/main/res/drawable/ic_launcher_foreground.png
-          fi
+def make_solid_png(path, w=256, h=256, rgba=(255, 255, 255, 255)):
+    def chunk(tag, data):
+        crc = zlib.crc32(tag + data) & 0xffffffff
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    row = bytes([rgba[0], rgba[1], rgba[2], rgba[3]]) * w
+    raw = b"".join(b"\x00" + row for _ in range(h))
+    idat = zlib.compress(raw, level=6)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+    with open(path, "wb") as f:
+        f.write(png)
+
+def ensure_valid_png(src_candidates, dst_path):
+    for cand in src_candidates:
+        if cand and os.path.exists(cand) and os.path.getsize(cand) > 0:
+            try:
+                from PIL import Image
+                im = Image.open(cand).convert("RGBA")
+                im = im.resize((256, 256))
+                im.save(dst_path, format="PNG")
+                return
+            except Exception:
+                pass
+            try:
+                with open(cand, "rb") as rf:
+                    head = rf.read(8)
+                if head == b"\x89PNG\r\n\x1a\n":
+                    shutil.copyfile(cand, dst_path)
+                    return
+            except Exception:
+                pass
+    make_solid_png(dst_path, 256, 256, (255, 255, 255, 255))
+
+ensure_valid_png(["app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
+ensure_valid_png(["ic_launcher_foreground.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/ic_launcher_foreground.png")
+PYEOF
 
           cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
