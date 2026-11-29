@@ -78,8 +78,8 @@ jobs:
                           pass
               make_solid_png(dst_path, 256, 256, (255, 255, 255, 255))
 
-          ensure_valid_png(["assets/logo-dark.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
-          ensure_valid_png(["assets/logo-dark.png", "assets/logo-light.png", "ic_launcher_foreground.png", "app-icon.png"], "app/src/main/res/drawable/ic_launcher_foreground.png")
+          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "logo-light.png", "assets/logo-light.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
+          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "logo-light.png", "assets/logo-light.png", "ic_launcher_foreground.png", "app-icon.png"], "app/src/main/res/drawable/ic_launcher_foreground.png")
           PYEOF
 
           cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
@@ -152,8 +152,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 14
-                  versionName "2.3"
+                  versionCode 15
+                  versionName "2.4"
               }
 
               lint {
