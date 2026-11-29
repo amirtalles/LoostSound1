@@ -37,9 +37,8 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/lostsound/app
           mkdir -p app/src/main/res/values
-          mkdir -p app/src/main/res/values-night
           mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
           mkdir -p app/src/main/res/xml
 
           python3 - <<'PYEOF'
@@ -90,33 +89,10 @@ jobs:
                           pass
               make_solid_png(dst_path, 256, 256, (20, 20, 22, 255))
 
-          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "logo-light.png", "assets/logo-light.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
-          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "logo-light.png", "assets/logo-light.png", "ic_launcher_foreground.png", "app-icon.png"], "app/src/main/res/drawable/ic_launcher_foreground.png")
+          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
+          shutil.copyfile("app/src/main/res/drawable/app_icon.png", "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
+          shutil.copyfile("app/src/main/res/drawable/app_icon.png", "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png")
           PYEOF
-
-          cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#FFFFFF</color>
-          </resources>
-          EOF
-
-          cat > app/src/main/res/values-night/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#000000</color>
-          </resources>
-          EOF
-
-          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-
-          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           cat > gradle.properties <<'EOF'
           android.useAndroidX=true
@@ -164,8 +140,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 16
-                  versionName "2.5"
+                  versionCode 17
+                  versionName "2.6"
               }
 
               lint {
