@@ -38,60 +38,66 @@ jobs:
           mkdir -p app/src/main/java/com/lostsound/app
           mkdir -p app/src/main/res/values
           mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-mdpi
+          mkdir -p app/src/main/res/mipmap-hdpi
+          mkdir -p app/src/main/res/mipmap-xhdpi
+          mkdir -p app/src/main/res/mipmap-xxhdpi
           mkdir -p app/src/main/res/mipmap-xxxhdpi
           mkdir -p app/src/main/res/xml
 
           python3 - <<'PYEOF'
-          import os, shutil, struct, zlib
+          import os, shutil, subprocess, sys
 
-          def make_solid_png(path, w=256, h=256, rgba=(255, 255, 255, 255)):
-              def chunk(tag, data):
-                  crc = zlib.crc32(tag + data) & 0xffffffff
-                  return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
-              ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
-              row = bytes([rgba[0], rgba[1], rgba[2], rgba[3]]) * w
-              raw = b"".join(b"\x00" + row for _ in range(h))
-              idat = zlib.compress(raw, level=6)
-              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
-              with open(path, "wb") as f:
-                  f.write(png)
+          src = None
+          for cand in ["logo-dark.png", "assets/logo-dark.png", "app-icon.png", "assets/icon.png"]:
+              if os.path.exists(cand) and os.path.getsize(cand) > 0:
+                  src = cand
+                  break
 
-          import subprocess
+          if not src:
+              print("ERROR: logo-dark.png not found in repository!", file=sys.stderr)
+              sys.exit(1)
 
-          def ensure_valid_png(src_candidates, dst_path):
-              for cand in src_candidates:
-                  if cand and os.path.exists(cand) and os.path.getsize(cand) > 0:
-                      try:
-                          from PIL import Image
-                          im = Image.open(cand).convert("RGBA")
-                          im = im.resize((256, 256))
-                          im.save(dst_path, format="PNG")
-                          return
-                      except Exception:
-                          pass
-                      for cmd in [
-                          ["ffmpeg", "-y", "-i", cand, "-vf", "scale=256:256", dst_path],
-                          ["convert", cand, "-resize", "256x256!", dst_path],
-                      ]:
-                          try:
-                              res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-                              if res.returncode == 0 and os.path.exists(dst_path) and os.path.getsize(dst_path) > 0:
-                                  return
-                          except Exception:
-                              pass
-                      try:
-                          with open(cand, "rb") as rf:
-                              head = rf.read(8)
-                          if head == b"\x89PNG\r\n\x1a\n":
-                              shutil.copyfile(cand, dst_path)
-                              return
-                      except Exception:
-                          pass
-              make_solid_png(dst_path, 256, 256, (20, 20, 22, 255))
+          def convert_icon(src_path, dst_path, size):
+              try:
+                  from PIL import Image
+                  im = Image.open(src_path).convert("RGBA").resize((size, size))
+                  im.save(dst_path, format="PNG")
+                  return True
+              except Exception:
+                  pass
+              for cmd in [
+                  ["ffmpeg", "-y", "-i", src_path, "-vf", f"scale={size}:{size}", dst_path],
+                  ["convert", src_path, "-resize", f"{size}x{size}!", dst_path],
+              ]:
+                  try:
+                      res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+                      if res.returncode == 0 and os.path.exists(dst_path) and os.path.getsize(dst_path) > 0:
+                          return True
+                  except Exception:
+                      pass
+              with open(src_path, "rb") as rf:
+                  if rf.read(8) == b"\x89PNG\r\n\x1a\n":
+                      shutil.copyfile(src_path, dst_path)
+                      return True
+              return False
 
-          ensure_valid_png(["logo-dark.png", "assets/logo-dark.png", "app-icon.png", "assets/icon.png"], "app/src/main/res/drawable/app_icon.png")
-          shutil.copyfile("app/src/main/res/drawable/app_icon.png", "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
-          shutil.copyfile("app/src/main/res/drawable/app_icon.png", "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png")
+          if not convert_icon(src, "app/src/main/res/drawable/app_icon.png", 256):
+              print(f"ERROR: Could not convert {src} to valid PNG!", file=sys.stderr)
+              sys.exit(1)
+
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in densities.items():
+              out_main = f"app/src/main/res/{folder}/ic_launcher.png"
+              out_round = f"app/src/main/res/{folder}/ic_launcher_round.png"
+              convert_icon(src, out_main, px)
+              shutil.copyfile(out_main, out_round)
           PYEOF
 
           cat > gradle.properties <<'EOF'
@@ -140,8 +146,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 17
-                  versionName "2.6"
+                  versionCode 18
+                  versionName "2.7"
               }
 
               lint {
