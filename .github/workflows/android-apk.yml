@@ -1,0 +1,579 @@
+name: Build Lost Sound APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> $GITHUB_ENV
+          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+
+      - name: Decode Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$GITHUB_WORKSPACE/release-key.jks"
+          ls -lh "$GITHUB_WORKSPACE/release-key.jks"
+
+      - name: Create Android Project
+        run: |
+          mkdir -p app/src/main/java/com/lostsound/app
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/values-night
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/xml
+
+          if [ -f "app-icon.png" ]; then
+            cp app-icon.png app/src/main/res/drawable/app_icon.png
+          elif [ -f "assets/icon.png" ]; then
+            cp assets/icon.png app/src/main/res/drawable/app_icon.png
+          else
+            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > app/src/main/res/drawable/app_icon.png
+          fi
+
+          if [ -f "ic_launcher_foreground.png" ]; then
+            cp ic_launcher_foreground.png app/src/main/res/drawable/ic_launcher_foreground.png
+          else
+            cp app/src/main/res/drawable/app_icon.png app/src/main/res/drawable/ic_launcher_foreground.png
+          fi
+
+          cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FFFFFF</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/values-night/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          android.enableJetifier=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = "LostSound"
+          include(":app")
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.lostsound.app'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId "com.lostsound.app"
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 13
+                  versionName "2.2"
+              }
+
+              lint {
+                  abortOnError false
+                  checkReleaseBuilds false
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file("${System.getenv('GITHUB_WORKSPACE')}/release-key.jks")
+                      storePassword System.getenv("STORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      shrinkResources false
+                  }
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core:1.13.1'
+              implementation 'androidx.media:media:1.7.0'
+          }
+          EOF
+
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:colorAccent">#000000</item>
+                  <item name="android:statusBarColor">#0D0D0D</item>
+                  <item name="android:navigationBarColor">#0D0D0D</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/xml/file_paths.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <cache-path name="shared_stories" path="stories/" />
+          </paths>
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+
+              <queries>
+                  <package android:name="com.instagram.android" />
+                  <package android:name="com.whatsapp" />
+                  <package android:name="com.whatsapp.w4b" />
+              </queries>
+
+              <application
+                  android:theme="@style/AppTheme"
+                  android:label="LostSound"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:hardwareAccelerated="true"
+                  android:usesCleartextTraffic="true">
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:exported="true">
+
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+
+                  </activity>
+
+              </application>
+
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/lostsound/app/MainActivity.java <<'EOF'
+          package com.lostsound.app;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.util.Base64;
+          import android.webkit.CookieManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.app.NotificationManagerCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.content.FileProvider;
+
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.util.List;
+
+          public class MainActivity extends Activity {
+
+              private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
+              private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+              private static final String APP_URL = "https://lostsound.ir/";
+              private static final String MEDIA_CHANNEL_ID = "lostsound_media_channel";
+              private static final int MEDIA_NOTIF_ID = 7788;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  createMediaNotificationChannel();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2002);
+                      }
+                  }
+
+                  webView = new WebView(this);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setDatabaseEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  settings.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36");
+                  settings.setSupportMultipleWindows(false);
+
+                  CookieManager.getInstance().setAcceptCookie(true);
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+                  webView.addJavascriptInterface(new NativeShareBridge(), "LostSoundNative");
+
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri uri = request.getUrl();
+                          String url = uri.toString().toLowerCase();
+                          String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+
+                          // Keep all LostSound, Supabase, and Google OAuth flows strictly inside the app WebView
+                          if (host.contains("lostsound") ||
+                              host.contains("github.io") ||
+                              host.contains("google.") ||
+                              host.contains("googleusercontent.com") ||
+                              host.contains("gstatic.com") ||
+                              host.contains("googleapis.com") ||
+                              host.contains("supabase.co") ||
+                              url.contains("oauth") ||
+                              url.contains("auth")) {
+                              return false;
+                          }
+
+                          try {
+                              Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                              startActivity(intent);
+                              return true;
+                          } catch (Exception e) {
+                              return false;
+                          }
+                      }
+                  });
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(
+                              WebView webView,
+                              ValueCallback<Uri[]> filePathCallback,
+                              FileChooserParams fileChooserParams) {
+
+                          if (MainActivity.this.filePathCallback != null) {
+                              MainActivity.this.filePathCallback.onReceiveValue(null);
+                          }
+                          MainActivity.this.filePathCallback = filePathCallback;
+
+                          Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("*/*");
+
+                          String[] acceptTypes = fileChooserParams.getAcceptTypes();
+                          if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
+                              intent.setType(acceptTypes[0]);
+                              if (acceptTypes.length > 1) {
+                                  intent.putExtra(Intent.EXTRA_MIME_TYPES, acceptTypes);
+                              }
+                          }
+
+                          try {
+                              startActivityForResult(
+                                      Intent.createChooser(intent, "Select File"),
+                                      FILE_CHOOSER_REQUEST_CODE
+                              );
+                          } catch (Exception e) {
+                              MainActivity.this.filePathCallback = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+
+                  webView.loadUrl(APP_URL);
+                  setContentView(webView);
+              }
+
+              private void createMediaNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                              MEDIA_CHANNEL_ID,
+                              "LostSound Now Playing",
+                              NotificationManager.IMPORTANCE_LOW
+                      );
+                      channel.setDescription("Displays current playing music with cover art");
+                      channel.setShowBadge(false);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(channel);
+                  }
+              }
+
+              public class NativeShareBridge {
+                  @JavascriptInterface
+                  public void updateMediaNotification(String title, String artist, String coverUrl, boolean isPlaying) {
+                      new Thread(() -> {
+                          Bitmap largeIcon = null;
+                          try {
+                              if (coverUrl != null && !coverUrl.isEmpty()) {
+                                  URL url = new URL(coverUrl);
+                                  HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                                  conn.setDoInput(true);
+                                  conn.setConnectTimeout(4000);
+                                  conn.connect();
+                                  InputStream input = conn.getInputStream();
+                                  largeIcon = BitmapFactory.decodeStream(input);
+                              }
+                          } catch (Exception ignored) {}
+
+                          final Bitmap finalArt = largeIcon;
+                          runOnUiThread(() -> {
+                              try {
+                                  Intent openIntent = new Intent(MainActivity.this, MainActivity.class);
+                                  openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                                  PendingIntent pendingIntent = PendingIntent.getActivity(
+                                          MainActivity.this, 0, openIntent,
+                                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                                  );
+
+                                  NotificationCompat.Builder builder = new NotificationCompat.Builder(MainActivity.this, MEDIA_CHANNEL_ID)
+                                          .setSmallIcon(R.drawable.app_icon)
+                                          .setContentTitle(title != null ? title : "LostSound")
+                                          .setContentText(artist != null ? artist : "Streaming")
+                                          .setSubText(isPlaying ? "Playing" : "Paused")
+                                          .setContentIntent(pendingIntent)
+                                          .setOngoing(isPlaying)
+                                          .setOnlyAlertOnce(true)
+                                          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                                          .setStyle(new androidx.media.app.NotificationCompat.MediaStyle());
+
+                                  if (finalArt != null) {
+                                      builder.setLargeIcon(finalArt);
+                                  }
+
+                                  NotificationManagerCompat.from(MainActivity.this).notify(MEDIA_NOTIF_ID, builder.build());
+                              } catch (Exception ignored) {}
+                          });
+                      }).start();
+                  }
+
+                  @JavascriptInterface
+                  public void cancelMediaNotification() {
+                      runOnUiThread(() -> {
+                          try {
+                              NotificationManagerCompat.from(MainActivity.this).cancel(MEDIA_NOTIF_ID);
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void shareMedia(String base64Data, String mimeType, String fileName, String targetApp, String shareText) {
+                      runOnUiThread(() -> {
+                          try {
+                              String cleanBase64 = base64Data;
+                              if (cleanBase64.contains(",")) {
+                                  cleanBase64 = cleanBase64.substring(cleanBase64.indexOf(",") + 1);
+                              }
+                              byte[] bytes = Base64.decode(cleanBase64, Base64.DEFAULT);
+
+                              File dir = new File(getCacheDir(), "stories");
+                              if (!dir.exists()) dir.mkdirs();
+
+                              File outFile = new File(dir, fileName);
+                              FileOutputStream fos = new FileOutputStream(outFile);
+                              fos.write(bytes);
+                              fos.flush();
+                              fos.close();
+
+                              Uri contentUri = FileProvider.getUriForFile(
+                                      MainActivity.this,
+                                      getPackageName() + ".fileprovider",
+                                      outFile
+                              );
+
+                              if ("instagram_story".equals(targetApp)) {
+                                  Intent igIntent = new Intent("com.instagram.share.ADD_TO_STORY");
+                                  igIntent.setType(mimeType);
+                                  igIntent.putExtra("interactive_asset_uri", contentUri);
+                                  igIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                                  igIntent.putExtra("content_url", "https://lostsound.ir/");
+                                  igIntent.setClipData(ClipData.newRawUri("story_media", contentUri));
+                                  igIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  if (getPackageManager().resolveActivity(igIntent, 0) != null) {
+                                      grantUriPermission("com.instagram.android", contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                      startActivity(igIntent);
+                                      return;
+                                  }
+                              }
+
+                              Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                              sendIntent.setType(mimeType);
+                              sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                              sendIntent.setClipData(ClipData.newRawUri("", contentUri));
+                              if (shareText != null && !shareText.isEmpty()) {
+                                  sendIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                              }
+                              sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                              if ("whatsapp".equals(targetApp)) {
+                                  sendIntent.setPackage("com.whatsapp");
+                                  if (getPackageManager().resolveActivity(sendIntent, 0) != null) {
+                                      grantUriPermission("com.whatsapp", contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                      startActivity(sendIntent);
+                                      return;
+                                  }
+                                  sendIntent.setPackage(null);
+                              }
+
+                              Intent chooser = Intent.createChooser(sendIntent, "Share via Lost Sound");
+                              List<ResolveInfo> resInfoList = getPackageManager().queryIntentActivities(chooser, PackageManager.MATCH_DEFAULT_ONLY);
+                              for (ResolveInfo resolveInfo : resInfoList) {
+                                  String packageName = resolveInfo.activityInfo.packageName;
+                                  grantUriPermission(packageName, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                              }
+                              startActivity(chooser);
+
+                          } catch (Exception e) {
+                              e.printStackTrace();
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+                      if (filePathCallback == null) return;
+                      Uri[] results = null;
+                      if (resultCode == Activity.RESULT_OK && data != null) {
+                          String dataString = data.getDataString();
+                          if (dataString != null) {
+                              results = new Uri[]{Uri.parse(dataString)};
+                          } else if (data.getClipData() != null) {
+                              int count = data.getClipData().getItemCount();
+                              results = new Uri[count];
+                              for (int i = 0; i < count; i++) {
+                                  results[i] = data.getClipData().getItemAt(i).getUri();
+                              }
+                          }
+                      }
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename and Verify Release APK
+        run: |
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/LostSound.apk
+          ls -lh app/build/outputs/apk/release/LostSound.apk
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LostSound
+          path: app/build/outputs/apk/release/LostSound.apk
