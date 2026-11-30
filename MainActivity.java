@@ -19,6 +19,7 @@ import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -63,7 +64,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
@@ -81,6 +82,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request == null || request.getUrl() == null) return false;
                 Uri uri = request.getUrl();
                 String url = uri.toString().toLowerCase();
                 String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
@@ -99,11 +101,17 @@ public class MainActivity extends Activity {
 
                 try {
                     Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                    startActivity(intent);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    view.getContext().startActivity(intent);
                     return true;
                 } catch (Exception e) {
                     return false;
                 }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
             }
         });
 
@@ -167,17 +175,22 @@ public class MainActivity extends Activity {
         public void updateMediaNotification(String title, String artist, String coverUrl, boolean isPlaying) {
             new Thread(() -> {
                 Bitmap largeIcon = null;
+                HttpURLConnection conn = null;
                 try {
                     if (coverUrl != null && !coverUrl.isEmpty()) {
                         URL url = new URL(coverUrl);
-                        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                        conn = (HttpURLConnection) url.openConnection();
                         conn.setDoInput(true);
                         conn.setConnectTimeout(4000);
+                        conn.setReadTimeout(4000);
                         conn.connect();
                         InputStream input = conn.getInputStream();
                         largeIcon = BitmapFactory.decodeStream(input);
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
 
                 final Bitmap finalArt = largeIcon;
                 runOnUiThread(() -> {
@@ -322,5 +335,14 @@ public class MainActivity extends Activity {
         } else {
             super.onBackPressed();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
