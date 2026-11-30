@@ -11,19 +11,28 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -40,11 +49,24 @@ import java.util.List;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private TextView debugBanner;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
     private static final String APP_URL = "https://lostsound.ir/";
     private static final String MEDIA_CHANNEL_ID = "lostsound_media_channel";
     private static final int MEDIA_NOTIF_ID = 7788;
+
+    private void showDebugError(String msg) {
+        runOnUiThread(() -> {
+            if (debugBanner != null) {
+                debugBanner.setVisibility(View.VISIBLE);
+                String current = debugBanner.getText().toString();
+                if (!current.contains(msg)) {
+                    debugBanner.setText(current.isEmpty() ? msg : current + "\n" + msg);
+                }
+            }
+        });
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,8 +79,19 @@ public class MainActivity extends Activity {
             }
         }
 
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0D0D0D);
+
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF0D0D0D);
+
+        debugBanner = new TextView(this);
+        debugBanner.setBackgroundColor(Color.parseColor("#CC8B0000"));
+        debugBanner.setTextColor(Color.WHITE);
+        debugBanner.setTextSize(11f);
+        debugBanner.setPadding(24, 48, 24, 24);
+        debugBanner.setVisibility(View.GONE);
+        debugBanner.setOnClickListener(v -> debugBanner.setVisibility(View.GONE));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -112,10 +145,37 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 super.onReceivedError(view, request, error);
+                if (request != null && error != null) {
+                    String errUrl = request.getUrl() != null ? request.getUrl().toString() : "unknown";
+                    showDebugError("NET_ERR [" + error.getErrorCode() + "]: " + error.getDescription() + " -> " + errUrl);
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                super.onReceivedHttpError(view, request, errorResponse);
+                if (request != null && errorResponse != null) {
+                    String errUrl = request.getUrl() != null ? request.getUrl().toString() : "unknown";
+                    showDebugError("HTTP_ERR [" + errorResponse.getStatusCode() + "] -> " + errUrl);
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                showDebugError("SSL_ERR: " + (error != null ? error.toString() : "unknown"));
+                super.onReceivedSslError(view, handler, error);
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                if (consoleMessage != null && consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    showDebugError("JS_ERR (Line " + consoleMessage.lineNumber() + "): " + consoleMessage.message());
+                }
+                return super.onConsoleMessage(consoleMessage);
+            }
+
             @Override
             public boolean onShowFileChooser(
                     WebView webView,
@@ -152,8 +212,18 @@ public class MainActivity extends Activity {
             }
         });
 
+        root.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        root.addView(debugBanner, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP
+        ));
+
+        setContentView(root);
         webView.loadUrl(APP_URL);
-        setContentView(webView);
     }
 
     private void createMediaNotificationChannel() {
