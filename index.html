@@ -1087,6 +1087,389 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   color: rgba(255,255,255,0.5);
 }
 
+
+/* ==========================================================================
+   V3 UPGRADES: NO-SELECT LOCK, IOS GLASSMORPHISM, LEFT DRAWER, PWA INSTALL BANNER,
+   3D FLIP LOST WALLET, ARTIST RANKINGS (#1-#20), FULL-BLEED MINI VIDEO ADS
+   ========================================================================== */
+*, *::before, *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea, select {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* PWA TOP INSTALL BANNER */
+.pwa-install-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: rgba(24, 24, 28, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  z-index: 260;
+}
+.pwa-install-banner.show {
+  display: flex;
+}
+.pwa-install-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pwa-install-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid rgba(255,255,255,0.2);
+  flex: 0 0 auto;
+}
+.pwa-install-btn {
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* LEFT-OPENING SMOOTH IOS DRAWER */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: block;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer.open {
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: 0;
+  width: min(300px, 82vw);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 24px;
+  background: rgba(22, 22, 26, 0.94);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-right: 1px solid var(--line);
+  border-left: 0;
+  transform: translateX(-105%);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow-y: auto;
+}
+body.morning-mode .drawer-panel {
+  background: rgba(255, 255, 255, 0.94);
+}
+.drawer.open .drawer-panel {
+  transform: translateX(0);
+}
+.drawer-list button, .drawer-list a {
+  padding: 13px 10px;
+  border-radius: 12px;
+  border-bottom: 0;
+  margin-bottom: 4px;
+  font-weight: 700;
+  transition: background 0.18s;
+}
+.drawer-list button:active, .drawer-list a:active {
+  background: var(--paper-sub);
+}
+
+/* FULL-BLEED VIDEO MINI BANNER AD WITH OPEN BUTTON */
+.mini-ad-card.full-bleed-ad {
+  position: relative;
+  height: 112px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+}
+.mini-ad-bg-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.mini-ad-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.78) 100%);
+  z-index: 1;
+}
+.mini-ad-foreground {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #ffffff;
+}
+.mini-ad-open-btn {
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #000000;
+  font-size: 11.5px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  flex: 0 0 auto;
+}
+
+/* ARTIST RANK BADGE (#1 - #20) */
+.artist-avatar-wrap {
+  position: relative;
+  width: 126px;
+  height: 126px;
+}
+.showcase-grid .artist-avatar-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+}
+.artist-rank-pill {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 34px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 10.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+  border: 2px solid var(--bg);
+  z-index: 5;
+}
+.artist-rank-pill.top3 {
+  background: var(--gold);
+  color: #000000;
+}
+
+/* TOP 20 MONTH CARD */
+.top20-row {
+  display: grid;
+  grid-template-columns: 32px 54px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.top20-rank {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--gray);
+  text-align: center;
+}
+.top20-rank.gold {
+  color: var(--gold);
+}
+
+/* GREEN BUY BUTTON */
+.buy-track-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 14px;
+  background: var(--green);
+  color: #000000;
+  font-size: 10px;
+  font-weight: 900;
+  margin-top: 5px;
+  box-shadow: 0 3px 10px rgba(34, 197, 94, 0.28);
+}
+
+/* PROFILE 3D FLIP HEADER CARD + LOST WALLET */
+.profile-flip-scene {
+  perspective: 1200px;
+  margin-bottom: 16px;
+}
+.profile-flip-card {
+  position: relative;
+  width: 100%;
+  min-height: 168px;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.profile-flip-card.flipped {
+  transform: rotateY(180deg);
+}
+.profile-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  overflow: hidden;
+}
+.profile-card-face.front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(13,13,13,0.72) 0%, rgba(13,13,13,0.88) 100%);
+  z-index: 0;
+}
+body.morning-mode .profile-card-face.front::before {
+  background: linear-gradient(135deg, rgba(255,255,255,0.82) 0%, rgba(245,242,235,0.92) 100%);
+}
+.profile-card-front-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wallet-flip-trigger {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--black);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.profile-card-face.back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #16181d 0%, #0b0c0e 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.wallet-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wallet-title-badge {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.wallet-balance-big {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin: 4px 0 2px;
+}
+.wallet-sub-rate {
+  font-size: 10.5px;
+  color: rgba(255,255,255,0.68);
+}
+.wallet-btn-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.wallet-pill-btn {
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(255,255,255,0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.wallet-pill-btn.primary {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* ROLE SELECTION MODAL (MUSICIAN VS LISTENER) */
+.role-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.role-choice-card {
+  background: rgba(255,255,255,0.07);
+  border: 1.5px solid rgba(255,255,255,0.18);
+  border-radius: 20px;
+  padding: 18px 14px;
+  text-align: center;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.18s, border-color 0.18s, background 0.18s;
+}
+.role-choice-card:active {
+  transform: scale(0.96);
+  border-color: #ffffff;
+  background: rgba(255,255,255,0.16);
+}
+.role-choice-card h3 {
+  font-size: 16px;
+  font-weight: 900;
+  margin: 10px 0 4px;
+}
+.role-choice-card p {
+  font-size: 11px;
+  color: rgba(255,255,255,0.68);
+  line-height: 1.4;
+}
+
+/* SCREEN-READER / GOOGLE CRAWLER ONLY DISCOGRAPHY (VISUALLY HIDDEN FROM UI) */
+.seo-crawler-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 </style>
 </head>
 <body>
@@ -1102,31 +1485,35 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
   <div id="pullRefreshSpinner" class="pull-spinner">UPDATING FEED...</div>
 
+  <!-- PWA TOP INSTALL BANNER -->
+  <div id="pwaInstallBanner" class="pwa-install-banner">
+    <div class="pwa-install-left">
+      <img class="pwa-install-icon" src="logo-dark.png" onerror="this.src='app-icon.png'" alt="LostSound">
+      <div style="min-width:0;">
+        <div style="font-size:12.5px;font-weight:900;">LOST SOUND App</div>
+        <div id="pwaInstallSub" style="font-size:10px;color:rgba(255,255,255,0.7);">Install web app on your home screen</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" id="pwaInstallActionBtn" class="pwa-install-btn">Install</button>
+      <button type="button" onclick="dismissPwaBanner()" style="color:rgba(255,255,255,0.65);font-size:14px;padding:4px 6px;">✕</button>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="top-left">
       <button id="siteBackButton" class="top-menu-btn" title="Back" aria-label="Back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
-      <div id="brandLogoBtn" class="top-left-brand" role="button" aria-label="Lost Sound Menu">
+      <div id="brandLogoBtn" class="top-left-brand" role="button" aria-label="Lost Sound">
         <div class="brand-logo-btn" style="background:#0d0d0d;">
           <img id="lsTopBrandImg" src="logo-dark.png" onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src='assets/logo-dark.png';}else{this.onerror=null;this.src='app-icon.png';}" alt="Lost Sound" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
         </div>
         <span class="top-brand-name">LOST SOUND</span>
       </div>
-      <div id="socialPopup" class="social-popup">
-        <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" class="social-item highlight">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span>Download App (APK)</span>
-        </a>
-        <button type="button" id="enableNotifBtn" class="social-item">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          <span>Enable Push Alerts</span>
-        </button>
-        <button type="button" class="social-item" onclick="document.getElementById('socialPopup').classList.remove('show'); document.getElementById('drawer').classList.add('open');">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-          <span>Full Navigation Menu</span>
-        </button>
-      </div>
+      <button id="menuButton" class="top-icon-btn" title="Menu" aria-label="Open Navigation Menu" onclick="document.getElementById('drawer')?.classList.add('open')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
     </div>
 
     <div class="top-right-actions">
@@ -1154,7 +1541,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="hero-layout">
         <span class="hero-year-right">2026</span>
         <div>
-          <div class="hero-meta-top">MUSIC STREAMING</div>
+          <div class="hero-meta-top" data-i18n="music_streaming">MUSIC STREAMING</div>
           <h1 class="hero-title">LOST<br>SOUND</h1>
           <div class="hero-year">2026</div>
         </div>
@@ -1178,8 +1565,24 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
       <div id="homeMiniAdSlot"></div>
 
-      <div class="section-title-line">
-        <div class="section-title">LATEST UPLOADS</div>
+      <!-- 1. YOUR ARTISTS (FOLLOWED ARTISTS FEED OR SUGGESTED ARTISTS TO FOLLOW) -->
+      <div class="home-shelf-header">
+        <h2 class="home-shelf-title" data-i18n="your_artists">Your Artists</h2>
+        <button type="button" class="home-shelf-more" onclick="navigate('allArtists')" data-i18n="discover_artists">Follow Artists</button>
+      </div>
+      <div id="yourArtistsFeedList"></div>
+
+      <!-- 2. PLAYLISTS SHELF -->
+      <div class="home-shelf-header">
+        <h2 class="home-shelf-title" data-i18n="playlists">Playlists</h2>
+        <button type="button" class="home-shelf-more" onclick="navigate('allPlaylists')" data-i18n="more">More</button>
+      </div>
+      <div id="homePlaylistsShelf" class="home-hscroll"></div>
+
+      <!-- 3. LAST UPLOAD (BETWEEN PLAYLISTS AND ARTISTS - UP TO 8 TRACKS + MORE) -->
+      <div class="home-shelf-header">
+        <h2 class="home-shelf-title" data-i18n="last_upload">Last Upload</h2>
+        <button type="button" id="lastUploadMoreBtn" class="home-shelf-more" onclick="toggleShowAllLastUploads()" data-i18n="more">More</button>
       </div>
       <div id="latestList"></div>
       <div id="homeLoadMoreWrap" class="load-more-wrap" style="display:none;">
@@ -1187,19 +1590,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
       <div id="homeLoader" class="page-loader"><div class="page-spinner"></div></div>
 
-      <!-- SPOTIFY-STYLE PLAYLISTS SHELF -->
+      <!-- 4. ARTISTS SHELF (RANKED #1 TO #20 BY TOTAL PLAYS + MORE) -->
       <div class="home-shelf-header">
-        <h2 class="home-shelf-title">Playlists</h2>
-        <button type="button" class="home-shelf-more" onclick="navigate('allPlaylists')">More</button>
-      </div>
-      <div id="homePlaylistsShelf" class="home-hscroll"></div>
-
-      <!-- SPOTIFY-STYLE ARTISTS SHELF (Artists) -->
-      <div class="home-shelf-header">
-        <h2 class="home-shelf-title">Artists</h2>
-        <button type="button" class="home-shelf-more" onclick="navigate('allArtists')">More</button>
+        <h2 class="home-shelf-title" data-i18n="artists">Artists</h2>
+        <button type="button" class="home-shelf-more" onclick="navigate('allArtists')" data-i18n="more">More</button>
       </div>
       <div id="homeArtistsShelf" class="home-hscroll"></div>
+
+      <!-- 5. TOP 20 MONTH (BELOW ARTISTS) -->
+      <div class="home-shelf-header">
+        <h2 class="home-shelf-title" data-i18n="top_20_month">Top 20 Month</h2>
+        <span id="top20MonthLabel" style="font-size:11px;font-weight:800;color:var(--gray);"></span>
+      </div>
+      <div id="top20MonthList"></div>
     </section>
 
     <!-- 2. LOST TIME (THREADS STYLE + VINYL MUSIC CARDS) -->
@@ -1318,17 +1721,46 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
     <!-- 5. PROFILE -->
     <section id="profile" class="view">
-      <div style="display:flex;align-items:center;gap:15px;margin-bottom:14px">
-        <div style="width:64px;height:64px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden" id="profileAvatarWrap">
-          <img id="profileAvatar" style="width:100%;height:100%;object-fit:cover;display:none">
-          <div id="profileAvatarFallback">LSO</div>
-        </div>
-        <div>
-          <div class="hero-meta-top">ARTIST</div>
-          <h2 id="profileName" style="font-size:22px;font-weight:900">LOST SOUND</h2>
-          <div id="profileUsername" style="color:var(--gray);font-size:11px">@independent</div>
-          <div id="profileCardBadge" style="font-size:10px;color:var(--gold);margin-top:3px;font-weight:700;"></div>
-          <div class="profile-actions" id="profileActions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div class="profile-flip-scene">
+        <div id="profileFlipCard" class="profile-flip-card">
+          <!-- FRONT FACE: PROFILE HEADER WITH CUSTOM BANNER -->
+          <div id="profileCardFront" class="profile-card-face front">
+            <div class="profile-card-front-inner">
+              <div style="width:66px;height:66px;border-radius:50%;background:var(--black);color:var(--white);display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden;flex:0 0 auto;border:2px solid rgba(255,255,255,0.22);" id="profileAvatarWrap">
+                <img id="profileAvatar" style="width:100%;height:100%;object-fit:cover;display:none">
+                <div id="profileAvatarFallback">LSO</div>
+              </div>
+              <div style="min-width:0;flex:1;padding-right:34px;">
+                <div class="hero-meta-top" id="profileRoleBadge">ARTIST</div>
+                <h2 id="profileName" style="font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">LOST SOUND</h2>
+                <div id="profileUsername" style="color:var(--gray);font-size:11px">@independent</div>
+                <div id="profileCardBadge" style="font-size:10px;color:var(--gold);margin-top:3px;font-weight:700;"></div>
+                <div class="profile-actions" id="profileActions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+              </div>
+            </div>
+            <!-- WALLET ICON AT POSITION #1 (ARTISTS ONLY) -->
+            <button type="button" id="profileWalletFlipBtn" class="wallet-flip-trigger" title="Lost Wallet" style="display:none;" onclick="flipProfileCard(true)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            </button>
+          </div>
+
+          <!-- BACK FACE: LOST WALLET (ARTISTS ONLY) -->
+          <div id="profileCardBack" class="profile-card-face back">
+            <div class="wallet-top-row">
+              <span class="wallet-title-badge">LOST WALLET</span>
+              <button type="button" class="wallet-pill-btn" onclick="flipProfileCard(false)">← Profile</button>
+            </div>
+            <div>
+              <div id="walletBalanceDisplay" class="wallet-balance-big">$0.00</div>
+              <div id="walletSubRateInfo" class="wallet-sub-rate">0 views • $0.0025 / view ($2.50 per 1,000 views)</div>
+            </div>
+            <div class="wallet-btn-row">
+              <button type="button" class="wallet-pill-btn primary" onclick="openWalletDepositModal()" data-i18n="deposit">واریز / Deposit</button>
+              <button type="button" class="wallet-pill-btn" onclick="openWalletWithdrawModal()" data-i18n="withdraw">برداشت / Withdraw</button>
+              <button type="button" class="wallet-pill-btn" onclick="toggleWalletCurrency()" id="walletCurrencyBtn">USD ⇄ Toman</button>
+              <button type="button" class="wallet-pill-btn" onclick="shareWalletStory()">Story</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1336,7 +1768,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         <button id="profTabTracks" class="profile-tab-btn active" onclick="switchProfileTab('tracks')">Tracks</button>
         <button id="profTabPlaylists" class="profile-tab-btn" onclick="switchProfileTab('playlists')">Playlists</button>
         <button id="profTabTweets" class="profile-tab-btn" onclick="switchProfileTab('tweets')">Lost Time</button>
-        <button id="profTabDonations" class="profile-tab-btn" onclick="switchProfileTab('donations')">Sales & Requests</button>
+        <button id="profTabDonations" class="profile-tab-btn" onclick="switchProfileTab('donations')">Purchases</button>
         <button id="profTabAdmin" class="profile-tab-btn" style="display:none;color:var(--red);border-color:var(--red);" onclick="switchProfileTab('admin')">Admin Panel</button>
       </div>
 
@@ -1418,6 +1850,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         <div class="hero-meta-top">ACCOUNT & PAYOUTS</div>
         <h2 style="font-size:24px;font-weight:900;margin:6px 0 15px">EDIT PROFILE</h2>
         <div class="field"><label>PROFILE PHOTO</label><input id="profilePhotoFile" type="file" accept="image/*"></div>
+        <div class="field"><label>PROFILE CARD BACKGROUND PHOTO</label><input id="profileBannerFile" type="file" accept="image/*"></div>
         <div class="field"><label>USERNAME</label><input id="editUsername" placeholder="username"></div>
         <div class="field"><label>DISPLAY NAME</label><input id="editDisplayName" placeholder="Your name"></div>
         <div class="field"><label>BANK CARD NUMBER (FOR SALES & DONATIONS)</label><input id="editBankCard" type="text" inputmode="numeric" maxlength="19" placeholder="6037-9975-XXXX-XXXX"></div>
@@ -1439,15 +1872,38 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </section>
 
-    <!-- UPLOAD TRACK -->
+    <!-- UPLOAD TRACK / ALBUM -->
     <section id="upload" class="view">
       <div class="upload-card">
         <div class="hero-meta-top">CREATOR STUDIO</div>
-        <h2 style="font-size:24px;font-weight:900;margin:6px 0 15px">UPLOAD TRACK</h2>
+        <h2 style="font-size:24px;font-weight:900;margin:6px 0 15px">UPLOAD MUSIC / ALBUM</h2>
 
-        <div class="field"><label>AUDIO FILE *</label><input id="audioFile" type="file" accept="audio/*"></div>
+        <div class="field">
+          <label>UPLOAD FORMAT</label>
+          <select id="uploadKindSelect" onchange="toggleAlbumUploadMode()">
+            <option value="single">Single Track</option>
+            <option value="album">Album (Multiple Tracks)</option>
+          </select>
+        </div>
+
+        <div id="albumTitleField" class="field" style="display:none;">
+          <label>ALBUM TITLE *</label>
+          <input id="uploadAlbumTitle" placeholder="Album Name">
+        </div>
+
         <div class="field"><label>COVER ARTWORK *</label><input id="coverFile" type="file" accept="image/*"></div>
-        <div class="field"><label>TRACK VIDEO (OPTIONAL - SELECT 10S CLIP)</label><input id="videoFile" type="file" accept="video/*"></div>
+        <div class="field"><label>ARTIST NAME *</label><input id="uploadArtist" placeholder="Artist Name"></div>
+
+        <!-- Primary Track -->
+        <div style="padding:12px;border-radius:12px;background:var(--paper-sub);border:1px solid var(--line);margin-bottom:10px;">
+          <div class="field" style="margin-top:0;"><label>TRACK #1 TITLE *</label><input id="uploadTitle" placeholder="Track Title"></div>
+          <div class="field"><label>TRACK #1 AUDIO FILE *</label><input id="audioFile" type="file" accept="audio/*"></div>
+          <div class="field" style="margin-bottom:0;"><label>TRACK #1 VIDEO (OPTIONAL - 10S CLIP)</label><input id="videoFile" type="file" accept="video/*"></div>
+        </div>
+
+        <!-- Extra Album Tracks Container -->
+        <div id="extraAlbumTracksContainer"></div>
+        <button type="button" id="addAlbumTrackBtn" class="small-btn" style="display:none;margin-bottom:12px;background:var(--black);color:var(--white);" onclick="addExtraAlbumTrackRow()">+ Add Another Track to Album</button>
 
         <div id="videoTrimBox" class="video-trim-box">
           <video id="trimPreviewVideo" muted playsinline></video>
@@ -1458,9 +1914,6 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <input id="videoTrimSlider" type="range" min="0" max="0" step="1" value="0" style="width:100%;">
         </div>
 
-        <div class="field"><label>TRACK TITLE *</label><input id="uploadTitle" placeholder="Track Title"></div>
-        <div class="field"><label>ARTIST NAME *</label><input id="uploadArtist" placeholder="Artist Name"></div>
-
         <div class="field">
           <label>SELECT 3 TO 4 CATEGORIES (<span id="selectedCatCount">0</span>/4)</label>
           <div id="uploadCategoryChips" class="cat-select-grid"></div>
@@ -1470,7 +1923,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <label>RELEASE TYPE</label>
           <select id="uploadSaleMode" onchange="toggleSaleFields()">
             <option value="free">Standard Free Stream</option>
-            <option value="sale">Private Sale (فروش اختصاصی با تایید آرتیست)</option>
+            <option value="sale">For Sale (فروش اختصاصی با تایید آرتیست)</option>
             <option value="preorder">Pre-Order (پیش‌فروش)</option>
             <option value="auction">Auction (مزایده)</option>
           </select>
@@ -1482,18 +1935,18 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             <div class="field" style="margin-bottom:0;"><label>PREVIEW START (MM:SS)</label><input id="uploadPreviewStartStr" type="text" value="0:00" placeholder="0:15"></div>
             <div class="field" style="margin-bottom:0;"><label>PREVIEW END (MM:SS)</label><input id="uploadPreviewEndStr" type="text" value="0:20" placeholder="0:35"></div>
           </div>
-          <p style="font-size:10.5px;color:var(--gray);margin-top:6px;">Only this selected slice will play publicly until you approve a buyer or click Publish for All.</p>
+          <p style="font-size:10.5px;color:var(--gray);margin-top:6px;">Manual Crop: Only this exact slice plays publicly until you approve a buyer in PV.</p>
         </div>
 
         <div class="field">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <label style="margin:0;">SYNCED LYRICS (OPTIONAL)</label>
-            <button type="button" class="small-btn" style="background:var(--black);color:var(--white);" onclick="openCapCutLyricsEditor()">Open Timeline Editor (CapCut Style)</button>
+            <button type="button" class="small-btn" style="background:var(--black);color:var(--white);" onclick="openCapCutLyricsEditor()">Open Timeline Editor</button>
           </div>
           <textarea id="uploadLyrics" rows="4" placeholder="[00:05] First line of lyrics&#10;[00:12] Second line of lyrics"></textarea>
         </div>
 
-        <button id="publishButton" class="primary-btn">PUBLISH TRACK</button>
+        <button id="publishButton" class="primary-btn">PUBLISH</button>
 
         <div id="uploadProgressBox" class="upload-progress-box">
           <div class="upload-progress-meta">
@@ -1509,7 +1962,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </section>
 
-  </main>
+  </main></main>
 
   <!-- THREADS-STYLE COMPOSER MODAL -->
   <div id="threadsComposerOverlay" class="threads-composer-overlay">
@@ -1580,7 +2033,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         </div>
       </div>
       <div class="field"><label>PAYMENT AMOUNT (TOMAN)</label><input id="donateAmountInput" type="number" placeholder="e.g. 200000"></div>
-      <div class="field"><label>BANK TRACKING CODE (شماره پیگیری)</label><input id="donateTrackingInput" type="text" placeholder="e.g. 948271645"></div>
+      <div class="field"><label>BANK TRACKING CODE / NOTE FOR ARTIST *</label><input id="donateTrackingInput" type="text" placeholder="Tracking code or message..."></div>
+      <div class="field"><label>RECEIPT PHOTO (OPTIONAL)</label><input id="donateReceiptFile" type="file" accept="image/*"></div>
       <button type="button" id="submitDonationBtn" class="primary-btn">SUBMIT PAYMENT RECEIPT</button>
       <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeDonateModal()">Cancel</button>
     </div>
@@ -1764,28 +2218,44 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </nav>
   </div>
 
-  <!-- DRAWER -->
-  <div id="drawer" class="drawer">
+  <!-- DRAWER (OPENS SMOOTHLY FROM LEFT) -->
+  <div id="drawer" class="drawer" onclick="if(event.target.id==='drawer') closeDrawer()">
     <aside class="drawer-panel">
       <div class="drawer-head">
-        <strong>LSO</strong>
-        <button id="closeDrawer" style="color:var(--black)" aria-label="Close">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <img src="logo-dark.png" onerror="this.src='app-icon.png'" style="width:28px;height:28px;border-radius:50%;" alt="">
+          <strong>LOST SOUND</strong>
+        </div>
+        <button id="closeDrawer" style="color:var(--black)" aria-label="Close" onclick="closeDrawer()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="drawer-list">
-        <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer" style="font-weight:bold;color:var(--black)">
+        <button type="button" id="drawerInstallPwaBtn" style="font-weight:800;background:var(--black);color:var(--white);margin-bottom:8px;" onclick="closeDrawer(); triggerPwaInstall();">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span>Download App</span>
+          <span data-i18n="install_web_app">Install Web App</span>
+        </button>
+        <a href="https://nightly.link/amirtalles/LoostSound1/actions/runs/32631611478/artifacts/9491199182.zip" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+          <span>Download Android APK</span>
         </a>
-        <button data-go="home">Home</button>
-        <button data-go="losttime">Lost Time</button>
-        <button data-go="search">Search</button>
-        <button data-go="library">Library</button>
-        <button data-go="profile">Profile</button>
-        <button data-go="upload">Upload</button>
+        <button data-go="home" data-i18n="nav_home">Home</button>
+        <button data-go="losttime" data-i18n="nav_losttime">Lost Time</button>
+        <button data-go="search" data-i18n="nav_search">Search</button>
+        <button data-go="library" data-i18n="nav_library">Library</button>
+        <button data-go="profile" data-i18n="nav_profile">Profile</button>
+        <button id="drawerUploadBtn" data-go="upload" data-i18n="nav_upload">Upload</button>
         <button id="adminMenuBtn" style="display:none;color:var(--red);font-weight:bold;" onclick="closeDrawer(); navigate('profile'); switchProfileTab('admin');">Admin Panel</button>
-        <button id="authMenuButton">Register / Login</button>
+
+        <div style="padding:12px 10px;border-top:1px solid var(--line);margin-top:8px;">
+          <div style="font-size:10px;font-weight:800;color:var(--gray);letter-spacing:0.12em;margin-bottom:8px;">LANGUAGE / زبان</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="langBtnEn" class="small-btn" style="flex:1;justify-content:center;background:var(--black);color:var(--white);" onclick="setAppLanguage('en')">English</button>
+            <button type="button" id="langBtnFa" class="small-btn" style="flex:1;justify-content:center;" onclick="setAppLanguage('fa')">فارسی</button>
+          </div>
+        </div>
+
+        <button id="authMenuButton" style="margin-top:8px;">Register / Login</button>
       </div>
     </aside>
   </div>
@@ -1799,46 +2269,37 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </div>
     <div class="welcome-bottom-block">
       <h1 class="welcome-title">Welcome</h1>
-      <p class="welcome-sub">Discover independent tracks, share stories, and connect on LostSound.</p>
+      <p class="welcome-sub">Sign in with Username & Password or Google to stream, message, and create playlists.</p>
 
-      <!-- Collapsible Credentials Panel (Hidden until "Sign In" is tapped) -->
-      <div id="welcomeCredsDrawer" style="display:none;margin-bottom:10px;text-align:left;">
-        <div class="auth-mode-tabs">
-          <button type="button" id="authTabLogin" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('login')">Login</button>
-          <button type="button" id="authTabRegister" class="auth-mode-tab" onclick="switchWelcomeAuthTab('register')">Register</button>
-          <button type="button" id="authTabForgot" class="auth-mode-tab" onclick="switchWelcomeAuthTab('forgot')">Forgot Password</button>
-        </div>
-
-        <div id="authLoginForm">
-          <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Email">
-          <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
-          <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:48px;margin-bottom:8px;" onclick="handlePasswordLogin()">Sign In Now</button>
-        </div>
-
-        <div id="authRegisterForm" style="display:none;">
-          <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Choose Username (e.g. amirtalles)">
-          <input id="regEmailInput" class="welcome-input" type="email" placeholder="Email Address (for password recovery)">
-          <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Create Password (min 6 chars)">
-          <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:48px;margin-bottom:8px;" onclick="handlePasswordRegister()">Create Account</button>
-        </div>
-
-        <div id="authForgotForm" style="display:none;">
-          <input id="forgotIdentityInput" class="welcome-input" type="text" placeholder="Enter your Username or Gmail">
-          <button type="button" class="welcome-google-btn" style="height:48px;margin-bottom:8px;" onclick="handleForgotPassword()">Send Reset / Temp Password</button>
-        </div>
+      <div class="auth-mode-tabs">
+        <button type="button" id="authTabLogin" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('login')">Login</button>
+        <button type="button" id="authTabRegister" class="auth-mode-tab" onclick="switchWelcomeAuthTab('register')">Register</button>
+        <button type="button" id="authTabForgot" class="auth-mode-tab" onclick="switchWelcomeAuthTab('forgot')">Forgot Password</button>
       </div>
 
-      <button type="button" id="welcomeRevealSignInBtn" class="welcome-google-btn" style="height:52px;margin-bottom:10px;" onclick="toggleWelcomeCredentialsPanel()">
-        <span>Sign In</span>
-      </button>
+      <div id="authLoginForm">
+        <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Email">
+        <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
+        <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handlePasswordLogin()">Sign In</button>
+      </div>
 
-      <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn" style="height:52px;margin-bottom:10px;background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.22);" onclick="signInWithGoogle()">
+      <div id="authRegisterForm" style="display:none;">
+        <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Choose Username (e.g. amirtalles)">
+        <input id="regEmailInput" class="welcome-input" type="email" placeholder="Email Address (for password recovery)">
+        <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Create Password (min 6 chars)">
+        <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handlePasswordRegister()">Create Account</button>
+      </div>
+
+      <div id="authForgotForm" style="display:none;">
+        <input id="forgotIdentityInput" class="welcome-input" type="text" placeholder="Enter your Username or Gmail">
+        <button type="button" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handleForgotPassword()">Send Reset / Temp Password</button>
+      </div>
+
+      <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn" style="height:48px;background:rgba(255,255,255,0.14);color:#ffffff;border:1px solid rgba(255,255,255,0.22);">
         <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
         <span>Continue with Google</span>
       </button>
-
-      <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn" style="height:48px;margin-bottom:16px;" onclick="dismissWelcomeAsGuest()">Continue as Guest</button>
-
+      <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn" style="height:44px;margin-bottom:12px;">Continue as Guest</button>
       <div class="welcome-legal">
         By continuing, you agree to our
         <button type="button" onclick="openLegalModal('terms')">Terms of Service</button> and
@@ -1931,6 +2392,64 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </div>
     <p style="font-size:10.5px;color:rgba(255,255,255,0.6);text-align:center;margin-top:6px;">Tap a blue lyric clip to edit text • Drag center to move • Drag white side handles with finger to resize duration</p>
+  </div>
+
+
+  <!-- ROLE SELECTION MODAL AFTER REGISTRATION (MUSICIAN VS LISTENER) -->
+  <div id="roleSelectOverlay" class="legal-overlay" style="z-index:100010;">
+    <div class="legal-card" style="text-align:center;">
+      <div class="hero-meta-top" style="color:var(--gold);">CHOOSE YOUR EXPERIENCE</div>
+      <h2 style="font-size:24px;font-weight:900;margin-bottom:6px;">How will you use Lost Sound?</h2>
+      <p style="font-size:12px;color:rgba(255,255,255,0.68);">Select your account type below.</p>
+      <div class="role-choice-grid">
+        <div class="role-choice-card" onclick="selectUserAccountRole('musician')">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin:0 auto;"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          <h3>Musician</h3>
+          <p>Release tracks & albums, get ranked, earn from streams & sell music.</p>
+        </div>
+        <div class="role-choice-card" onclick="selectUserAccountRole('listener')">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin:0 auto;"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+          <h3>Listener</h3>
+          <p>Follow your favorite artists, stream music, create playlists & post on Lost Time.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOST WALLET DEPOSIT MODAL -->
+  <div id="walletDepositOverlay" class="modal-sheet-overlay" onclick="if(event.target.id==='walletDepositOverlay') closeWalletDepositModal()">
+    <div class="track-options-box">
+      <div class="hero-meta-top">LOST WALLET • DEPOSIT</div>
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:10px;">Charge Account Balance</h3>
+      <div style="background:var(--paper-sub);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:10px;color:var(--gray);font-weight:800;">ADMIN BANK CARD NUMBER</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+          <strong id="adminDepositCardDisplay" style="font-size:15px;letter-spacing:0.08em;">Not configured</strong>
+          <button type="button" class="small-btn" style="background:var(--black);color:var(--white);" onclick="copyAdminDepositCard()">Copy Card</button>
+        </div>
+      </div>
+      <div class="field"><label>AMOUNT (USD $)</label><input id="walletDepositUsdInput" type="number" step="0.5" placeholder="e.g. 10"></div>
+      <div class="field"><label>BANK TRACKING CODE (شماره پیگیری)</label><input id="walletDepositTrackingInput" type="text" placeholder="e.g. 9823412"></div>
+      <div class="field"><label>RECEIPT SCREENSHOT (OPTIONAL)</label><input id="walletDepositReceiptFile" type="file" accept="image/*"></div>
+      <button type="button" class="primary-btn" onclick="submitWalletDepositRequest()">SUBMIT DEPOSIT RECEIPT</button>
+      <button type="button" class="opt-row" style="margin-top:10px;justify-content:center;background:rgba(245,158,11,0.16);color:var(--gold);border-color:rgba(245,158,11,0.35);" onclick="toast('ZarinPal Gateway: API key pending configuration.')">
+        <span>Pay Online via ZarinPal (درگاه زرین‌پال)</span>
+      </button>
+      <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeWalletDepositModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- LOST WALLET WITHDRAW MODAL (MIN $50) -->
+  <div id="walletWithdrawOverlay" class="modal-sheet-overlay" onclick="if(event.target.id==='walletWithdrawOverlay') closeWalletWithdrawModal()">
+    <div class="track-options-box">
+      <div class="hero-meta-top">LOST WALLET • PAYOUT</div>
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:6px;">Withdraw Stream Earnings</h3>
+      <p style="font-size:11.5px;color:var(--gray);margin-bottom:12px;">Minimum withdrawal threshold: <strong>$50.00</strong> (10% tax applies on payout).</p>
+      <div class="field"><label>AMOUNT TO WITHDRAW ($ USD)</label><input id="walletWithdrawAmountInput" type="number" min="50" step="1" placeholder="50"></div>
+      <div class="field"><label>YOUR BANK CARD NUMBER</label><input id="walletWithdrawCardInput" type="text" placeholder="6037-XXXX-XXXX-XXXX"></div>
+      <button type="button" class="primary-btn" onclick="submitWalletWithdrawRequest()">REQUEST WITHDRAWAL</button>
+      <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeWalletWithdrawModal()">Cancel</button>
+    </div>
   </div>
 
 <audio id="audio" preload="none"></audio>
@@ -2067,7 +2586,7 @@ setTimeout(() => {
 document.addEventListener("DOMContentLoaded", async () => {
   const hardRelease = setTimeout(() => {
     revealAppSmoothly();
-  }, 900);
+  }, 1500);
 
   try {
     loadLocalSubscriptions();
@@ -2080,40 +2599,45 @@ document.addEventListener("DOMContentLoaded", async () => {
     setupPullToRefresh();
     hydrateFromCache();
 
-    // Immediately render any cached tracks/artists/shelves so Home is never blank
-    if (tracks.length > 0) {
-      renderLatestList();
-      renderMiniBannerAds();
-    }
-    if (typeof renderHomeShelves === "function") renderHomeShelves();
-
     const isFirstVisit = !safeGetStorage("ls_welcome_done");
+
     if (isFirstVisit) {
       revealAppSmoothly();
       openAuth("login");
+      Promise.race([
+        (async () => {
+          await checkSession();
+          if (currentUser) {
+            document.getElementById("welcomeScreen")?.classList.remove("open");
+            await loadArtists();
+            await loadTracksBatch(true);
+            setupRealtimeNotifications();
+          }
+        })(),
+        new Promise(res => setTimeout(res, 2000))
+      ]).catch(() => {});
+    } else {
+      if (tracks.length > 0) {
+        renderLatestList();
+        renderMiniBannerAds();
+      }
+      await Promise.race([
+        (async () => {
+          await checkSession();
+          await loadArtists();
+          await loadTracksBatch(true);
+          setupRealtimeNotifications();
+        })(),
+        new Promise(res => setTimeout(res, 1500))
+      ]).catch(() => {});
+      revealAppSmoothly();
     }
 
-    // Load session, artists, tracks, and playlists reliably without cutting them off at 1.5s
-    await checkSession();
-    if (currentUser) {
-      document.getElementById("welcomeScreen")?.classList.remove("open");
-    }
-
-    await Promise.all([
-      loadArtists().then(() => { if (typeof renderHomeShelves === "function") renderHomeShelves(); }),
-      loadTracksBatch(true),
-      typeof loadPlaylists === "function" ? loadPlaylists() : Promise.resolve()
-    ]);
-
-    setupRealtimeNotifications();
-    if (currentUser && typeof loadUserNotificationsAndDMs === "function") {
-      loadUserNotificationsAndDMs().catch(() => {});
-    }
     syncGlobalAdsFromBackend().catch(() => {});
     setupIntroVideo();
     await applyRoute(false);
   } catch (e) {
-    console.warn("Init warning:", e);
+    revealAppSmoothly();
   } finally {
     clearTimeout(hardRelease);
     revealAppSmoothly();
@@ -2507,29 +3031,18 @@ function bindButtons(){
     });
   }
 
-  const elEnableNotif = document.getElementById("enableNotifBtn");
-  if (elEnableNotif) elEnableNotif.onclick = requestAppNotificationPermission;
-
-  const elBack = document.getElementById("siteBackButton");
-  if (elBack) elBack.onclick = goBack;
-
+  document.getElementById("enableNotifBtn").onclick = requestAppNotificationPermission;
+  
+  document.getElementById("siteBackButton").onclick = goBack;
   document.querySelectorAll(".pill-item").forEach(btn => btn.onclick = () => navigate(btn.dataset.view));
   document.querySelectorAll("[data-go]").forEach(btn => btn.onclick = () => { closeDrawer(); navigate(btn.dataset.go); });
 
-  const elMenu = document.getElementById("menuButton");
-  if (elMenu) elMenu.onclick = () => document.getElementById("drawer")?.classList.add("open");
+  document.getElementById("menuButton").onclick = () => document.getElementById("drawer").classList.add("open");
+  document.getElementById("closeDrawer").onclick = closeDrawer;
+  document.getElementById("authMenuButton").onclick = () => { closeDrawer(); currentUser ? logout() : openAuth("login"); };
 
-  const elCloseDrawer = document.getElementById("closeDrawer");
-  if (elCloseDrawer) elCloseDrawer.onclick = closeDrawer;
-
-  const elAuthMenu = document.getElementById("authMenuButton");
-  if (elAuthMenu) elAuthMenu.onclick = () => { closeDrawer(); currentUser ? logout() : openAuth("login"); };
-
-  const elWelcomeGoogle = document.getElementById("welcomeGoogleBtn");
-  if (elWelcomeGoogle) elWelcomeGoogle.onclick = signInWithGoogle;
-
-  const elWelcomeGuest = document.getElementById("welcomeGuestBtn");
-  if (elWelcomeGuest) elWelcomeGuest.onclick = dismissWelcomeAsGuest;
+  document.getElementById("welcomeGoogleBtn").onclick = signInWithGoogle;
+  document.getElementById("welcomeGuestBtn").onclick = dismissWelcomeAsGuest;
 
   // Dock Player & Close Button
   document.getElementById("dockPlayer").onclick = (e) => {
@@ -6270,47 +6783,1106 @@ setTimeout(() => {
 <script>
 
 /* ==========================================================================
-   7. CLEAN WELCOME DRAWER TOGGLE, PERSISTENT AUTH STATE & MEDIA CONTROLS
+   V3 MASTER ENGINE: PWA INSTALL, ROLES, RANKED ARTISTS, TOP 20 MONTH,
+   ALBUMS, GREEN BUY + PV RECEIPT + DOWNLOAD, LOST WALLET 3D FLIP,
+   CAPCUT PLAYHEAD TAP/DRAG, SCROLL RESTORE, AD VIEWS & BILINGUAL UI
    ========================================================================== */
-function toggleWelcomeCredentialsPanel(){
-  const drawer = document.getElementById("welcomeCredsDrawer");
-  const revealBtn = document.getElementById("welcomeRevealSignInBtn");
-  if (!drawer) return;
-  const isHidden = drawer.style.display === "none" || !drawer.style.display;
-  drawer.style.display = isHidden ? "block" : "none";
-  if (revealBtn) revealBtn.style.display = isHidden ? "none" : "flex";
+
+// --- 1. PWA SERVICE WORKER & TOP INSTALL BANNER ---
+let deferredPwaPrompt = null;
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
 }
 
-const _origOpenAuth = openAuth;
-openAuth = function(mode){
-  const drawer = document.getElementById("welcomeCredsDrawer");
-  const revealBtn = document.getElementById("welcomeRevealSignInBtn");
-  if (drawer) drawer.style.display = "none";
-  if (revealBtn) revealBtn.style.display = "flex";
-  _origOpenAuth(mode);
-};
-
-function prevTrack(){
-  if (!tracks.length) return;
-  playIndex(currentIndex <= 0 ? tracks.length - 1 : currentIndex - 1);
-}
-
-// Keep user signed in across refreshes and OAuth callbacks
-supabaseClient.auth.onAuthStateChange(async (event, session) => {
-  if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-    currentUser = session?.user || null;
-    if (currentUser) {
-      localStorage.setItem("ls_welcome_done", "1");
-      document.getElementById("welcomeScreen")?.classList.remove("open");
-      await checkSession();
-      if (typeof loadUserNotificationsAndDMs === "function") loadUserNotificationsAndDMs();
-    }
-  } else if (event === "SIGNED_OUT") {
-    currentUser = null;
-    currentProfile = null;
-    renderProfile();
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  if (!localStorage.getItem("ls_pwa_banner_dismissed")) {
+    document.getElementById("pwaInstallBanner")?.classList.add("show");
   }
 });
+
+function dismissPwaBanner(){
+  document.getElementById("pwaInstallBanner")?.classList.remove("show");
+  localStorage.setItem("ls_pwa_banner_dismissed", "1");
+}
+
+async function triggerPwaInstall(){
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    const { outcome } = await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+    if (outcome === "accepted") dismissPwaBanner();
+  } else {
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    toast(isIos ? "Tap Share ⬆ then 'Add to Home Screen'" : "Open browser menu ⋮ and tap 'Install App'");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("pwaInstallActionBtn");
+  if (btn) btn.onclick = triggerPwaInstall;
+  // Show subtle install prompt on mobile if not already standalone
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (!isStandalone && !localStorage.getItem("ls_pwa_banner_dismissed")) {
+    setTimeout(() => {
+      document.getElementById("pwaInstallBanner")?.classList.add("show");
+    }, 1800);
+  }
+});
+
+// --- 2. BILINGUAL DICTIONARY (ENGLISH / PERSIAN) ---
+const I18N_DICT = {
+  en: {
+    music_streaming: "MUSIC STREAMING",
+    your_artists: "Your Artists",
+    discover_artists: "Follow Artists",
+    playlists: "Playlists",
+    last_upload: "Last Upload",
+    artists: "Artists",
+    top_20_month: "Top 20 Month",
+    more: "More",
+    install_web_app: "Install Web App",
+    nav_home: "Home",
+    nav_losttime: "Lost Time",
+    nav_search: "Search",
+    nav_library: "Library",
+    nav_profile: "Profile",
+    nav_upload: "Upload",
+    deposit: "Deposit",
+    withdraw: "Withdraw"
+  },
+  fa: {
+    music_streaming: "پخش آنلاین موسیقی",
+    your_artists: "آرتیست‌های شما",
+    discover_artists: "دنبال کردن آرتیست‌ها",
+    playlists: "پلی‌لیست‌ها",
+    last_upload: "آخرین آپلودها",
+    artists: "آرتیست‌ها",
+    top_20_month: "۲۰ برتر ماه",
+    more: "بیشتر",
+    install_web_app: "نصب وب‌اپلیکیشن",
+    nav_home: "خانه",
+    nav_losttime: "لاست تایم",
+    nav_search: "جستجو",
+    nav_library: "آرشیو من",
+    nav_profile: "پروفایل",
+    nav_upload: "آپلود اثر",
+    deposit: "واریز",
+    withdraw: "برداشت"
+  }
+};
+
+function setAppLanguage(lang){
+  localStorage.setItem("ls_app_lang", lang);
+  const dict = I18N_DICT[lang] || I18N_DICT.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.textContent = dict[key];
+  });
+  const enBtn = document.getElementById("langBtnEn");
+  const faBtn = document.getElementById("langBtnFa");
+  if (enBtn && faBtn) {
+    enBtn.style.background = lang === "en" ? "var(--black)" : "var(--paper-sub)";
+    enBtn.style.color = lang === "en" ? "var(--white)" : "var(--black)";
+    faBtn.style.background = lang === "fa" ? "var(--black)" : "var(--paper-sub)";
+    faBtn.style.color = lang === "fa" ? "var(--white)" : "var(--black)";
+  }
+  toast(lang === "fa" ? "زبان به فارسی تغییر کرد" : "Language set to English");
+}
+
+// --- 3. MUSICIAN VS LISTENER ROLE SELECTION ---
+function openRoleSelectionModal(){
+  document.getElementById("roleSelectOverlay")?.classList.add("open");
+}
+
+async function selectUserAccountRole(role){
+  if (!currentUser) return;
+  try {
+    const displayName = currentProfile?.display_name || currentUser.email.split("@")[0];
+    const username = currentProfile?.username || currentUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
+    await supabaseClient.from("profiles").upsert({
+      id: currentUser.id,
+      display_name: displayName,
+      username,
+      account_role: role
+    });
+    if (role === "musician") {
+      const { data: existingArt } = await supabaseClient.from("artists").select("id").eq("user_id", currentUser.id).maybeSingle();
+      if (!existingArt) {
+        await supabaseClient.from("artists").insert({
+          user_id: currentUser.id,
+          name: displayName,
+          username,
+          avatar_url: currentProfile?.avatar_url || null
+        });
+      }
+    } else {
+      // Listener: remove from artists showcase if previously auto-created
+      await supabaseClient.from("artists").delete().eq("user_id", currentUser.id);
+    }
+    if (currentProfile) currentProfile.account_role = role;
+    localStorage.setItem("ls_role_chosen_" + currentUser.id, role);
+    document.getElementById("roleSelectOverlay")?.classList.remove("open");
+    await loadArtists();
+    applyRoleRestrictions();
+    renderProfile();
+    renderHomeShelves();
+    toast(role === "musician" ? "Welcome, Musician!" : "Welcome, Listener!");
+  } catch (e) {
+    document.getElementById("roleSelectOverlay")?.classList.remove("open");
+  }
+}
+
+function applyRoleRestrictions(){
+  const role = currentProfile?.account_role || "musician";
+  const isListener = role === "listener" && !isCurrentUserAdmin();
+  const upBtn = document.getElementById("drawerUploadBtn");
+  const walletBtn = document.getElementById("profileWalletFlipBtn");
+  const roleBadge = document.getElementById("profileRoleBadge");
+  if (upBtn) upBtn.style.display = isListener ? "none" : "flex";
+  if (walletBtn) walletBtn.style.display = (!currentUser || isListener) ? "none" : "grid";
+  if (roleBadge) roleBadge.textContent = isListener ? "LISTENER" : "MUSICIAN";
+}
+
+// Hook into checkSession so newly registered users are prompted to choose Musician vs Listener
+const _origCheckSessionV3 = checkSession;
+checkSession = async function(){
+  await _origCheckSessionV3();
+  if (currentUser) {
+    applyRoleRestrictions();
+    const hasChosen = localStorage.getItem("ls_role_chosen_" + currentUser.id) || currentProfile?.account_role;
+    if (!hasChosen) {
+      openRoleSelectionModal();
+    }
+  }
+};
+
+// --- 4. ARTIST RANKING (#1-#20 BY TOTAL PLAYS), YOUR ARTISTS, LAST UPLOAD (8+MORE) & TOP 20 MONTH ---
+let showAllLastUploads = false;
+
+function getRankedArtists(){
+  const playTotals = new Map();
+  tracks.forEach(t => {
+    const aid = String(t.artistId || "");
+    playTotals.set(aid, (playTotals.get(aid) || 0) + Number(t.plays || 0));
+  });
+  return [...artists]
+    .map(a => ({ ...a, totalPlays: playTotals.get(String(a.id)) || 0 }))
+    .sort((a, b) => b.totalPlays - a.totalPlays);
+}
+
+artistShelfCardHTML = function(a, rankIndex = -1){
+  const rankBadge = (rankIndex >= 0 && rankIndex < 20)
+    ? `<span class="artist-rank-pill ${rankIndex < 3 ? "top3" : ""}">#${rankIndex + 1}</span>`
+    : "";
+  return `
+    <div class="artist-shelf-card" onclick="navigate('artist', { artistId: '${a.id}' })">
+      <div class="artist-avatar-wrap">
+        <div class="artist-shelf-avatar" style="width:100%;height:100%;">
+          ${a.avatar ? `<img src="${safeURL(a.avatar)}" alt="" loading="lazy">` : escapeHTML((a.name || "A")[0].toUpperCase())}
+        </div>
+        ${rankBadge}
+      </div>
+      <div class="artist-shelf-tag">Artist • ${Number(a.totalPlays || 0).toLocaleString()} plays</div>
+      <div class="artist-shelf-name">${escapeHTML(a.name)}</div>
+    </div>
+  `;
+};
+
+function toggleShowAllLastUploads(){
+  showAllLastUploads = !showAllLastUploads;
+  const btn = document.getElementById("lastUploadMoreBtn");
+  if (btn) btn.textContent = showAllLastUploads ? "Show Less" : (I18N_DICT[localStorage.getItem("ls_app_lang") || "en"]?.more || "More");
+  renderLatestList();
+}
+
+renderLatestList = function(){
+  const container = document.getElementById("latestList");
+  if (!container) return;
+  const visibleTracks = tracks.filter(t => t.isPublished || t.saleMode !== "free" || (currentUser && String(t.artistUserId) === String(currentUser.id)));
+  const slice = showAllLastUploads ? visibleTracks : visibleTracks.slice(0, 8);
+  container.innerHTML = slice.map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
+  bindTrackClicks(container);
+};
+
+function renderYourArtistsSection(){
+  const box = document.getElementById("yourArtistsFeedList");
+  if (!box) return;
+  const followedUserIds = [...subscribedChannels];
+  if (!followedUserIds.length) {
+    // Show suggested artists to follow
+    const ranked = getRankedArtists().slice(0, 8);
+    if (!ranked.length) {
+      box.innerHTML = `<p style="font-size:12px;color:var(--gray);padding:8px 0;">Follow artists to see their latest releases here.</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="home-hscroll">
+        ${ranked.map(a => `
+          <div class="artist-shelf-card" style="width:112px;align-items:center;text-align:center;">
+            <div class="artist-shelf-avatar" style="width:88px;height:88px;" onclick="navigate('artist', { artistId: '${a.id}' })">
+              ${a.avatar ? `<img src="${safeURL(a.avatar)}" alt="">` : escapeHTML((a.name || "A")[0].toUpperCase())}
+            </div>
+            <div class="artist-shelf-name" style="margin-top:6px;">${escapeHTML(a.name)}</div>
+            <button type="button" class="small-btn" style="margin-top:5px;padding:4px 12px;" onclick="toggleChannelBell('${a.userId}', '${escapeHTML(a.name)}'); renderYourArtistsSection();">Follow</button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+    return;
+  }
+
+  const followedTracks = tracks.filter(t => followedUserIds.includes(String(t.artistUserId)) && (t.isPublished || t.saleMode !== "free"));
+  if (!followedTracks.length) {
+    box.innerHTML = `<p style="font-size:12px;color:var(--gray);padding:8px 0;">No tracks uploaded yet by your followed artists.</p>`;
+    return;
+  }
+  box.innerHTML = followedTracks.slice(0, 10).map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
+  bindTrackClicks(box);
+}
+
+function renderTop20MonthSection(){
+  const box = document.getElementById("top20MonthList");
+  const label = document.getElementById("top20MonthLabel");
+  if (!box) return;
+
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth();
+
+  // Check if any track has been uploaded in the current calendar month
+  const currentMonthTracks = tracks.filter(t => {
+    if (!t.rawCreatedAt) return false;
+    const d = new Date(t.rawCreatedAt);
+    return d.getFullYear() === curYear && d.getMonth() === curMonth;
+  });
+
+  // Stay on previous month's ranking until first track of the new month is uploaded
+  let targetYear = curYear;
+  let targetMonth = curMonth;
+  if (currentMonthTracks.length === 0) {
+    targetMonth = curMonth === 0 ? 11 : curMonth - 1;
+    targetYear = curMonth === 0 ? curYear - 1 : curYear;
+  }
+
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (label) label.textContent = `${monthNames[targetMonth]} ${targetYear}`;
+
+  const thirtyFiveDaysMs = 35 * 24 * 60 * 60 * 1000;
+  let pool = tracks.filter(t => {
+    if (!t.rawCreatedAt) return true;
+    const d = new Date(t.rawCreatedAt);
+    return (d.getFullYear() === targetYear && d.getMonth() === targetMonth) || (now - d <= thirtyFiveDaysMs);
+  });
+  if (!pool.length) pool = [...tracks];
+
+  const top20 = [...pool]
+    .sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0))
+    .slice(0, 20);
+
+  box.innerHTML = top20.map((t, idx) => {
+    const gIdx = tracks.indexOf(t);
+    const isPlaying = currentIndex === gIdx && !audio.paused;
+    return `
+      <div class="top20-row">
+        <div class="top20-rank ${idx < 3 ? "gold" : ""}">#${idx + 1}</div>
+        <img src="${safeURL(t.cover)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover;" alt="" loading="lazy">
+        <button class="track-play-btn" style="width:34px;height:34px;" onclick="playIndex(${gIdx})">${isPlaying ? SVG_PAUSE_SM : SVG_PLAY_SM}</button>
+        <div class="track-meta" onclick="playIndex(${gIdx})">
+          <h4>${escapeHTML(t.title)}</h4>
+          <div class="artist-name">${escapeHTML(t.artist)} • ${Number(t.plays || 0).toLocaleString()} plays</div>
+        </div>
+        <button class="track-more-btn" onclick="openTrackOptions(tracks[${gIdx}])">${SVG_DOTS_V}</button>
+      </div>
+    `;
+  }).join("");
+}
+
+const _origRenderHomeShelvesV3 = renderHomeShelves;
+renderHomeShelves = function(){
+  renderYourArtistsSection();
+  const plShelf = document.getElementById("homePlaylistsShelf");
+  if (plShelf) {
+    plShelf.innerHTML = playlists.length
+      ? playlists.slice(0, 12).map(playlistCardHTML).join("")
+      : `<p style="font-size:12px;color:var(--gray);padding:8px 0;">No playlists yet.</p>`;
+  }
+  const arShelf = document.getElementById("homeArtistsShelf");
+  if (arShelf) {
+    const ranked = getRankedArtists();
+    arShelf.innerHTML = ranked.slice(0, 20).map((a, idx) => artistShelfCardHTML(a, idx)).join("");
+  }
+  renderTop20MonthSection();
+};
+
+// --- 5. DELETE PLAYLIST & REMOVE TRACK FROM PLAYLIST ---
+async function deleteUserPlaylist(playlistId){
+  if (!currentUser || !confirm("Delete this playlist permanently?")) return;
+  try {
+    await supabaseClient.from("playlists").delete().eq("id", playlistId).eq("user_id", currentUser.id);
+    playlists = playlists.filter(p => String(p.id) !== String(playlistId));
+    playlistTracksMap.delete(playlistId);
+    renderHomeShelves();
+    renderProfile();
+    navigate("profile");
+    toast("Playlist deleted.");
+  } catch (e) { toast("Could not delete playlist."); }
+}
+
+async function removeTrackFromUserPlaylist(playlistId, trackId){
+  if (!currentUser) return;
+  try {
+    await supabaseClient.from("playlist_tracks").delete().eq("playlist_id", playlistId).eq("track_id", trackId);
+    const arr = (playlistTracksMap.get(playlistId) || []).filter(id => String(id) !== String(trackId));
+    playlistTracksMap.set(playlistId, arr);
+    renderPlaylistDetail(playlistId);
+    renderHomeShelves();
+    toast("Track removed from playlist.");
+  } catch (e) { toast("Could not remove track."); }
+}
+
+renderPlaylistDetail = function(playlistId){
+  const pl = playlists.find(p => String(p.id) === String(playlistId));
+  const box = document.getElementById("playlistDetailPage");
+  if (!box) return;
+  if (!pl) { box.innerHTML = "<p style='padding:20px;'>Playlist not found.</p>"; return; }
+  const tIds = playlistTracksMap.get(pl.id) || [];
+  const plTracks = tIds.map(id => tracks.find(t => String(t.id) === String(id))).filter(Boolean);
+  const cover = pl.cover_url || plTracks[0]?.cover || "logo-dark.png";
+  const shareUrl = `${location.origin}${location.pathname}?view=playlist&id=${pl.id}`;
+  const isOwner = currentUser && String(pl.user_id) === String(currentUser.id);
+
+  box.innerHTML = `
+    <div class="channel-hero">
+      <img class="channel-avatar" style="border-radius:14px;" src="${safeURL(cover)}" alt="">
+      <div class="channel-meta">
+        <div class="hero-meta-top">PLAYLIST • ${plTracks.length} TRACKS</div>
+        <h2>${escapeHTML(pl.title)}</h2>
+        <div class="channel-actions">
+          ${plTracks.length ? `<button class="small-btn" style="background:var(--black);color:var(--white);" onclick="playIndex(${tracks.indexOf(plTracks[0])})">Play All</button>` : ""}
+          <button class="small-btn" onclick="navigator.clipboard?.writeText('${shareUrl}').then(()=>toast('Playlist link copied!'))">Share Link</button>
+          ${isOwner ? `<button class="small-btn" style="color:var(--red);border-color:var(--red);" onclick="deleteUserPlaylist('${pl.id}')">Delete Playlist</button>` : ""}
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      ${plTracks.length ? plTracks.map(t => `
+        <div style="position:relative;">
+          ${trackRowHTML(t, tracks.indexOf(t))}
+          ${isOwner ? `<button type="button" class="small-btn" style="position:absolute;right:34px;top:50%;transform:translateY(-50%);color:var(--red);border-color:var(--red);padding:4px 9px;" onclick="removeTrackFromUserPlaylist('${pl.id}', '${t.id}')">Remove</button>` : ""}
+        </div>
+      `).join("") : "<p style='font-size:12px;color:var(--gray);padding:18px 0;'>No tracks in this playlist yet.</p>"}
+    </div>
+  `;
+  bindTrackClicks(box);
+};
+
+// --- 6. TRACK ROW BUTTONS: NO DONATE ON FREE TRACKS; GREEN "خرید" BUTTON ONLY ON FOR-SALE TRACKS + DOWNLOAD FOR APPROVED BUYER ---
+trackRowHTML = function(t, i, showOwnerPublishBtn = false){
+  const artist = artistById(t.artistId);
+  const avatar = artist?.avatar ? `<img class="avatar-badge" data-artist-avatar="${t.artistId}" src="${safeURL(artist.avatar)}" alt="" loading="lazy">` : `<div class="avatar-badge-fallback" data-artist-avatar="${t.artistId}">${escapeHTML((t.artist||"A")[0].toUpperCase())}</div>`;
+  const isPlaying = currentIndex >= 0 && tracks[currentIndex]?.id === t.id && !audio.paused;
+  const saleTag = getSaleTagLabel(t);
+  const isOwner = currentUser && String(t.artistUserId) === String(currentUser.id);
+  const isApprovedBuyer = currentUser && t.buyerUserId && String(t.buyerUserId) === String(currentUser.id);
+  const isForSale = t.saleMode && t.saleMode !== "free";
+
+  return `
+    <div class="track-row">
+      <div class="track-thumb-wrap">
+        ${avatar}
+        <img class="track-thumb" src="${safeURL(t.cover)}" alt="" loading="lazy">
+        ${saleTag ? `<span class="sale-badge">${saleTag}</span>` : ""}
+      </div>
+      <button class="track-play-btn" data-play-index="${i}" aria-label="Play">${isPlaying ? SVG_PAUSE_SM : SVG_PLAY_SM}</button>
+      <div class="track-meta" data-track-meta="${i}">
+        <h4>${escapeHTML(t.title)}</h4>
+        <div class="artist-name">${escapeHTML(t.artist)} ${isForSale && !canUserPlayFullTrack(t) ? "• Preview" : ""}</div>
+        <div class="track-stats">
+          <span>${t.date}</span><span>•</span>
+          <span data-play-count-id="${t.id}">${Number(t.plays||0).toLocaleString()} plays</span>
+          ${t.salePrice ? `<span>• ${Number(t.salePrice).toLocaleString()} T</span>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${isForSale && !isOwner && !isApprovedBuyer ? `<button type="button" class="buy-track-btn" onclick="event.stopPropagation(); openDonateModalById('${t.id}')">خرید / Buy</button>` : ""}
+          ${isApprovedBuyer && t.audio ? `<a href="${safeURL(t.audio)}" download="${escapeHTML(t.title)}.mp3" target="_blank" class="small-btn" style="margin-top:5px;padding:3px 9px;background:var(--black);color:var(--white);" onclick="event.stopPropagation()">⬇ Download</a>` : ""}
+          ${showOwnerPublishBtn && isOwner && !t.isPublished ? `<button type="button" class="donate-mini-btn" style="background:var(--green);color:#000;border-color:var(--green);" onclick="event.stopPropagation(); publishSoldTrack('${t.id}')">Publish for All</button>` : ""}
+        </div>
+      </div>
+      <button class="track-more-btn" data-track-sheet="${t.id}" aria-label="Options">${SVG_DOTS_V}</button>
+    </div>
+  `;
+};
+
+// Upgrade submitDonationReceipt so receipt image + note is sent directly to the artist's PV (`direct_messages`)
+submitDonationReceipt = async function(){
+  if (!currentUser) return openAuth("login");
+  if (!activeDonateTrack) return;
+  const amount = Number(document.getElementById("donateAmountInput").value || 0);
+  const tracking = document.getElementById("donateTrackingInput").value.trim();
+  const receiptFile = document.getElementById("donateReceiptFile")?.files[0];
+  if (!amount || amount <= 0) return toast("Enter valid payment amount.");
+  if (!tracking) return toast("Enter tracking code or message for artist.");
+
+  let receiptUrl = "";
+  if (receiptFile) {
+    try {
+      const path = `${currentUser.id}/receipt-${Date.now()}.jpg`;
+      await supabaseClient.storage.from("covers").upload(path, receiptFile, { upsert: false, contentType: receiptFile.type || "image/jpeg" });
+      receiptUrl = supabaseClient.storage.from("covers").getPublicUrl(path).data.publicUrl;
+    } catch (e) {}
+  }
+
+  const donorName = currentProfile?.username || currentProfile?.display_name || currentUser.email.split("@")[0];
+  const record = {
+    id: "don-" + Date.now(),
+    track_id: activeDonateTrack.id,
+    artist_user_id: activeDonateTrack.artistUserId,
+    donor_user_id: currentUser.id,
+    donor_username: donorName,
+    amount,
+    tracking_code: tracking,
+    receipt_image_url: receiptUrl,
+    buyer_note: tracking,
+    status: "pending",
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    await supabaseClient.from("donations").insert({
+      track_id: activeDonateTrack.id,
+      artist_user_id: activeDonateTrack.artistUserId,
+      donor_user_id: currentUser.id,
+      donor_username: donorName,
+      amount,
+      tracking_code: tracking,
+      receipt_image_url: receiptUrl,
+      buyer_note: tracking,
+      status: "pending"
+    });
+  } catch (e) {}
+
+  // Send direct PV message to artist with receipt details
+  if (activeDonateTrack.artistUserId) {
+    const pvText = `🛒 Purchase Receipt for "${activeDonateTrack.title}"
+Amount: ${amount.toLocaleString()} Toman
+Tracking / Note: ${tracking}${receiptUrl ? `
+Receipt Photo: ${receiptUrl}` : ""}`;
+    try {
+      await supabaseClient.from("direct_messages").insert({
+        sender_id: currentUser.id,
+        receiver_id: activeDonateTrack.artistUserId,
+        content: pvText,
+        is_read: false
+      });
+    } catch (e) {}
+  }
+
+  try {
+    const existing = JSON.parse(localStorage.getItem(LOCAL_DONATIONS_KEY) || "[]");
+    existing.unshift(record);
+    localStorage.setItem(LOCAL_DONATIONS_KEY, JSON.stringify(existing));
+  } catch (e) {}
+
+  closeDonateModal();
+  toast("Receipt sent to artist's PV! Waiting for artist approval.");
+};
+
+// --- 7. ALBUMS UPLOAD & ARTIST CHANNEL ALBUMS SHELF + HIDDEN GOOGLE SEO DISCOGRAPHY ---
+let albumsList = [];
+let extraAlbumTracksCount = 0;
+
+function toggleAlbumUploadMode(){
+  const isAlbum = document.getElementById("uploadKindSelect")?.value === "album";
+  document.getElementById("albumTitleField").style.display = isAlbum ? "block" : "none";
+  document.getElementById("addAlbumTrackBtn").style.display = isAlbum ? "inline-flex" : "none";
+  if (!isAlbum) {
+    document.getElementById("extraAlbumTracksContainer").innerHTML = "";
+    extraAlbumTracksCount = 0;
+  }
+}
+
+function addExtraAlbumTrackRow(){
+  extraAlbumTracksCount++;
+  const idx = extraAlbumTracksCount + 1;
+  const container = document.getElementById("extraAlbumTracksContainer");
+  const div = document.createElement("div");
+  div.className = "extra-album-track-block";
+  div.style.cssText = "padding:12px;border-radius:12px;background:var(--paper-sub);border:1px solid var(--line);margin-bottom:10px;";
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:11px;">TRACK #${idx}</strong>
+      <button type="button" class="small-btn" style="color:var(--red);" onclick="this.closest('.extra-album-track-block').remove()">Remove</button>
+    </div>
+    <div class="field" style="margin-top:0;"><label>TRACK #${idx} TITLE *</label><input class="extra-track-title" placeholder="Track Title"></div>
+    <div class="field" style="margin-bottom:0;"><label>TRACK #${idx} AUDIO FILE *</label><input class="extra-track-audio" type="file" accept="audio/*"></div>
+  `;
+  container.appendChild(div);
+}
+
+async function loadAlbums(){
+  try {
+    const { data } = await supabaseClient.from("albums").select("*").order("created_at", { ascending: false });
+    if (data) albumsList = data;
+  } catch (e) {}
+}
+
+// Keep Discography visually hidden from users (`seo-crawler-only`) so Google indexes all artist+track combinations,
+// while displaying the clean `Albums` section right under Tracks on the Artist Channel!
+getArtistDiscographyHTML = function(artistId, excludeTrackId = null){
+  const artistAlbums = albumsList.filter(al => String(al.artist_id) === String(artistId));
+  const list = tracks.filter(t => String(t.artistId) === String(artistId) && t.isPublished && String(t.id) !== String(excludeTrackId));
+
+  const albumsVisibleHtml = artistAlbums.length ? `
+    <div style="margin-top:20px;">
+      <div class="section-title-line"><div class="section-title">ALBUMS (${artistAlbums.length})</div></div>
+      <div class="home-hscroll">
+        ${artistAlbums.map(al => `
+          <div class="playlist-shelf-card">
+            <div class="playlist-shelf-cover"><img src="${safeURL(al.cover_url || "logo-dark.png")}" alt="${escapeHTML(al.title)}"></div>
+            <div class="playlist-shelf-title">${escapeHTML(al.title)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  const hiddenSeoDiscography = list.length ? `
+    <div class="seo-crawler-only" aria-hidden="true">
+      <h3>Discography</h3>
+      <ul>
+        ${list.map(t => `<li><a href="?view=track&id=${t.id}">${escapeHTML(t.artist)} - ${escapeHTML(t.title)}</a></li>`).join("")}
+      </ul>
+    </div>
+  ` : "";
+
+  return albumsVisibleHtml + hiddenSeoDiscography;
+};
+
+// Deep link handler: `?view=track&id=TRACK_ID` opens the artist channel and auto-plays that track!
+const _origApplyRouteV3 = applyRoute;
+applyRoute = async function(fromPop = true){
+  const p = new URLSearchParams(location.search);
+  const view = p.get("view") || "home";
+  if (view === "track" && p.get("id")) {
+    const targetId = String(p.get("id"));
+    let idx = tracks.findIndex(t => String(t.id) === targetId);
+    if (idx === -1) {
+      await loadTracksBatch(true);
+      idx = tracks.findIndex(t => String(t.id) === targetId);
+    }
+    if (idx >= 0) {
+      const trk = tracks[idx];
+      updateDynamicSEO("track", trk);
+      if (trk.artistId) {
+        await renderArtistChannel(trk.artistId);
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById("artist")?.classList.add("active");
+      }
+      playIndex(idx);
+      return;
+    }
+  }
+  await _origApplyRouteV3(fromPop);
+};
+
+// --- 8. PRESERVE SCROLL POSITION WHEN RETURNING FROM CATEGORIES ---
+let savedSearchScrollY = 0;
+const _origSelectCategoryFilter = selectCategoryFilter;
+selectCategoryFilter = function(catId){
+  savedSearchScrollY = window.scrollY;
+  _origSelectCategoryFilter(catId);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+const _origClearCategoryFilter = clearCategoryFilter;
+clearCategoryFilter = function(){
+  _origClearCategoryFilter();
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: savedSearchScrollY, behavior: "instant" });
+  });
+};
+
+// --- 9. CAPCUT TIMELINE EDITOR ENHANCEMENTS: TAP/DRAG RED PLAYHEAD + ADD TEXT AT PLAYHEAD ---
+document.addEventListener("DOMContentLoaded", () => {
+  const wrap = document.getElementById("capcutTimelineWrap");
+  if (!wrap) return;
+  const scrubToClientX = (clientX) => {
+    const rect = wrap.getBoundingClientRect();
+    const x = Math.max(0, (clientX - rect.left) + wrap.scrollLeft);
+    const sec = Math.max(0, Math.min(capcutDuration, x / PX_PER_SEC));
+    capcutAudio.currentTime = sec;
+    const ph = document.getElementById("capcutPlayhead");
+    if (ph) ph.style.left = (sec * PX_PER_SEC) + "px";
+    document.getElementById("capcutTimeDisplay").textContent = `${formatSeconds(sec)} / ${formatSeconds(capcutDuration)}`;
+    const active = capcutClips.find(c => sec >= c.start && sec <= c.end);
+    document.getElementById("capcutLiveSubtitle").textContent = active ? active.text : "♪";
+  };
+
+  wrap.addEventListener("click", (e) => {
+    if (e.target.closest(".capcut-lyric-clip")) return;
+    scrubToClientX(e.clientX);
+  });
+
+  let draggingPlayhead = false;
+  wrap.addEventListener("touchstart", (e) => {
+    if (e.target.closest(".capcut-lyric-clip")) return;
+    draggingPlayhead = true;
+    scrubToClientX(e.touches[0].clientX);
+  }, { passive: true });
+  wrap.addEventListener("touchmove", (e) => {
+    if (!draggingPlayhead) return;
+    scrubToClientX(e.touches[0].clientX);
+  }, { passive: true });
+  wrap.addEventListener("touchend", () => { draggingPlayhead = false; });
+});
+
+addCapCutLyricClip = function(){
+  const playheadSec = Number((capcutAudio.currentTime || 0).toFixed(1));
+  const newClip = {
+    id: "cc-" + Date.now(),
+    start: playheadSec,
+    end: Math.min(capcutDuration, playheadSec + 4),
+    text: "Type lyric here..."
+  };
+  capcutClips.push(newClip);
+  capcutSelectedId = newClip.id;
+  renderCapCutTimeline();
+  document.getElementById("capcutClipTextInput")?.focus();
+};
+
+// --- 10. FULL-BLEED MINI VIDEO ADS, AD VIEW COUNTERS, ROUND-ROBIN ROTATION & ANTI-LOOP LOCK ---
+let adPlaybackInFlight = false;
+let adRotationCursor = 0;
+
+renderMiniBannerAds = function(){
+  const activeMinis = adminAds.filter(a => a.enabled && a.adType === "mini");
+  const html = activeMinis.length ? activeMinis.slice(0, 1).map(ad => {
+    const isVid = isVideoMediaUrl(ad.videoUrl, ad.mediaType);
+    const bgMedia = ad.videoUrl
+      ? (isVid
+          ? `<video class="mini-ad-bg-media" src="${safeURL(ad.videoUrl)}" autoplay muted loop playsinline webkit-playsinline></video>`
+          : `<img class="mini-ad-bg-media" src="${safeURL(ad.videoUrl)}" alt="Sponsored">`)
+      : "";
+    return `
+      <div class="mini-ad-card full-bleed-ad">
+        ${bgMedia}
+        <div class="mini-ad-scrim"></div>
+        <div class="mini-ad-foreground">
+          <div style="min-width:0;flex:1;">
+            <span class="mini-ad-badge">SPONSORED</span>
+            <div style="font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(ad.title)}</div>
+          </div>
+          <a href="${safeURL(ad.ctaUrl || "#")}" target="_blank" rel="noopener noreferrer" class="mini-ad-open-btn" onclick="recordAdImpression('${ad.id}')">Open</a>
+        </div>
+      </div>
+    `;
+  }).join("") : "";
+  const homeSlot = document.getElementById("homeMiniAdSlot"), ltSlot = document.getElementById("lostTimeMiniAdSlot");
+  if (homeSlot) homeSlot.innerHTML = html;
+  if (ltSlot) ltSlot.innerHTML = html;
+};
+
+async function recordAdImpression(adId){
+  const ad = adminAds.find(x => String(x.id) === String(adId));
+  if (ad) ad.viewsCount = Number(ad.viewsCount || 0) + 1;
+  try { await supabaseClient.rpc("increment_ad_views", { ad_id_input: String(adId) }); } catch (e) {}
+}
+
+closeFullscreenAdManually = function(){
+  if (adTimerInterval) { clearInterval(adTimerInterval); adTimerInterval = null; }
+  const overlay = document.getElementById("fullscreenAdOverlay");
+  const mount = document.getElementById("fullscreenAdMediaMount");
+  const vid = mount?.querySelector("video");
+  if (vid) {
+    try { vid.pause(); } catch (e) {}
+    vid.removeAttribute("src");
+    try { vid.load(); } catch (e) {}
+  }
+  if (mount) mount.innerHTML = "";
+  overlay?.classList.remove("open");
+  adPlaybackInFlight = false;
+  const cb = pendingAdCompleteCallback;
+  pendingAdCompleteCallback = null;
+  if (typeof cb === "function") cb();
+};
+
+maybeTriggerFullscreenAd = function(onComplete){
+  if (adPlaybackInFlight) return; // Prevent duplicate ad trigger
+  const activeFullAds = adminAds.filter(a => a.enabled && a.adType === "fullscreen" && a.videoUrl);
+  if (!activeFullAds.length) return onComplete();
+
+  adPlayCounter++;
+  // Rotate/combine across all active fullscreen ads when 2 or more exist
+  const currentAd = activeFullAds[adRotationCursor % activeFullAds.length];
+  let shouldRun = false;
+  if (currentAd.rule === "every_1" || currentAd.rule === "after_track") shouldRun = true;
+  else if (currentAd.rule === "every_2" && adPlayCounter % 2 === 1) shouldRun = true;
+
+  if (!shouldRun) return onComplete();
+
+  adRotationCursor++;
+  adPlaybackInFlight = true;
+  pendingAdCompleteCallback = onComplete;
+  recordAdImpression(currentAd.id);
+
+  const overlay = document.getElementById("fullscreenAdOverlay");
+  const mount = document.getElementById("fullscreenAdMediaMount");
+  const timerWrap = document.getElementById("adTimerControlWrap");
+  const unmuteBtn = document.getElementById("adUnmuteBtn");
+  const titleEl = document.getElementById("fullscreenAdTitle");
+  const ctaBtn = document.getElementById("fullscreenAdCtaBtn");
+
+  audio.pause();
+  const isVid = isVideoMediaUrl(currentAd.videoUrl, currentAd.mediaType);
+  if (mount) {
+    if (isVid) {
+      mount.innerHTML = `<video id="fullscreenAdVideo" class="fullscreen-ad-video" src="${safeURL(currentAd.videoUrl)}" playsinline></video>`;
+      if (unmuteBtn) unmuteBtn.style.display = "inline-block";
+    } else {
+      mount.innerHTML = `<img class="fullscreen-ad-video" src="${safeURL(currentAd.videoUrl)}" alt="Ad">`;
+      if (unmuteBtn) unmuteBtn.style.display = "none";
+    }
+  }
+
+  titleEl.textContent = currentAd.title;
+  ctaBtn.textContent = currentAd.ctaLabel || "Open";
+  ctaBtn.onclick = () => { if (currentAd.ctaUrl) window.open(currentAd.ctaUrl, "_blank", "noopener,noreferrer"); };
+
+  let rem = currentAd.duration || 10;
+  if (timerWrap) {
+    timerWrap.onclick = null;
+    timerWrap.style.cursor = "default";
+    timerWrap.innerHTML = `Ad • <span id="adCountdownText">${rem}</span>s`;
+  }
+  overlay.classList.add("open");
+
+  const vid = mount?.querySelector("video");
+  if (vid) {
+    vid.muted = false;
+    vid.onended = () => {
+      // Do not loop ad video again; show X button when ended
+      if (adTimerInterval) { clearInterval(adTimerInterval); adTimerInterval = null; }
+      if (timerWrap) {
+        timerWrap.style.cursor = "pointer";
+        timerWrap.innerHTML = `<span style="font-size:16px;font-weight:900;padding:0 4px;">✕</span>`;
+        timerWrap.onclick = closeFullscreenAdManually;
+      }
+    };
+    vid.play().catch(() => { vid.muted = true; vid.play().catch(()=>{}); });
+  }
+
+  if (adTimerInterval) clearInterval(adTimerInterval);
+  adTimerInterval = setInterval(() => {
+    rem--;
+    const cd = document.getElementById("adCountdownText");
+    if (cd) cd.textContent = Math.max(0, rem);
+    if (rem <= 0) {
+      clearInterval(adTimerInterval);
+      adTimerInterval = null;
+      if (timerWrap) {
+        timerWrap.style.cursor = "pointer";
+        timerWrap.innerHTML = `<span style="font-size:16px;font-weight:900;padding:0 4px;">✕</span>`;
+        timerWrap.onclick = closeFullscreenAdManually;
+      }
+    }
+  }, 1000);
+};
+
+// --- 11. LOST WALLET ($2.50 PER 1,000 VIEWS), DEPOSITS, WITHDRAWALS ($50 MIN) & ADMIN PAYOUTS ---
+let walletShowToman = false;
+let adminBankCardNumber = localStorage.getItem("ls_admin_bank_card") || "6037-9975-0000-0000";
+let walletTransactions = [];
+
+function getArtistStreamEarningsUsd(artistUserId){
+  const userTracks = tracks.filter(t => String(t.artistUserId) === String(artistUserId));
+  const totalViews = userTracks.reduce((sum, t) => sum + Number(t.plays || 0), 0);
+  const streamUsd = (totalViews / 1000) * 2.5;
+  const extraUsd = Number(currentProfile?.wallet_balance_usd || 0);
+  return { totalViews, streamUsd, totalUsd: streamUsd + extraUsd };
+}
+
+function flipProfileCard(toBack){
+  const card = document.getElementById("profileFlipCard");
+  if (!card) return;
+  card.classList.toggle("flipped", Boolean(toBack));
+  if (toBack) updateLostWalletUI();
+}
+
+function toggleWalletCurrency(){
+  walletShowToman = !walletShowToman;
+  updateLostWalletUI();
+}
+
+function updateLostWalletUI(){
+  if (!currentUser) return;
+  const { totalViews, totalUsd } = getArtistStreamEarningsUsd(currentUser.id);
+  const balEl = document.getElementById("walletBalanceDisplay");
+  const rateEl = document.getElementById("walletSubRateInfo");
+  const tomanRate = 70000;
+  if (balEl) {
+    balEl.textContent = walletShowToman
+      ? `${Math.round(totalUsd * tomanRate).toLocaleString()} Toman`
+      : `$${totalUsd.toFixed(4)}`;
+  }
+  if (rateEl) {
+    rateEl.textContent = walletShowToman
+      ? `${totalViews.toLocaleString()} views • ${(0.0025 * tomanRate).toFixed(0)} T / view`
+      : `${totalViews.toLocaleString()} views • $0.0025 (0.25¢) / view • $2.50 / 1K`;
+  }
+}
+
+function openWalletDepositModal(){
+  document.getElementById("adminDepositCardDisplay").textContent = adminBankCardNumber;
+  document.getElementById("walletDepositOverlay").classList.add("open");
+}
+function closeWalletDepositModal(){ document.getElementById("walletDepositOverlay").classList.remove("open"); }
+function copyAdminDepositCard(){
+  navigator.clipboard?.writeText(adminBankCardNumber).then(() => toast("Admin card number copied!"));
+}
+
+async function submitWalletDepositRequest(){
+  if (!currentUser) return openAuth("login");
+  const usd = Number(document.getElementById("walletDepositUsdInput").value || 0);
+  const tracking = document.getElementById("walletDepositTrackingInput").value.trim();
+  const file = document.getElementById("walletDepositReceiptFile")?.files[0];
+  if (!usd || usd <= 0 || !tracking) return toast("Enter USD amount and tracking code.");
+
+  let receiptUrl = "";
+  if (file) {
+    try {
+      const path = `${currentUser.id}/wdep-${Date.now()}.jpg`;
+      await supabaseClient.storage.from("covers").upload(path, file, { upsert: false, contentType: file.type || "image/jpeg" });
+      receiptUrl = supabaseClient.storage.from("covers").getPublicUrl(path).data.publicUrl;
+    } catch (e) {}
+  }
+
+  try {
+    await supabaseClient.from("wallet_transactions").insert({
+      user_id: currentUser.id,
+      username: currentProfile?.username || currentUser.email.split("@")[0],
+      tx_type: "deposit",
+      amount_usd: usd,
+      tracking_code: tracking,
+      receipt_url: receiptUrl,
+      status: "pending"
+    });
+    closeWalletDepositModal();
+    toast("Deposit submitted! Balance updates after admin approval.");
+  } catch (e) { toast("Could not submit deposit."); }
+}
+
+function openWalletWithdrawModal(){
+  document.getElementById("walletWithdrawCardInput").value = currentProfile?.bank_card || "";
+  document.getElementById("walletWithdrawOverlay").classList.add("open");
+}
+function closeWalletWithdrawModal(){ document.getElementById("walletWithdrawOverlay").classList.remove("open"); }
+
+async function submitWalletWithdrawRequest(){
+  if (!currentUser) return openAuth("login");
+  const { totalUsd } = getArtistStreamEarningsUsd(currentUser.id);
+  const reqUsd = Number(document.getElementById("walletWithdrawAmountInput").value || 0);
+  const card = document.getElementById("walletWithdrawCardInput").value.trim();
+  if (totalUsd < 50) return toast("You must reach at least $50.00 from streams to withdraw.");
+  if (reqUsd < 50 || reqUsd > totalUsd) return toast(`Enter an amount between $50 and $${totalUsd.toFixed(2)}.`);
+  if (!card) return toast("Enter your bank card number.");
+
+  try {
+    await supabaseClient.from("wallet_transactions").insert({
+      user_id: currentUser.id,
+      username: currentProfile?.username || currentUser.email.split("@")[0],
+      tx_type: "withdrawal",
+      amount_usd: reqUsd,
+      payout_card: card,
+      status: "pending"
+    });
+    closeWalletWithdrawModal();
+    toast("Withdrawal request sent to Lost Sound Administration!");
+  } catch (e) { toast("Could not submit withdrawal."); }
+}
+
+function shareWalletStory(){
+  if (!currentUser) return;
+  const { totalViews, totalUsd } = getArtistStreamEarningsUsd(currentUser.id);
+  const url = `${location.origin}${location.pathname}`;
+  const text = `LOST WALLET • ${currentProfile?.display_name || "Artist"}
+Balance: $${totalUsd.toFixed(2)} (${totalViews.toLocaleString()} streams)
+${url}`;
+  if (navigator.share) navigator.share({ title: "Lost Wallet", text, url }).catch(()=>{});
+  else navigator.clipboard?.writeText(text).then(() => toast("Wallet stats copied for story!"));
+}
+
+// Enhance renderProfile to apply custom banner background and Lost Wallet state
+const _origRenderProfileV3 = renderProfile;
+renderProfile = function(){
+  _origRenderProfileV3();
+  const front = document.getElementById("profileCardFront");
+  if (front) {
+    front.style.backgroundImage = currentProfile?.banner_url ? `url('${safeURL(currentProfile.banner_url)}')` : "none";
+  }
+  applyRoleRestrictions();
+  updateLostWalletUI();
+};
+
+// Enhance saveProfile to upload custom profile card banner background
+const _origSaveProfileV3 = saveProfile;
+saveProfile = async function(){
+  const bannerFile = document.getElementById("profileBannerFile")?.files[0];
+  if (bannerFile && currentUser) {
+    try {
+      const path = `${currentUser.id}/banner-${Date.now()}.jpg`;
+      await supabaseClient.storage.from("covers").upload(path, bannerFile, { upsert: true, contentType: bannerFile.type || "image/jpeg" });
+      const bUrl = supabaseClient.storage.from("covers").getPublicUrl(path).data.publicUrl;
+      await supabaseClient.from("profiles").update({ banner_url: bUrl }).eq("id", currentUser.id);
+      if (currentProfile) currentProfile.banner_url = bUrl;
+    } catch (e) {}
+  }
+  await _origSaveProfileV3();
+};
+
+// Upgrade Admin Panel with: Ad Views Count, Admin Deposit Card setting, Wallet Deposits approval, and Artist Payouts approval (with automated LOST SOUND PV message!)
+async function saveAdminDepositCard(){
+  const val = document.getElementById("adminBankCardInput")?.value.trim();
+  if (!val) return toast("Enter bank card number.");
+  adminBankCardNumber = val;
+  localStorage.setItem("ls_admin_bank_card", val);
+  await supabaseClient.from("app_ads").upsert({
+    id: "admin-deposit-card",
+    ad_type: "config",
+    title: val,
+    enabled: true,
+    is_promo_track: false
+  });
+  toast("Admin deposit bank card saved!");
+}
+
+async function approveWalletDepositTx(txId, userId, amountUsd){
+  try {
+    await supabaseClient.from("wallet_transactions").update({ status: "approved" }).eq("id", txId);
+    const { data: prof } = await supabaseClient.from("profiles").select("wallet_balance_usd").eq("id", userId).maybeSingle();
+    const newBal = Number(prof?.wallet_balance_usd || 0) + Number(amountUsd || 0);
+    await supabaseClient.from("profiles").update({ wallet_balance_usd: newBal }).eq("id", userId);
+    toast(`Deposit of $${amountUsd} approved and credited!`);
+    renderAdminPanel();
+  } catch (e) { toast("Approval failed."); }
+}
+
+async function approveArtistPayoutTx(txId, userId, amountUsd){
+  const days = document.getElementById(`payout-days-${txId}`)?.value.trim() || "2 الی ۱۰";
+  try {
+    await supabaseClient.from("wallet_transactions").update({ status: "approved", transfer_days: days }).eq("id", txId);
+    const autoMsg = `درود؛ تا ${days} روز کاری مقدار برداشتی شما ($${Number(amountUsd).toFixed(2)}) از حساب لاست ولت با کسر ۱۰٪ مالیات به حساب بانکی شما انتقال داده می‌شود. لطفاً در انجام امور شکیبا باشید. / سپاس — LOST SOUND`;
+    await supabaseClient.from("direct_messages").insert({
+      sender_id: currentUser.id,
+      receiver_id: userId,
+      content: autoMsg,
+      is_read: false
+    });
+    toast("Payout approved & automated LOST SOUND message sent to artist PV!");
+    renderAdminPanel();
+  } catch (e) { toast("Payout approval failed."); }
+}
+
+const _origRenderAdminPanelV3 = renderAdminPanel;
+renderAdminPanel = async function(){
+  _origRenderAdminPanelV3();
+  const box = document.getElementById("profileAdminContent");
+  if (!box || !isCurrentUserAdmin()) return;
+
+  let txs = [];
+  try {
+    const { data } = await supabaseClient.from("wallet_transactions").select("*").order("created_at", { ascending: false });
+    if (data) txs = data;
+  } catch (e) {}
+
+  const deposits = txs.filter(x => x.tx_type === "deposit");
+  const withdrawals = txs.filter(x => x.tx_type === "withdrawal");
+
+  const walletAdminHtml = `
+    <div class="admin-accordion">
+      <button type="button" class="admin-acc-header" onclick="toggleAdminAccordion(this)">
+        <span>LOST WALLET • DEPOSITS & ADMIN CARD (${deposits.length})</span>
+        <span class="admin-acc-chevron">▼</span>
+      </button>
+      <div class="admin-acc-body">
+        <div class="field"><label>ADMIN DEPOSIT BANK CARD NUMBER</label><input id="adminBankCardInput" value="${escapeHTML(adminBankCardNumber)}"></div>
+        <button type="button" class="primary-btn" style="margin-bottom:12px;" onclick="saveAdminDepositCard()">SAVE DEPOSIT CARD</button>
+        ${deposits.length ? deposits.map(d => `
+          <div class="admin-track-item">
+            <div class="admin-track-info">
+              <h4>@${escapeHTML(d.username || "user")} • $${Number(d.amount_usd).toFixed(2)}</h4>
+              <p>Code: ${escapeHTML(d.tracking_code || "-")} ${d.receipt_url ? `• <a href="${safeURL(d.receipt_url)}" target="_blank" style="color:var(--gold);text-decoration:underline;">View Receipt</a>` : ""}</p>
+            </div>
+            ${d.status === "approved"
+              ? `<span style="font-size:10px;font-weight:900;color:var(--green);">APPROVED</span>`
+              : `<button type="button" class="admin-toggle-btn featured" onclick="approveWalletDepositTx('${d.id}', '${d.user_id}', ${d.amount_usd})">Approve</button>`
+            }
+          </div>
+        `).join("") : "<p style='font-size:11px;color:var(--gray);'>No deposit requests yet.</p>"}
+      </div>
+    </div>
+
+    <div class="admin-accordion">
+      <button type="button" class="admin-acc-header" onclick="toggleAdminAccordion(this)">
+        <span>ARTIST PAYOUTS / تسویه آرتیست (${withdrawals.length})</span>
+        <span class="admin-acc-chevron">▼</span>
+      </button>
+      <div class="admin-acc-body">
+        ${withdrawals.length ? withdrawals.map(w => `
+          <div class="admin-track-item" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div class="admin-track-info">
+              <h4>@${escapeHTML(w.username || "artist")} • $${Number(w.amount_usd).toFixed(2)} (90% after 10% tax: $${(Number(w.amount_usd)*0.9).toFixed(2)})</h4>
+              <p>Card: <strong>${escapeHTML(w.payout_card || "-")}</strong></p>
+            </div>
+            ${w.status === "approved"
+              ? `<span style="font-size:10px;font-weight:900;color:var(--green);">SETTLED (${escapeHTML(w.transfer_days || "2-10")} days)</span>`
+              : `<div style="display:flex;gap:6px;">
+                  <input id="payout-days-${w.id}" type="text" value="2 الی ۱۰" placeholder="Days (e.g. 2 الی 5)" style="flex:1;padding:6px 10px;border-radius:10px;background:var(--paper-sub);border:1px solid var(--line);font-size:11px;">
+                  <button type="button" class="admin-toggle-btn featured" onclick="approveArtistPayoutTx('${w.id}', '${w.user_id}', ${w.amount_usd})">Confirm Payout</button>
+                </div>`
+            }
+          </div>
+        `).join("") : "<p style='font-size:11px;color:var(--gray);'>No payout requests yet.</p>"}
+      </div>
+    </div>
+  `;
+  box.insertAdjacentHTML("beforeend", walletAdminHtml);
+};
+
+// Also ensure `rawCreatedAt` is preserved on tracks for Top 20 Month & load albums on startup
+const _origLoadTracksBatchV3 = loadTracksBatch;
+loadTracksBatch = async function(reset = false){
+  await _origLoadTracksBatchV3(reset);
+  try {
+    const { data } = await supabaseClient.from("tracks").select("id, created_at, album_id");
+    if (data) {
+      const m = new Map(data.map(r => [String(r.id), r]));
+      tracks.forEach(t => {
+        const extra = m.get(String(t.id));
+        if (extra) {
+          t.rawCreatedAt = extra.created_at;
+          t.albumId = extra.album_id;
+        }
+      });
+      renderHomeShelves();
+    }
+  } catch (e) {}
+};
+
+setTimeout(() => {
+  loadAlbums();
+  const savedLang = localStorage.getItem("ls_app_lang");
+  if (savedLang && savedLang !== "en") setAppLanguage(savedLang);
+  supabaseClient.from("app_ads").select("*").eq("id", "admin-deposit-card").maybeSingle().then(({ data }) => {
+    if (data && data.title) {
+      adminBankCardNumber = data.title;
+      localStorage.setItem("ls_admin_bank_card", adminBankCardNumber);
+    }
+  }).catch(()=>{});
+}, 800);
 
 </script>
 </body>
