@@ -1470,6 +1470,265 @@ body.morning-mode .profile-card-face.front::before {
   border: 0;
 }
 
+
+/* ==========================================================================
+   V4 UPGRADES: 3D FLIP FIX, MINIMAL ICON NAV + LIVE CLOCK, DUAL NEON RINGS,
+   FROSTED-GLASS RED PILL UPLOAD OVERLAY, SEAMLESS HEADER SWAP, ONBOARDING
+   ========================================================================== */
+
+/* Fix 3D Flip Card Back Button Clickability */
+.profile-flip-card.flipped .profile-card-face.front { pointer-events: none !important; }
+.profile-flip-card:not(.flipped) .profile-card-face.back { pointer-events: none !important; }
+.profile-flip-card.flipped .profile-card-face.back { pointer-events: auto !important; z-index: 10; }
+
+/* Seamless Left Header: Back & Hamburger share exact same slot with zero gap */
+#siteBackButton { display: none; visibility: visible !important; opacity: 1 !important; width: 36px; height: 36px; border-radius: 50%; }
+#siteBackButton.visible { display: inline-flex; }
+.top-left { gap: 4px !important; }
+
+/* MINIMAL DARK NAVIGATION BAR (5 OUTLINE ICONS + LIVE CLOCK IN LOST TIME) */
+.pill-nav {
+  background: rgba(20, 20, 22, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  padding: 6px 8px !important;
+  border-radius: 44px !important;
+  width: min(350px, 90vw) !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.72) !important;
+}
+body.morning-mode .pill-nav {
+  background: rgba(242, 238, 230, 0.94) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+.pill-glider {
+  top: 6px !important;
+  bottom: 6px !important;
+  left: 8px !important;
+  width: calc((100% - 16px) / 5) !important;
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-radius: 30px !important;
+  box-shadow: none !important;
+}
+body.morning-mode .pill-glider {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+.pill-item {
+  height: 44px !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+body.morning-mode .pill-item {
+  color: rgba(0, 0, 0, 0.55) !important;
+}
+.pill-item.active {
+  color: #ffffff !important;
+}
+body.morning-mode .pill-item.active {
+  color: #000000 !important;
+}
+
+/* DUAL NEON RING PROGRESS PILLS (MATCHING REFERENCE DESIGN) */
+.neon-rings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.neon-ring-pill {
+  background: linear-gradient(145deg, #25262b 0%, #17181c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 36px;
+  padding: 7px 10px 7px 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 18px rgba(0, 0, 0, 0.45);
+  transition: transform 0.16s ease;
+}
+.neon-ring-pill:active { transform: scale(0.96); }
+.neon-ring-svg-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+.neon-ring-svg-wrap svg {
+  width: 38px;
+  height: 38px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.neon-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 4.5;
+}
+.neon-ring-fg-green {
+  fill: none;
+  stroke: #22e584;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(34, 229, 132, 0.75));
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.neon-ring-fg-purple {
+  fill: none;
+  stroke: #e879f9;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(232, 121, 249, 0.78));
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.neon-ring-meta { min-width: 0; }
+.neon-ring-val {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.neon-ring-lbl {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.56);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* FULLSCREEN FROSTED-GLASS UPLOAD OVERLAY WITH RED PILL RING */
+.glass-upload-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100500;
+  background: rgba(10, 10, 12, 0.58);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+}
+.glass-upload-overlay.open { display: flex; animation: fadeViewIn 0.25s ease; }
+.red-pill-loader-box {
+  position: relative;
+  width: 264px;
+  height: 102px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.red-pill-loader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.red-pill-inner-text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  color: #ffffff;
+}
+.red-pill-num {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.red-pill-unit {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+.glass-upload-submeta {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+
+/* STEP-BY-STEP WELCOME ONBOARDING & COMING SOON CARD */
+.welcome-step { display: none; animation: fadeViewIn 0.25s ease; }
+.welcome-step.active { display: block; }
+.coming-soon-card {
+  position: relative;
+  opacity: 0.52;
+  pointer-events: none;
+  filter: grayscale(0.4);
+}
+.coming-soon-ribbon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--gold);
+  color: #000;
+  font-size: 8.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* COMPACT COLLAPSIBLE BIO & SPECIALTIES ON ARTIST CHANNEL */
+.channel-bio-box {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--gray);
+  line-height: 1.45;
+}
+.channel-bio-collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.channel-bio-more-btn {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--black);
+  margin-top: 3px;
+  display: inline-block;
+}
+
+/* CAPCUT WAVEFORM SCROLLER BAR */
+.capcut-wave-box {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  background: #101014;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 12px;
+  margin-top: 8px;
+  overflow: hidden;
+  touch-action: none;
+}
+#capcutWaveformCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.capcut-wave-window {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 68px;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  box-shadow: 0 0 12px rgba(255,255,255,0.3);
+}
+
 </style>
 </head>
 <body>
@@ -1758,6 +2017,32 @@ body.morning-mode .profile-card-face.front::before {
             <div>
               <div id="walletBalanceDisplay" class="wallet-balance-big">$0.00</div>
               <div id="walletSubRateInfo" class="wallet-sub-rate">0 views • $0.0025 / view ($2.50 per 1,000 views)</div>
+              <div class="neon-rings-grid">
+                <div class="neon-ring-pill" onclick="showCashoutRemainingToast()">
+                  <div class="neon-ring-svg-wrap">
+                    <svg viewBox="0 0 40 40">
+                      <circle class="neon-ring-bg" cx="20" cy="20" r="15"/>
+                      <circle id="walletCashoutRing" class="neon-ring-fg-green" cx="20" cy="20" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/>
+                    </svg>
+                  </div>
+                  <div class="neon-ring-meta">
+                    <div id="walletCashoutPctVal" class="neon-ring-val">0%</div>
+                    <div class="neon-ring-lbl" data-i18n="cashout_goal">Cash Out</div>
+                  </div>
+                </div>
+                <div class="neon-ring-pill" onclick="showPlaysProgressToast()">
+                  <div class="neon-ring-svg-wrap">
+                    <svg viewBox="0 0 40 40">
+                      <circle class="neon-ring-bg" cx="20" cy="20" r="15"/>
+                      <circle id="walletPlaysRing" class="neon-ring-fg-purple" cx="20" cy="20" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/>
+                    </svg>
+                  </div>
+                  <div class="neon-ring-meta">
+                    <div id="walletPlaysCountVal" class="neon-ring-val">0</div>
+                    <div class="neon-ring-lbl" data-i18n="plays_100k">0 / 100K</div>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="wallet-btn-row">
               <button type="button" class="wallet-pill-btn primary" onclick="openWalletDepositModal()" data-i18n="deposit">واریز / Deposit</button>
@@ -1946,11 +2231,14 @@ body.morning-mode .profile-card-face.front::before {
         </div>
 
         <div class="field">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <label style="margin:0;">SYNCED LYRICS (OPTIONAL)</label>
-            <button type="button" class="small-btn" style="background:var(--black);color:var(--white);" onclick="openCapCutLyricsEditor()">Open Timeline Editor</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border-radius:12px;background:var(--paper-sub);border:1px solid var(--line);">
+            <div>
+              <label style="margin:0;" data-i18n="synced_lyrics_studio">SYNCED LYRICS STUDIO</label>
+              <div id="uploadLyricsCountInfo" style="font-size:11px;color:var(--gray);margin-top:2px;">0 subtitle lines synced</div>
+            </div>
+            <button type="button" class="small-btn" style="background:var(--black);color:var(--white);padding:8px 14px;" onclick="openCapCutLyricsEditor()" data-i18n="open_lyrics_editor">Open Editor</button>
           </div>
-          <textarea id="uploadLyrics" rows="4" placeholder="[00:05] First line of lyrics&#10;[00:12] Second line of lyrics"></textarea>
+          <textarea id="uploadLyrics" style="display:none;"></textarea>
         </div>
 
         <button id="publishButton" class="primary-btn">PUBLISH</button>
@@ -2213,15 +2501,32 @@ body.morning-mode .profile-card-face.front::before {
     </div>
   </div>
 
-  <!-- FLOATING PILL TABBAR -->
+  <!-- FLOATING MINIMAL ICON TABBAR WITH REAL-TIME CLOCK IN LOST TIME -->
   <div class="pill-nav-container" id="pillNavContainer">
     <nav class="pill-nav" id="pillNav">
       <div class="pill-glider" id="pillGlider"></div>
-      <button class="pill-item active" data-view="home" data-index="0">Home</button>
-      <button class="pill-item" data-view="losttime" data-index="1">Lost Time</button>
-      <button class="pill-item" data-view="search" data-index="2">Search</button>
-      <button class="pill-item" data-view="library" data-index="3">Library</button>
-      <button class="pill-item" data-view="profile" data-index="4">Profile</button>
+      <button class="pill-item active" data-view="home" data-index="0" aria-label="Home">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      </button>
+      <button class="pill-item" data-view="losttime" data-index="1" aria-label="Lost Time">
+        <svg width="32" height="24" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path d="M4 23 A14 14 0 0 1 32 23" stroke-width="1.8"/>
+          <path d="M8 23 A10 10 0 0 1 28 23" stroke-width="1.6" stroke-opacity="0.72"/>
+          <path d="M12 23 A6 6 0 0 1 24 23" stroke-width="1.4" stroke-opacity="0.48"/>
+          <line id="ltClockHourHand" x1="18" y1="20" x2="18" y2="14.5" stroke-width="1.9"/>
+          <line id="ltClockMinHand" x1="18" y1="20" x2="22" y2="20" stroke-width="1.6"/>
+          <circle cx="18" cy="20" r="1.2" fill="currentColor"/>
+        </svg>
+      </button>
+      <button class="pill-item" data-view="search" data-index="2" aria-label="Search">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
+      </button>
+      <button class="pill-item" data-view="library" data-index="3" aria-label="Library">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="3.5" height="16" rx="1"/><rect x="10" y="4" width="3.5" height="16" rx="1"/><line x1="16.5" y1="4.5" x2="20.5" y2="19.5"/></svg>
+      </button>
+      <button class="pill-item" data-view="profile" data-index="4" aria-label="Profile">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+      </button>
     </nav>
   </div>
 
@@ -2267,46 +2572,108 @@ body.morning-mode .profile-card-face.front::before {
     </aside>
   </div>
 
-  <!-- WELCOME SCREEN -->
+  <!-- WELCOME SCREEN (ANIMATED STEP-BY-STEP ONBOARDING: ARTIST VS ARMY) -->
   <div id="welcomeScreen" class="welcome-screen">
     <canvas id="welcomeParticleCanvas"></canvas>
     <div class="welcome-top-brand">
       <div class="welcome-mini-logo" style="background:#0d0d0d;"><img src="logo-dark.png" onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src='assets/logo-dark.png';}else{this.onerror=null;this.src='app-icon.png';}" alt="LostSound"></div>
       <div class="welcome-top-name">LOST SOUND</div>
     </div>
+
     <div class="welcome-bottom-block">
-      <h1 class="welcome-title">Welcome</h1>
-      <p class="welcome-sub">Sign in with Username & Password or Google to stream, message, and create playlists.</p>
-
-      <div class="auth-mode-tabs">
-        <button type="button" id="authTabLogin" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('login')">Login</button>
-        <button type="button" id="authTabRegister" class="auth-mode-tab" onclick="switchWelcomeAuthTab('register')">Register</button>
-        <button type="button" id="authTabForgot" class="auth-mode-tab" onclick="switchWelcomeAuthTab('forgot')">Forgot Password</button>
+      <!-- STEP 1: CHOOSE ARTIST OR ARMY -->
+      <div id="welcomeStepRole" class="welcome-step active">
+        <h1 class="welcome-title" data-i18n="welcome_title">Welcome</h1>
+        <p class="welcome-sub" data-i18n="choose_role_sub">Choose how you want to join Lost Sound.</p>
+        <div class="role-choice-grid" style="margin-bottom:16px;">
+          <div class="role-choice-card" onclick="chooseOnboardingRole('artist')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin:0 auto;"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            <h3 data-i18n="role_artist">Artist</h3>
+            <p data-i18n="role_artist_desc">Upload music & albums, earn from streams & build your channel.</p>
+          </div>
+          <div class="role-choice-card" onclick="chooseOnboardingRole('army')">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin:0 auto;"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+            <h3 data-i18n="role_army">Army</h3>
+            <p data-i18n="role_army_desc">Stream music, follow artists, make playlists & join Lost Time.</p>
+          </div>
+        </div>
+        <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn" style="height:44px;margin-bottom:10px;" data-i18n="continue_guest">Continue as Guest</button>
       </div>
 
-      <div id="authLoginForm">
-        <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Email">
-        <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
-        <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handlePasswordLogin()">Sign In</button>
+      <!-- STEP 2A: ARTIST SPECIALTIES & BIO -->
+      <div id="welcomeStepArtistArts" class="welcome-step">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepRole')">← Back</button>
+          <span class="hero-meta-top" style="color:var(--gold);margin:0;">ARTIST SPECIALTIES</span>
+          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepAuth')">Skip</button>
+        </div>
+        <h2 style="font-size:21px;font-weight:900;margin-bottom:6px;" data-i18n="select_arts">Select Your Arts & Instruments</h2>
+        <div id="onboardingArtistArtsGrid" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:175px;overflow-y:auto;padding:4px 0;margin-bottom:10px;"></div>
+        <input id="onboardingArtistBioInput" class="welcome-input" type="text" placeholder="Short Channel Bio (Optional)">
+        <button type="button" class="welcome-google-btn" style="height:46px;margin-bottom:10px;" onclick="confirmOnboardingArtistArts()" data-i18n="continue_btn">Continue</button>
       </div>
 
-      <div id="authRegisterForm" style="display:none;">
-        <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Choose Username (e.g. amirtalles)">
-        <input id="regEmailInput" class="welcome-input" type="email" placeholder="Email Address (for password recovery)">
-        <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Create Password (min 6 chars)">
-        <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handlePasswordRegister()">Create Account</button>
+      <!-- STEP 2B: ARMY (LISTENER) PLAN SELECTION (FREE VS PREMIUM COMING SOON) -->
+      <div id="welcomeStepArmyPlan" class="welcome-step">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepRole')">← Back</button>
+          <span class="hero-meta-top" style="color:var(--gold);margin:0;">ARMY ACCESS</span>
+          <span style="width:46px;"></span>
+        </div>
+        <h2 style="font-size:22px;font-weight:900;margin-bottom:6px;" data-i18n="choose_plan">Choose Listener Plan</h2>
+        <div class="role-choice-grid" style="margin-bottom:14px;">
+          <div class="role-choice-card" style="border-color:rgba(255,255,255,0.45);" onclick="goToWelcomeStep('welcomeStepAuth')">
+            <h3 data-i18n="plan_free">Free</h3>
+            <p data-i18n="plan_free_desc">Unlimited streaming, playlists & Lost Time access.</p>
+          </div>
+          <div class="role-choice-card coming-soon-card">
+            <span class="coming-soon-ribbon">Coming Soon</span>
+            <h3 data-i18n="plan_sub">Subscription</h3>
+            <p data-i18n="plan_sub_desc">Ad-free Hi-Fi audio & exclusive drops.</p>
+          </div>
+        </div>
       </div>
 
-      <div id="authForgotForm" style="display:none;">
-        <input id="forgotIdentityInput" class="welcome-input" type="text" placeholder="Enter your Username or Gmail">
-        <button type="button" class="welcome-google-btn" style="height:48px;margin-bottom:10px;" onclick="handleForgotPassword()">Send Reset / Temp Password</button>
+      <!-- STEP 3: AUTH METHODS (CLEAN GOOGLE + COLLAPSIBLE USERNAME/PASSWORD) -->
+      <div id="welcomeStepAuth" class="welcome-step">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep(pendingOnboardingRole==='army' ? 'welcomeStepArmyPlan' : 'welcomeStepArtistArts')">← Back</button>
+          <span id="welcomeAuthRoleTag" class="hero-meta-top" style="color:var(--gold);margin:0;">REGISTER AS ARTIST</span>
+          <span style="width:46px;"></span>
+        </div>
+        <h1 id="welcomeAuthHeading" class="welcome-title" style="font-size:26px;margin-bottom:14px;">Register as Artist</h1>
+
+        <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn" style="height:50px;margin-bottom:10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+          <span data-i18n="continue_google">Continue with Google</span>
+        </button>
+
+        <button type="button" id="togglePasswordAuthBtn" class="welcome-guest-btn" style="height:46px;margin-bottom:10px;" onclick="togglePasswordAuthBox()" data-i18n="signin_username_pass">Sign In / Register with Password</button>
+
+        <div id="collapsiblePasswordAuthBox" style="display:none;margin-bottom:10px;">
+          <div class="auth-mode-tabs">
+            <button type="button" id="authTabLogin" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('login')">Login</button>
+            <button type="button" id="authTabRegister" class="auth-mode-tab" onclick="switchWelcomeAuthTab('register')">Register</button>
+            <button type="button" id="authTabForgot" class="auth-mode-tab" onclick="switchWelcomeAuthTab('forgot')">Forgot</button>
+          </div>
+          <div id="authLoginForm">
+            <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Email">
+            <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
+            <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handlePasswordLogin()">Sign In</button>
+          </div>
+          <div id="authRegisterForm" style="display:none;">
+            <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Choose Username">
+            <input id="regEmailInput" class="welcome-input" type="email" placeholder="Email Address (recovery)">
+            <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Password (min 6 chars)">
+            <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handlePasswordRegister()">Create Account</button>
+          </div>
+          <div id="authForgotForm" style="display:none;">
+            <input id="forgotIdentityInput" class="welcome-input" type="text" placeholder="Username or Gmail">
+            <button type="button" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handleForgotPassword()">Send Reset Link</button>
+          </div>
+        </div>
       </div>
 
-      <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn" style="height:48px;background:rgba(255,255,255,0.14);color:#ffffff;border:1px solid rgba(255,255,255,0.22);">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-        <span>Continue with Google</span>
-      </button>
-      <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn" style="height:44px;margin-bottom:12px;">Continue as Guest</button>
       <div class="welcome-legal">
         By continuing, you agree to our
         <button type="button" onclick="openLegalModal('terms')">Terms of Service</button> and
@@ -2382,10 +2749,14 @@ body.morning-mode .profile-card-face.front::before {
       <div id="capcutLiveSubtitle" class="capcut-live-subtitle">Drag blocks below to sync lyrics</div>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;">
-      <button type="button" id="capcutPlayToggleBtn" class="small-btn" style="background:#ffffff;color:#000000;" onclick="toggleCapCutAudioPlay()">Play / Pause</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:5px;">
+        <button type="button" class="small-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="nudgeCapCutTime(-1)">−1s</button>
+        <button type="button" id="capcutPlayToggleBtn" class="small-btn" style="background:#ffffff;color:#000000;" onclick="toggleCapCutAudioPlay()">Play / Pause</button>
+        <button type="button" class="small-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="nudgeCapCutTime(1)">+1s</button>
+      </div>
       <span id="capcutTimeDisplay" style="font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;">0:00 / 0:00</span>
-      <button type="button" class="small-btn" onclick="addCapCutLyricClip()">+ Add Line</button>
+      <button type="button" class="small-btn" style="background:#2563eb;color:#fff;border-color:#60a5fa;" onclick="addCapCutLyricClip()">+ Add Text</button>
     </div>
 
     <div id="capcutSelectedEditRow" style="display:none;gap:6px;align-items:center;margin-bottom:8px;">
@@ -2398,7 +2769,11 @@ body.morning-mode .profile-card-face.front::before {
         <div id="capcutPlayhead" class="capcut-playhead" style="left:20px;"></div>
       </div>
     </div>
-    <p style="font-size:10.5px;color:rgba(255,255,255,0.6);text-align:center;margin-top:6px;">Tap a blue lyric clip to edit text • Drag center to move • Drag white side handles with finger to resize duration</p>
+    <div class="capcut-wave-box" id="capcutWaveBox">
+      <canvas id="capcutWaveformCanvas" width="600" height="80"></canvas>
+      <div id="capcutWaveWindow" class="capcut-wave-window" style="left:0px;"></div>
+    </div>
+    <p style="font-size:10px;color:rgba(255,255,255,0.6);text-align:center;margin-top:6px;">Drag on the waveform to scrub anywhere in the song • Tap −1s / +1s for precision • Tap + Add Text</p>
   </div>
 
 
@@ -2446,16 +2821,19 @@ body.morning-mode .profile-card-face.front::before {
     </div>
   </div>
 
-  <!-- LOST WALLET WITHDRAW MODAL (MIN $50) -->
+  <!-- LOST WALLET CASH OUT TICKET MODAL -->
   <div id="walletWithdrawOverlay" class="modal-sheet-overlay" onclick="if(event.target.id==='walletWithdrawOverlay') closeWalletWithdrawModal()">
     <div class="track-options-box">
-      <div class="hero-meta-top">LOST WALLET • PAYOUT</div>
-      <h3 style="font-size:18px;font-weight:900;margin-bottom:6px;">Withdraw Stream Earnings</h3>
-      <p style="font-size:11.5px;color:var(--gray);margin-bottom:12px;">Minimum withdrawal threshold: <strong>$50.00</strong> (10% tax applies on payout).</p>
-      <div class="field"><label>AMOUNT TO WITHDRAW ($ USD)</label><input id="walletWithdrawAmountInput" type="number" min="50" step="1" placeholder="50"></div>
-      <div class="field"><label>YOUR BANK CARD NUMBER</label><input id="walletWithdrawCardInput" type="text" placeholder="6037-XXXX-XXXX-XXXX"></div>
-      <button type="button" class="primary-btn" onclick="submitWalletWithdrawRequest()">REQUEST WITHDRAWAL</button>
-      <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeWalletWithdrawModal()">Cancel</button>
+      <div class="hero-meta-top" data-i18n="cashout_ticket">LOST WALLET • CASH OUT</div>
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:6px;" data-i18n="withdraw_title">Withdraw Stream Earnings</h3>
+      <p id="walletMinCashoutNotice" style="font-size:11.5px;color:var(--gray);margin-bottom:10px;">Minimum cash out: <strong>$50.00</strong> (10% tax applies).</p>
+      <div id="cashoutModalProgressHost" style="margin-bottom:12px;"></div>
+      <div class="field"><label data-i18n="channel_name">CHANNEL NAME *</label><input id="walletWithdrawChannelInput" type="text" placeholder="Your Artist Channel"></div>
+      <div class="field"><label data-i18n="phone_number">PHONE NUMBER (شماره تماس) *</label><input id="walletWithdrawPhoneInput" type="tel" placeholder="09XXXXXXXXX"></div>
+      <div class="field"><label data-i18n="bank_card">YOUR BANK CARD NUMBER *</label><input id="walletWithdrawCardInput" type="text" placeholder="6037-XXXX-XXXX-XXXX"></div>
+      <div class="field"><label data-i18n="withdraw_amount">AMOUNT TO WITHDRAW ($ USD) *</label><input id="walletWithdrawAmountInput" type="number" step="1" placeholder="50"></div>
+      <button type="button" class="primary-btn" onclick="submitWalletWithdrawRequest()" data-i18n="submit_cashout">SUBMIT CASH OUT TICKET</button>
+      <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeWalletWithdrawModal()" data-i18n="cancel">Cancel</button>
     </div>
   </div>
 
@@ -2479,6 +2857,23 @@ body.morning-mode .profile-card-face.front::before {
 
       <button type="button" class="legal-close-btn" style="margin-top:8px;" onclick="saveMusicianSkillsAndBio()">Save to Channel</button>
     </div>
+  </div>
+
+
+  <!-- FULLSCREEN FROSTED-GLASS UPLOAD OVERLAY (RED PILL RING + REAL ETA + MB) -->
+  <div id="glassUploadOverlay" class="glass-upload-overlay">
+    <div class="red-pill-loader-box">
+      <svg class="red-pill-loader-svg" viewBox="0 0 264 102">
+        <rect x="6" y="6" width="252" height="90" rx="45" ry="45" fill="#0b0b0d" stroke="rgba(255,255,255,0.14)" stroke-width="8"/>
+        <rect id="glassUploadRedPath" x="6" y="6" width="252" height="90" rx="45" ry="45" fill="none" stroke="#ff2a3c" stroke-width="8" stroke-linecap="round" stroke-dasharray="606" stroke-dashoffset="606" style="filter:drop-shadow(0 0 10px rgba(255,42,60,0.65));transition:stroke-dashoffset 0.2s linear;"/>
+      </svg>
+      <div class="red-pill-inner-text">
+        <span id="glassUploadEtaNum" class="red-pill-num">0</span>
+        <span id="glassUploadEtaUnit" class="red-pill-unit">Seconds</span>
+      </div>
+    </div>
+    <div id="glassUploadMetaText" class="glass-upload-submeta">0.0 MB / 0.0 MB • 0%</div>
+    <button type="button" class="small-btn" style="background:rgba(255,42,60,0.22);color:#ff6b78;border-color:rgba(255,42,60,0.5);padding:8px 20px;" onclick="cancelActiveUpload(); closeGlassUploadOverlay();" data-i18n="cancel">Cancel</button>
   </div>
 
 <audio id="audio" preload="none"></audio>
@@ -8179,6 +8574,1004 @@ renderArtistChannel = async function(id){
     else heroMeta.appendChild(infoWrap);
   }
 };
+
+</script>
+<script>
+
+/* ==========================================================================
+   V4 MASTER ENGINE (ALL 15 REQUESTED UPGRADES):
+   1. Lost Wallet Story Creator + 3D Flip Back Fix + Full Cash Out Ticket
+   2. Horizontal Swipe Isolation on Carousels
+   3. All Artists ("More") Accurate Ranked Play Counts
+   4. Clean Collapsible Password Auth + Complete Bilingual (FA / EN) UI
+   5. Step-by-Step Animated Welcome Onboarding (Artist vs Army)
+   6. Global Play/Pause Button Sync Across All Sections + Mini-Player Close
+   7. CapCut Real Audio Waveform Scroller + -1s / +1s Precision Nudge
+   8. Persistent Dismissible (X) Follow Suggestions + Auto-Active Artists
+   9. Seamless Header Swap (Back replaces Hamburger with zero gap)
+   10. Compact Collapsible Bio & Specialties on Artist Channel ("More")
+   11. Compact Number Formatting (K / M / B) Across Entire App
+   12. Admin-Configurable Min Cash Out Threshold + Full Ticket Settlement
+   13. Dual Neon Ring Progress Pills (Green Cashout % + Purple 0-100K Plays)
+   14. Live Real-Time Clock Inside Lost Time Bottom Nav Icon
+   15. Fullscreen Frosted-Glass Red Pill Upload Overlay + Wake Lock
+   ========================================================================== */
+
+// --- 11. COMPACT NUMBER FORMATTER (K / M / B) ---
+function formatCompactNum(num){
+  const n = Number(num || 0);
+  if (!isFinite(n)) return "0";
+  if (n >= 1e9) return (n / 1e9).toFixed(n % 1e9 === 0 ? 0 : 1).replace(/\.0$/, "") + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1).replace(/\.0$/, "") + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(n % 1e3 === 0 ? 0 : 1).replace(/\.0$/, "") + "K";
+  return String(Math.floor(n));
+}
+
+// --- 14. LIVE REAL-TIME CLOCK HANDS INSIDE LOST TIME NAV ICON ---
+function updateLostTimeClockIcon(){
+  const now = new Date();
+  const hrs = now.getHours() % 12;
+  const mins = now.getMinutes();
+  const hrDeg = (hrs + mins / 60) * 30;
+  const minDeg = mins * 6;
+  const hrRad = (hrDeg - 90) * Math.PI / 180;
+  const minRad = (minDeg - 90) * Math.PI / 180;
+  const cx = 18, cy = 20;
+  const hrHand = document.getElementById("ltClockHourHand");
+  const minHand = document.getElementById("ltClockMinHand");
+  if (hrHand) {
+    hrHand.setAttribute("x2", (cx + Math.cos(hrRad) * 4.6).toFixed(2));
+    hrHand.setAttribute("y2", (cy + Math.sin(hrRad) * 4.6).toFixed(2));
+  }
+  if (minHand) {
+    minHand.setAttribute("x2", (cx + Math.cos(minRad) * 6.8).toFixed(2));
+    minHand.setAttribute("y2", (cy + Math.sin(minRad) * 6.8).toFixed(2));
+  }
+}
+setInterval(updateLostTimeClockIcon, 1000);
+document.addEventListener("DOMContentLoaded", updateLostTimeClockIcon);
+
+// --- 2. FIX HORIZONTAL SWIPE ISOLATION ON HORIZONTAL SCROLL CAROUSELS ---
+setupHorizontalSwipeNavigation = function(){
+  let startX = 0, startY = 0, tracking = false;
+  const area = document.getElementById("swipeMainArea");
+  if (!area) return;
+
+  area.addEventListener("touchstart", (e) => {
+    if (e.target.closest(".home-hscroll, #libraryCoverflowWrap, .capcut-timeline-wrap, .capcut-wave-box, input, textarea, select")) {
+      tracking = false;
+      return;
+    }
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    tracking = true;
+  }, { passive: true });
+
+  area.addEventListener("touchend", (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 2.0) {
+      const currentView = document.querySelector(".view.active")?.id || "home";
+      const idx = MAIN_VIEWS_ORDER.indexOf(currentView);
+      if (idx === -1) return;
+      if (dx < 0 && idx < MAIN_VIEWS_ORDER.length - 1) navigate(MAIN_VIEWS_ORDER[idx + 1]);
+      else if (dx > 0 && idx > 0) navigate(MAIN_VIEWS_ORDER[idx - 1]);
+    }
+  }, { passive: true });
+};
+
+// --- 4. COMPLETE BILINGUAL TRANSLATION (FA / EN) ACROSS ENTIRE SITE ---
+Object.assign(I18N_DICT.en, {
+  welcome_title: "Welcome",
+  choose_role_sub: "Choose how you want to join Lost Sound.",
+  role_artist: "Artist",
+  role_artist_desc: "Upload music & albums, earn from streams & build your channel.",
+  role_army: "Army",
+  role_army_desc: "Stream music, follow artists, make playlists & join Lost Time.",
+  continue_guest: "Continue as Guest",
+  select_arts: "Select Your Arts & Instruments",
+  continue_btn: "Continue",
+  choose_plan: "Choose Listener Plan",
+  plan_free: "Free",
+  plan_free_desc: "Unlimited streaming, playlists & Lost Time access.",
+  plan_sub: "Subscription",
+  plan_sub_desc: "Ad-free Hi-Fi audio & exclusive drops.",
+  continue_google: "Continue with Google",
+  signin_username_pass: "Sign In / Register with Password",
+  synced_lyrics_studio: "SYNCED LYRICS STUDIO",
+  open_lyrics_editor: "Open Editor",
+  cashout_goal: "Cash Out",
+  plays_100k: "0 / 100K",
+  cashout_ticket: "LOST WALLET • CASH OUT",
+  withdraw_title: "Withdraw Stream Earnings",
+  channel_name: "CHANNEL NAME *",
+  phone_number: "PHONE NUMBER *",
+  bank_card: "YOUR BANK CARD NUMBER *",
+  withdraw_amount: "AMOUNT TO WITHDRAW ($ USD) *",
+  submit_cashout: "SUBMIT CASH OUT TICKET",
+  cancel: "Cancel"
+});
+
+Object.assign(I18N_DICT.fa, {
+  welcome_title: "خوش آمدید",
+  choose_role_sub: "نحوه عضویت خود در لاست ساند را انتخاب کنید.",
+  role_artist: "آرتیست",
+  role_artist_desc: "انتشار موزیک و آلبوم، کسب درآمد از استریم و ساخت چنل.",
+  role_army: "آرمی (شنونده)",
+  role_army_desc: "شنیدن موزیک، دنبال کردن آرتیست‌ها، پلی‌لیست و لاست تایم.",
+  continue_guest: "ادامه به عنوان مهمان",
+  select_arts: "هنرها و سازهای خود را انتخاب کنید",
+  continue_btn: "ادامه",
+  choose_plan: "انتخاب پلن شنونده",
+  plan_free: "رایگان",
+  plan_free_desc: "پخش نامحدود، ساخت پلی‌لیست و فعالیت در لاست تایم.",
+  plan_sub: "خرید اشتراک",
+  plan_sub_desc: "پخش بدون تبلیغ و کیفیت استودیویی.",
+  continue_google: "ورود با گوگل",
+  signin_username_pass: "ورود / ثبت‌نام با نام کاربری و رمز",
+  synced_lyrics_studio: "استودیو زیرنویس هماهنگ",
+  open_lyrics_editor: "باز کردن ادیتور",
+  cashout_goal: "تا برداشت",
+  plays_100k: "پلی از ۱۰۰K",
+  cashout_ticket: "لاست ولت • ثبت درخواست برداشت",
+  withdraw_title: "برداشت درآمد استریم",
+  channel_name: "نام چنل آرتیستی *",
+  phone_number: "شماره تماس *",
+  bank_card: "شماره کارت بانکی شما *",
+  withdraw_amount: "مبلغ برداشت (دلار) *",
+  submit_cashout: "ثبت تیکت برداشت",
+  cancel: "انصراف"
+});
+
+const _origSetAppLanguageV4 = setAppLanguage;
+setAppLanguage = function(lang){
+  _origSetAppLanguageV4(lang);
+  const isFa = lang === "fa";
+  const tabMap = {
+    profTabTracks: isFa ? "آثار" : "Tracks",
+    profTabPlaylists: isFa ? "پلی‌لیست‌ها" : "Playlists",
+    profTabTweets: isFa ? "لاست تایم" : "Lost Time",
+    profTabDonations: isFa ? "خریدها" : "Purchases",
+    profTabAdmin: isFa ? "پنل مدیر" : "Admin Panel",
+    publishButton: isFa ? "انتشار اثر" : "PUBLISH",
+    saveProfileButton: isFa ? "ذخیره پروفایل" : "SAVE PROFILE",
+    authMenuButton: currentUser ? (isFa ? "خروج از حساب" : "Logout") : (isFa ? "ورود / ثبت‌نام" : "Register / Login")
+  };
+  Object.entries(tabMap).forEach(([id, txt]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+  const searchInp = document.getElementById("searchInput");
+  if (searchInp) searchInp.placeholder = isFa ? "دنبال چه موزیک یا آرتیستی هستی؟" : "What do you want to listen to?";
+};
+
+// --- 5. ANIMATED STEP-BY-STEP WELCOME ONBOARDING (ARTIST VS ARMY) ---
+let pendingOnboardingRole = "artist";
+let pendingOnboardingArts = [];
+
+function goToWelcomeStep(stepId){
+  document.querySelectorAll("#welcomeScreen .welcome-step").forEach(s => s.classList.remove("active"));
+  document.getElementById(stepId)?.classList.add("active");
+}
+
+function chooseOnboardingRole(role){
+  pendingOnboardingRole = role;
+  const isFa = (localStorage.getItem("ls_app_lang") || "en") === "fa";
+  const heading = document.getElementById("welcomeAuthHeading");
+  const tag = document.getElementById("welcomeAuthRoleTag");
+  if (role === "artist") {
+    if (heading) heading.textContent = isFa ? "ثبت‌نام به عنوان آرتیست" : "Register as Artist";
+    if (tag) tag.textContent = isFa ? "حساب آرتیست" : "REGISTER AS ARTIST";
+    renderOnboardingArtistArts();
+    goToWelcomeStep("welcomeStepArtistArts");
+  } else {
+    if (heading) heading.textContent = isFa ? "ثبت‌نام به عنوان شنونده" : "Register as Listener";
+    if (tag) tag.textContent = isFa ? "حساب آرمی / شنونده" : "REGISTER AS LISTENER";
+    goToWelcomeStep("welcomeStepArmyPlan");
+  }
+  savePendingOnboardingState();
+}
+
+function renderOnboardingArtistArts(){
+  const box = document.getElementById("onboardingArtistArtsGrid");
+  if (!box) return;
+  box.innerHTML = MUSICIAN_SPECIALTIES.map(sp => {
+    const active = pendingOnboardingArts.includes(sp.id);
+    return `<button type="button" class="cat-chip" style="${active ? "background:#fff;color:#000;border-color:#fff;" : "background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.2);"}" onclick="toggleOnboardingArt('${sp.id}')">${sp.label}</button>`;
+  }).join("");
+}
+
+function toggleOnboardingArt(spId){
+  const idx = pendingOnboardingArts.indexOf(spId);
+  if (idx >= 0) pendingOnboardingArts.splice(idx, 1);
+  else pendingOnboardingArts.push(spId);
+  renderOnboardingArtistArts();
+  savePendingOnboardingState();
+}
+
+function confirmOnboardingArtistArts(){
+  savePendingOnboardingState();
+  goToWelcomeStep("welcomeStepAuth");
+}
+
+function savePendingOnboardingState(){
+  const bio = document.getElementById("onboardingArtistBioInput")?.value.trim() || "";
+  try {
+    localStorage.setItem("ls_pending_onboarding", JSON.stringify({
+      role: pendingOnboardingRole === "army" ? "listener" : "musician",
+      specialties: pendingOnboardingArts,
+      bio
+    }));
+  } catch (e) {}
+}
+
+function togglePasswordAuthBox(){
+  const box = document.getElementById("collapsiblePasswordAuthBox");
+  if (!box) return;
+  box.style.display = box.style.display === "none" ? "block" : "none";
+}
+
+// Auto-apply pending onboarding selection right after login/signup (Google or Password)
+const _origCheckSessionV4 = checkSession;
+checkSession = async function(){
+  await _origCheckSessionV4();
+  if (!currentUser) return;
+  const rawPending = localStorage.getItem("ls_pending_onboarding");
+  if (rawPending) {
+    try {
+      const pend = JSON.parse(rawPending);
+      const role = pend.role === "listener" ? "listener" : "musician";
+      const displayName = currentProfile?.display_name || currentUser.email.split("@")[0];
+      const username = currentProfile?.username || currentUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
+      await supabaseClient.from("profiles").upsert({
+        id: currentUser.id,
+        display_name: displayName,
+        username,
+        account_role: role,
+        specialties: Array.isArray(pend.specialties) ? pend.specialties : [],
+        bio: pend.bio || ""
+      });
+      if (role === "musician") {
+        const { data: ex } = await supabaseClient.from("artists").select("id").eq("user_id", currentUser.id).maybeSingle();
+        if (!ex) {
+          await supabaseClient.from("artists").insert({
+            user_id: currentUser.id, name: displayName, username, avatar_url: currentProfile?.avatar_url || null, bio: pend.bio || ""
+          });
+        } else if (pend.bio) {
+          await supabaseClient.from("artists").update({ bio: pend.bio }).eq("user_id", currentUser.id);
+        }
+      } else {
+        await supabaseClient.from("artists").delete().eq("user_id", currentUser.id);
+      }
+      if (currentProfile) {
+        currentProfile.account_role = role;
+        currentProfile.specialties = Array.isArray(pend.specialties) ? pend.specialties : [];
+        currentProfile.bio = pend.bio || "";
+      }
+      localStorage.setItem("ls_role_chosen_" + currentUser.id, role);
+      localStorage.removeItem("ls_pending_onboarding");
+      document.getElementById("roleSelectOverlay")?.classList.remove("open");
+      await loadArtists();
+      applyRoleRestrictions();
+      renderProfile();
+      renderHomeShelves();
+    } catch (e) {}
+  }
+};
+
+// --- 6. GLOBAL PLAY / PAUSE BUTTON SYNC ACROSS EVERY SECTION ---
+function syncAllPlayButtonsUI(){
+  const activeId = (currentIndex >= 0 && tracks[currentIndex]) ? String(tracks[currentIndex].id) : "";
+  const isPlaying = Boolean(activeId && !audio.paused);
+  document.querySelectorAll("[data-play-track-id]").forEach(btn => {
+    const tid = String(btn.dataset.playTrackId || "");
+    btn.innerHTML = (isPlaying && tid === activeId) ? SVG_PAUSE_SM : SVG_PLAY_SM;
+  });
+}
+
+const _origTrackRowHTMLV4 = trackRowHTML;
+trackRowHTML = function(t, i, showOwnerPublishBtn = false){
+  const htmlStr = _origTrackRowHTMLV4(t, i, showOwnerPublishBtn);
+  // Inject data-play-track-id and compact play counts (K/M/B)
+  return htmlStr
+    .replace(`data-play-index="${i}"`, `data-play-index="${i}" data-play-track-id="${t.id}"`)
+    .replace(`${Number(t.plays||0).toLocaleString()} plays`, `${formatCompactNum(t.plays)} plays`);
+};
+
+const _origStopMiniV4 = stopAndCloseMiniPlayer;
+stopAndCloseMiniPlayer = function(){
+  _origStopMiniV4();
+  syncAllPlayButtonsUI();
+};
+
+audio.addEventListener("play", syncAllPlayButtonsUI);
+audio.addEventListener("pause", syncAllPlayButtonsUI);
+audio.addEventListener("ended", syncAllPlayButtonsUI);
+
+// Update Top 20 Month rows to also carry data-play-track-id & compact play numbers
+renderTop20MonthSection = function(){
+  const box = document.getElementById("top20MonthList");
+  const label = document.getElementById("top20MonthLabel");
+  if (!box) return;
+
+  const now = new Date();
+  const curYear = now.getFullYear(), curMonth = now.getMonth();
+  const currentMonthTracks = tracks.filter(t => t.rawCreatedAt && new Date(t.rawCreatedAt).getFullYear() === curYear && new Date(t.rawCreatedAt).getMonth() === curMonth);
+  let targetYear = curYear, targetMonth = curMonth;
+  if (currentMonthTracks.length === 0) {
+    targetMonth = curMonth === 0 ? 11 : curMonth - 1;
+    targetYear = curMonth === 0 ? curYear - 1 : curYear;
+  }
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (label) label.textContent = `${monthNames[targetMonth]} ${targetYear}`;
+
+  const thirtyFiveDaysMs = 35 * 24 * 60 * 60 * 1000;
+  let pool = tracks.filter(t => !t.rawCreatedAt || (new Date(t.rawCreatedAt).getFullYear() === targetYear && new Date(t.rawCreatedAt).getMonth() === targetMonth) || (now - new Date(t.rawCreatedAt) <= thirtyFiveDaysMs));
+  if (!pool.length) pool = [...tracks];
+
+  const top20 = [...pool].sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0)).slice(0, 20);
+  box.innerHTML = top20.map((t, idx) => {
+    const gIdx = tracks.indexOf(t);
+    const isPlaying = currentIndex === gIdx && !audio.paused;
+    return `
+      <div class="top20-row">
+        <div class="top20-rank ${idx < 3 ? "gold" : ""}">#${idx + 1}</div>
+        <img src="${safeURL(t.cover)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover;" alt="" loading="lazy">
+        <button class="track-play-btn" style="width:34px;height:34px;" data-play-track-id="${t.id}" onclick="if(currentIndex===${gIdx} && !audio.paused) audio.pause(); else playIndex(${gIdx})">${isPlaying ? SVG_PAUSE_SM : SVG_PLAY_SM}</button>
+        <div class="track-meta" onclick="playIndex(${gIdx})">
+          <h4>${escapeHTML(t.title)}</h4>
+          <div class="artist-name">${escapeHTML(t.artist)} • ${formatCompactNum(t.plays)} plays</div>
+        </div>
+        <button class="track-more-btn" onclick="openTrackOptions(tracks[${gIdx}])">${SVG_DOTS_V}</button>
+      </div>
+    `;
+  }).join("");
+};
+
+// Compact K/M/B on Artist Cards & Lost Time Posts (likes, views, replies)
+artistShelfCardHTML = function(a, rankIndex = -1){
+  const rankBadge = (rankIndex >= 0)
+    ? `<span class="artist-rank-pill ${rankIndex < 3 ? "top3" : ""}">#${rankIndex + 1}</span>`
+    : "";
+  return `
+    <div class="artist-shelf-card" onclick="navigate('artist', { artistId: '${a.id}' })">
+      <div class="artist-avatar-wrap">
+        <div class="artist-shelf-avatar" style="width:100%;height:100%;">
+          ${a.avatar ? `<img src="${safeURL(a.avatar)}" alt="" loading="lazy">` : escapeHTML((a.name || "A")[0].toUpperCase())}
+        </div>
+        ${rankBadge}
+      </div>
+      <div class="artist-shelf-tag">Artist • ${formatCompactNum(a.totalPlays || 0)} plays</div>
+      <div class="artist-shelf-name">${escapeHTML(a.name)}</div>
+    </div>
+  `;
+};
+
+const _origTweetCardHTMLV4 = tweetCardHTML;
+tweetCardHTML = function(tw){
+  let h = _origTweetCardHTMLV4(tw);
+  h = h.replace(`<span>${Number(tw.likesCount || 0)}</span>`, `<span>${formatCompactNum(tw.likesCount || 0)}</span>`);
+  h = h.replace(`id="tweet-rep-count-${tw.id}">${Number(tw.repliesCount || 0)}</span>`, `id="tweet-rep-count-${tw.id}">${formatCompactNum(tw.repliesCount || 0)}</span>`);
+  h = h.replace(`id="tweet-view-count-${tw.id}">${Number(tw.viewsCount || 0).toLocaleString()}</span>`, `id="tweet-view-count-${tw.id}">${formatCompactNum(tw.viewsCount || 0)}</span>`);
+  if (tw.attachedTrackId) {
+    h = h.replace(`class="tm-play-circle"`, `class="tm-play-circle" data-play-track-id="${tw.attachedTrackId}"`);
+  }
+  return h;
+};
+
+// Fetch real reply counts when loading tweets
+const _origLoadTweetsBatchV4 = loadTweetsBatch;
+loadTweetsBatch = async function(reset = false){
+  await _origLoadTweetsBatchV4(reset);
+  try {
+    const ids = tweets.map(t => t.id).filter(Boolean);
+    if (!ids.length) return;
+    const { data } = await supabaseClient.from("tweet_replies").select("tweet_id").in("tweet_id", ids);
+    if (data) {
+      const counts = new Map();
+      data.forEach(r => counts.set(String(r.tweet_id), (counts.get(String(r.tweet_id)) || 0) + 1));
+      tweets.forEach(tw => { tw.repliesCount = counts.get(String(tw.id)) || 0; });
+      renderTweetsFeed();
+    }
+  } catch (e) {}
+};
+
+// --- 8. PERSISTENT DISMISSIBLE (X) SUGGESTED ARTISTS + YOUR ARTISTS TRACKS UNDERNEATH ---
+function dismissFollowSuggestBox(){
+  localStorage.setItem("ls_hide_follow_suggest", "1");
+  renderYourArtistsSection();
+}
+
+renderYourArtistsSection = function(){
+  const box = document.getElementById("yourArtistsFeedList");
+  if (!box) return;
+  const followedUserIds = [...subscribedChannels];
+  const suggestDismissed = localStorage.getItem("ls_hide_follow_suggest") === "1";
+  const ranked = getRankedArtists().slice(0, 12);
+
+  let htmlOut = "";
+
+  if (!suggestDismissed && ranked.length) {
+    htmlOut += `
+      <div style="position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:10.5px;font-weight:900;letter-spacing:0.12em;color:var(--gray);text-transform:uppercase;">Suggested Artists to Follow</span>
+          <button type="button" onclick="dismissFollowSuggestBox()" style="width:24px;height:24px;border-radius:50%;background:var(--paper-sub);color:var(--gray);font-size:12px;display:grid;place-items:center;" aria-label="Dismiss">✕</button>
+        </div>
+        <div class="home-hscroll">
+          ${ranked.map(a => {
+            const isSub = subscribedChannels.has(String(a.userId));
+            return `
+              <div class="artist-shelf-card" style="width:104px;align-items:center;text-align:center;">
+                <div class="artist-shelf-avatar" style="width:82px;height:82px;" onclick="navigate('artist', { artistId: '${a.id}' })">
+                  ${a.avatar ? `<img src="${safeURL(a.avatar)}" alt="">` : escapeHTML((a.name || "A")[0].toUpperCase())}
+                </div>
+                <div class="artist-shelf-name" style="margin-top:6px;font-size:12px;">${escapeHTML(a.name)}</div>
+                <button type="button" class="small-btn ${isSub ? "bell-active" : ""}" style="margin-top:5px;padding:4px 10px;" onclick="toggleChannelBell('${a.userId}', '${escapeHTML(a.name)}'); renderYourArtistsSection();">${isSub ? "Following" : "Follow"}</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  if (followedUserIds.length) {
+    const followedTracks = tracks.filter(t => followedUserIds.includes(String(t.artistUserId)) && (t.isPublished || t.saleMode !== "free"));
+    if (followedTracks.length) {
+      htmlOut += followedTracks.slice(0, 10).map(t => trackRowHTML(t, tracks.indexOf(t))).join("");
+    } else {
+      htmlOut += `<p style="font-size:12px;color:var(--gray);padding:6px 0;">No tracks uploaded yet by your followed artists.</p>`;
+    }
+  } else if (suggestDismissed) {
+    htmlOut += `<p style="font-size:12px;color:var(--gray);padding:6px 0;">Follow artists to see their latest releases here.</p>`;
+  }
+
+  box.innerHTML = htmlOut;
+  bindTrackClicks(box);
+};
+
+// --- 3 & 9. ACCURATE RANKING IN "ALL ARTISTS" + SEAMLESS TOP-LEFT HEADER SWAP ---
+const _origApplyRouteV4 = applyRoute;
+applyRoute = async function(fromPop = true){
+  await _origApplyRouteV4(fromPop);
+  const p = new URLSearchParams(location.search);
+  const view = p.get("view") || "home";
+  const isSubView = Boolean(p.get("view") && view !== "home");
+
+  const menuBtn = document.getElementById("menuButton");
+  const backBtn = document.getElementById("siteBackButton");
+  if (menuBtn && backBtn) {
+    menuBtn.style.display = isSubView ? "none" : "grid";
+    backBtn.style.display = isSubView ? "inline-flex" : "none";
+  }
+
+  if (view === "allArtists") {
+    const g = document.getElementById("allArtistsGrid");
+    if (g) {
+      const ranked = getRankedArtists();
+      g.innerHTML = ranked.map((a, idx) => artistShelfCardHTML(a, idx)).join("");
+    }
+  }
+  syncAllPlayButtonsUI();
+};
+
+// --- 10. COMPACT COLLAPSIBLE BIO & SPECIALTIES ON ARTIST CHANNEL ("MORE") ---
+renderArtistChannel = async function(id){
+  const a = artistById(id), c = document.getElementById("artistPage");
+  if (!c) return;
+  if (!a) { c.innerHTML = "<p style='padding:20px'>Channel not found.</p>"; return; }
+
+  const mineTracks = tracks.filter(t => String(t.artistId) === String(a.id) && t.isPublished);
+  const av = a.avatar ? `<img class="channel-avatar" src="${safeURL(a.avatar)}">` : `<div class="channel-avatar artist-fallback">${(a.name||"A")[0].toUpperCase()}</div>`;
+  const isOwner = currentUser && String(a.userId) === String(currentUser.id);
+  const bellSubscribed = subscribedChannels.has(String(a.userId));
+  const userTweets = tweets.filter(tw => String(tw.userId) === String(a.userId));
+
+  const specs = Array.isArray(a.specialties) ? a.specialties : [];
+  const specLabels = specs.map(sid => MUSICIAN_SPECIALTIES.find(x => x.id === sid)?.label).filter(Boolean);
+  const combinedInfoHtml = (specLabels.length || a.bio) ? `
+    <div class="channel-bio-box">
+      <div id="channelBioCollapsible" class="channel-bio-collapsed">
+        ${specLabels.length ? `<div style="margin-bottom:4px;color:var(--black);font-weight:700;">${specLabels.map(escapeHTML).join(" • ")}</div>` : ""}
+        ${a.bio ? `<div>${escapeHTML(a.bio)}</div>` : ""}
+      </div>
+      <button type="button" class="channel-bio-more-btn" onclick="const el=document.getElementById('channelBioCollapsible'); const exp=el.classList.toggle('channel-bio-collapsed'); this.textContent=exp?'More':'Less';">More</button>
+    </div>
+  ` : "";
+
+  c.innerHTML = `
+    <div class="channel-hero">
+      ${av}
+      <div class="channel-meta" style="min-width:0;flex:1;">
+        <div class="hero-meta-top">ARTIST CHANNEL</div>
+        <h2>${escapeHTML(a.name)}</h2>
+        <div class="channel-id">@${escapeHTML(a.username || a.id)}</div>
+        ${combinedInfoHtml}
+        <div class="channel-actions">
+          ${!isOwner ? `<button class="small-btn" onclick="openMessagesView('${a.userId}')">${SVG_REPLY}<span>Message</span></button>` : ""}
+          ${!isOwner ? `<button id="channelBellBtn" class="small-btn ${bellSubscribed ? "bell-active" : ""}" onclick="toggleChannelBell('${a.userId}', '${escapeHTML(a.name)}')">${SVG_BELL}<span>${bellSubscribed ? "Subscribed" : "Notify Me"}</span></button>` : ""}
+          ${isOwner ? `<button class="small-btn" onclick="openEditProfileForm()">Edit Channel</button>` : ""}
+          <button class="small-btn" onclick="shareProfileById('${a.id}')">${SVG_SHARE_SM}<span>Share</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="profile-tabs">
+      <button id="chTabTracks" class="profile-tab-btn active" onclick="switchChannelTab('tracks')">Tracks (${mineTracks.length})</button>
+      <button id="chTabTweets" class="profile-tab-btn" onclick="switchChannelTab('tweets')">Lost Time (${userTweets.length})</button>
+    </div>
+    <div id="channelTracksSec">${mineTracks.length ? mineTracks.map(t => trackRowHTML(t, tracks.indexOf(t))).join("") : "<p style='font-size:11px;color:var(--gray)'>No tracks yet.</p>"}</div>
+    <div id="channelTweetsSec" style="display:none;">${userTweets.length ? userTweets.map(tw => tweetCardHTML(tw)).join("") : "<p style='font-size:11px;color:var(--gray)'>No Lost Time posts yet.</p>"}</div>
+    ${getArtistDiscographyHTML(a.id)}
+  `;
+  bindTrackClicks(c);
+  updateDynamicSEO("artist", a);
+};
+
+// --- 7. CAPCUT WAVEFORM DECODER + DRAGGABLE WINDOW + -1s / +1s NUDGE ---
+let capcutWaveformPeaks = [];
+
+function nudgeCapCutTime(deltaSec){
+  const next = Math.max(0, Math.min(capcutDuration, (capcutAudio.currentTime || 0) + deltaSec));
+  capcutAudio.currentTime = next;
+  const ph = document.getElementById("capcutPlayhead");
+  if (ph) ph.style.left = (next * PX_PER_SEC) + "px";
+  const wrap = document.getElementById("capcutTimelineWrap");
+  if (wrap) wrap.scrollLeft = Math.max(0, next * PX_PER_SEC - wrap.clientWidth / 2);
+  document.getElementById("capcutTimeDisplay").textContent = `${formatSeconds(next)} / ${formatSeconds(capcutDuration)}`;
+  const active = capcutClips.find(c => next >= c.start && next <= c.end);
+  document.getElementById("capcutLiveSubtitle").textContent = active ? active.text : "♪";
+  updateCapCutWaveWindow(next);
+}
+
+function updateCapCutWaveWindow(sec){
+  const box = document.getElementById("capcutWaveBox");
+  const win = document.getElementById("capcutWaveWindow");
+  if (!box || !win || !capcutDuration) return;
+  const ratio = Math.max(0, Math.min(1, sec / capcutDuration));
+  const maxLeft = Math.max(0, box.clientWidth - win.clientWidth);
+  win.style.left = (ratio * maxLeft) + "px";
+}
+
+function drawCapCutWaveform(peaks){
+  const canvas = document.getElementById("capcutWaveformCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const bars = peaks.length || 120;
+  const barW = W / bars;
+  ctx.fillStyle = "rgba(96, 165, 250, 0.82)";
+  for (let i = 0; i < bars; i++) {
+    const val = peaks[i] !== undefined ? peaks[i] : (0.2 + 0.6 * Math.abs(Math.sin(i * 0.35)));
+    const h = Math.max(6, val * (H - 12));
+    ctx.fillRect(i * barW + 1, (H - h) / 2, Math.max(2, barW - 2), h);
+  }
+}
+
+async function decodeCapCutWaveformFile(file){
+  if (!file) { drawCapCutWaveform([]); return; }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const buf = await file.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(buf);
+    const raw = decoded.getChannelData(0);
+    const numBars = 120;
+    const step = Math.max(1, Math.floor(raw.length / numBars));
+    const peaks = [];
+    for (let i = 0; i < numBars; i++) {
+      let max = 0;
+      const start = i * step;
+      for (let j = 0; j < step; j += 16) {
+        const v = Math.abs(raw[start + j] || 0);
+        if (v > max) max = v;
+      }
+      peaks.push(max);
+    }
+    capcutWaveformPeaks = peaks;
+    drawCapCutWaveform(peaks);
+    ctx.close().catch(()=>{});
+  } catch (e) {
+    drawCapCutWaveform([]);
+  }
+}
+
+const _origOpenCapCutV4 = openCapCutLyricsEditor;
+openCapCutLyricsEditor = function(){
+  _origOpenCapCutV4();
+  const aFile = document.getElementById("audioFile")?.files[0];
+  decodeCapCutWaveformFile(aFile);
+  updateCapCutWaveWindow(capcutAudio.currentTime || 0);
+};
+
+const _origSaveCapCutV4 = saveCapCutLyrics;
+saveCapCutLyrics = function(){
+  _origSaveCapCutV4();
+  const info = document.getElementById("uploadLyricsCountInfo");
+  if (info) info.textContent = `${capcutClips.length} subtitle lines synced`;
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  const waveBox = document.getElementById("capcutWaveBox");
+  if (!waveBox) return;
+  const scrubWave = (clientX) => {
+    const rect = waveBox.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const targetSec = ratio * capcutDuration;
+    nudgeCapCutTime(targetSec - (capcutAudio.currentTime || 0));
+  };
+  let draggingWave = false;
+  waveBox.addEventListener("touchstart", (e) => { draggingWave = true; scrubWave(e.touches[0].clientX); }, { passive: true });
+  waveBox.addEventListener("touchmove", (e) => { if (draggingWave) scrubWave(e.touches[0].clientX); }, { passive: true });
+  waveBox.addEventListener("touchend", () => { draggingWave = false; });
+  waveBox.addEventListener("mousedown", (e) => { draggingWave = true; scrubWave(e.clientX); });
+  window.addEventListener("mousemove", (e) => { if (draggingWave) scrubWave(e.clientX); });
+  window.addEventListener("mouseup", () => { draggingWave = false; });
+});
+
+// --- 1, 12 & 13. DUAL NEON RINGS, ADMIN MIN CASHOUT, FULL CASHOUT TICKET & WALLET STORY CREATOR ---
+let adminMinCashoutUsd = Number(localStorage.getItem("ls_min_cashout_usd") || 50);
+
+function getArtistWalletMetrics(artistUserId){
+  const userTracks = tracks.filter(t => String(t.artistUserId) === String(artistUserId));
+  const totalViews = userTracks.reduce((sum, t) => sum + Number(t.plays || 0), 0);
+  const settledOffset = Number(currentProfile?.settled_plays_offset || 0);
+  const unsettledViews = Math.max(0, totalViews - settledOffset);
+  const streamUsd = (unsettledViews / 1000) * 2.5;
+  const extraUsd = Number(currentProfile?.wallet_balance_usd || 0);
+  const totalUsd = streamUsd + extraUsd;
+
+  const minCashout = Math.max(1, Number(adminMinCashoutUsd || 50));
+  const requiredPlaysForCashout = Math.ceil((minCashout / 2.5) * 1000);
+  const rawCashoutPct = (totalUsd / minCashout) * 100;
+  // If >= 100% and user hasn't cashed out, wrap visual ring to 25% (1/4) and keep growing smoothly!
+  const visualCashoutRingPct = rawCashoutPct >= 100 ? (25 + ((rawCashoutPct % 100) * 0.75)) : rawCashoutPct;
+
+  const playsTarget = 100000; // 100K cycle
+  const rawPlaysPct = (totalViews / playsTarget) * 100;
+  const visualPlaysRingPct = rawPlaysPct >= 100 ? (25 + ((rawPlaysPct % 100) * 0.75)) : rawPlaysPct;
+
+  const remainingPlays = Math.max(0, requiredPlaysForCashout - unsettledViews);
+  return { totalViews, unsettledViews, totalUsd, minCashout, rawCashoutPct, visualCashoutRingPct, visualPlaysRingPct, remainingPlays };
+}
+
+updateLostWalletUI = function(){
+  if (!currentUser) return;
+  const m = getArtistWalletMetrics(currentUser.id);
+  const balEl = document.getElementById("walletBalanceDisplay");
+  const rateEl = document.getElementById("walletSubRateInfo");
+  const tomanRate = 70000;
+  if (balEl) {
+    balEl.textContent = walletShowToman
+      ? `${Math.round(m.totalUsd * tomanRate).toLocaleString()} Toman`
+      : `$${m.totalUsd.toFixed(4)}`;
+  }
+  if (rateEl) {
+    rateEl.textContent = walletShowToman
+      ? `${formatCompactNum(m.totalViews)} plays • ${(0.0025 * tomanRate).toFixed(0)} T / play`
+      : `${formatCompactNum(m.totalViews)} plays • $0.0025 / play • Min Cash Out: $${m.minCashout}`;
+  }
+
+  const C = 94.25; // 2 * pi * 15
+  const gRing = document.getElementById("walletCashoutRing");
+  const pRing = document.getElementById("walletPlaysRing");
+  if (gRing) gRing.style.strokeDashoffset = String(C * (1 - Math.min(100, m.visualCashoutRingPct) / 100));
+  if (pRing) pRing.style.strokeDashoffset = String(C * (1 - Math.min(100, m.visualPlaysRingPct) / 100));
+
+  const gVal = document.getElementById("walletCashoutPctVal");
+  const pVal = document.getElementById("walletPlaysCountVal");
+  if (gVal) gVal.textContent = `${Math.floor(m.rawCashoutPct)}%`;
+  if (pVal) pVal.textContent = formatCompactNum(m.totalViews);
+};
+
+function showCashoutRemainingToast(){
+  if (!currentUser) return;
+  const m = getArtistWalletMetrics(currentUser.id);
+  if (m.remainingPlays <= 0) {
+    toast(`Goal reached ($${m.totalUsd.toFixed(2)} / $${m.minCashout})! Ready for Cash Out.`);
+  } else {
+    toast(`${formatCompactNum(m.remainingPlays)} plays remaining to reach $${m.minCashout} Cash Out!`);
+  }
+}
+
+function showPlaysProgressToast(){
+  if (!currentUser) return;
+  const m = getArtistWalletMetrics(currentUser.id);
+  toast(`Total channel streams: ${m.totalViews.toLocaleString()} (${formatCompactNum(m.totalViews)} / 100K cycle)`);
+}
+
+// Lost Wallet 9:16 Story Creator (same Instagram Stories / WhatsApp experience as Music & Lost Time!)
+function drawWalletStoryCanvas(){
+  const canvas = document.getElementById("storyPreviewCanvas");
+  if (!canvas || !activeSharePayload || activeSharePayload.type !== "wallet") return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const w = activeSharePayload.item;
+  ctx.clearRect(0, 0, W, H);
+  drawStoryBackground(ctx, W, H, storyLoadedAvatarImg);
+
+  const cardW = 560, cardH = 540, cardX = (W - cardW) / 2, cardY = (H - cardH) / 2;
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 36);
+  ctx.fillStyle = "rgba(18, 20, 25, 0.94)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "900 22px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("LOST WALLET • ARTIST EARNINGS", cardX + 44, cardY + 64);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 72px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`$${Number(w.totalUsd || 0).toFixed(2)}`, cardX + 44, cardY + 178);
+
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`${formatCompactNum(w.totalViews)} Total Streams`, cardX + 44, cardY + 232);
+
+  // Two neon pill indicators on story card
+  ctx.fillStyle = "#22e584";
+  ctx.font = "900 26px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(`Cash Out Goal: ${Math.floor(w.rawCashoutPct)}%`, cardX + 44, cardY + 320);
+
+  ctx.fillStyle = "#e879f9";
+  ctx.fillText(`100K Milestone: ${formatCompactNum(w.totalViews)}`, cardX + 44, cardY + 368);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 26px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(w.artistName || "Artist", cardX + 44, cardY + cardH - 72);
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = "700 20px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("LOST SOUND • lostsound.ir", cardX + 44, cardY + cardH - 36);
+}
+
+shareWalletStory = function(){
+  if (!currentUser) return openAuth("login");
+  const m = getArtistWalletMetrics(currentUser.id);
+  activeSharePayload = {
+    type: "wallet",
+    item: {
+      ...m,
+      artistName: currentProfile?.display_name || currentUser.email.split("@")[0],
+      avatar: currentProfile?.avatar_url || ""
+    }
+  };
+  document.getElementById("scBannerBg").style.backgroundImage = currentProfile?.avatar_url ? `url('${safeURL(currentProfile.avatar_url)}')` : "none";
+  document.getElementById("scSharePreviewContent").innerHTML = `
+    <div class="sc-tweet-preview-card">
+      <div style="font-size:10px;font-weight:900;letter-spacing:0.16em;color:var(--gold);">LOST WALLET</div>
+      <div style="font-size:24px;font-weight:900;margin:4px 0;">$${m.totalUsd.toFixed(2)}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.72);">${formatCompactNum(m.totalViews)} streams • ${Math.floor(m.rawCashoutPct)}% to Cash Out</div>
+    </div>
+  `;
+  document.getElementById("scShareOverlay").classList.add("open");
+};
+
+const _origOpenStoryCreatorV4 = openStoryCreator;
+openStoryCreator = async function(targetApp){
+  if (activeSharePayload && activeSharePayload.type === "wallet") {
+    storyPreferredTarget = targetApp || "instagram_story";
+    closeShareSheet();
+    const overlay = document.getElementById("storyCreatorOverlay");
+    const canvas = document.getElementById("storyPreviewCanvas");
+    document.getElementById("storyCreatorHeader").textContent = "LOST WALLET STORY";
+    const styleRow = document.getElementById("storyStyleToggleRow");
+    if (styleRow) styleRow.style.display = "none";
+    canvas.width = 720; canvas.height = 1280;
+    storyLoadedAvatarImg = activeSharePayload.item.avatar ? await loadCorsImage(activeSharePayload.item.avatar) : null;
+    overlay.classList.add("open");
+    drawWalletStoryCanvas();
+    return;
+  }
+  await _origOpenStoryCreatorV4(targetApp);
+};
+
+const _origGenStoryV4 = generateAndShareStory;
+generateAndShareStory = async function(){
+  if (activeSharePayload && activeSharePayload.type === "wallet") {
+    drawWalletStoryCanvas();
+  }
+  await _origGenStoryV4();
+};
+
+// Full Cash Out Ticket Modal & Submission
+openWalletWithdrawModal = function(){
+  if (!currentUser) return openAuth("login");
+  const m = getArtistWalletMetrics(currentUser.id);
+  document.getElementById("walletMinCashoutNotice").innerHTML = `Minimum cash out: <strong>$${m.minCashout.toFixed(2)}</strong> (10% tax applies on payout). Remaining plays: <strong>${formatCompactNum(m.remainingPlays)}</strong>`;
+  document.getElementById("walletWithdrawChannelInput").value = currentProfile?.display_name || "";
+  document.getElementById("walletWithdrawCardInput").value = currentProfile?.bank_card || "";
+  document.getElementById("walletWithdrawAmountInput").min = String(m.minCashout);
+  document.getElementById("walletWithdrawAmountInput").placeholder = String(m.minCashout);
+  document.getElementById("walletWithdrawOverlay").classList.add("open");
+};
+
+submitWalletWithdrawRequest = async function(){
+  if (!currentUser) return openAuth("login");
+  const m = getArtistWalletMetrics(currentUser.id);
+  const channelName = document.getElementById("walletWithdrawChannelInput")?.value.trim();
+  const phone = document.getElementById("walletWithdrawPhoneInput")?.value.trim();
+  const card = document.getElementById("walletWithdrawCardInput")?.value.trim();
+  const reqUsd = Number(document.getElementById("walletWithdrawAmountInput")?.value || 0);
+
+  if (m.totalUsd < m.minCashout) return toast(`You need at least $${m.minCashout.toFixed(2)} (${formatCompactNum(m.remainingPlays)} more plays) to cash out.`);
+  if (!channelName || !phone || !card) return toast("Fill Channel Name, Phone Number, and Bank Card.");
+  if (reqUsd < m.minCashout || reqUsd > m.totalUsd) return toast(`Enter amount between $${m.minCashout} and $${m.totalUsd.toFixed(2)}.`);
+
+  try {
+    const { error } = await supabaseClient.from("wallet_transactions").insert({
+      user_id: currentUser.id,
+      username: currentProfile?.username || currentUser.email.split("@")[0],
+      channel_name: channelName,
+      phone_number: phone,
+      tx_type: "withdrawal",
+      amount_usd: reqUsd,
+      payout_card: card,
+      status: "pending"
+    });
+    if (error) throw error;
+    closeWalletWithdrawModal();
+    toast("Cash Out ticket sent to Lost Sound Administration!");
+  } catch (e) { toast(e.message || "Could not submit Cash Out ticket."); }
+};
+
+// Admin Panel: Min Cash Out Setting + Reset Artist Green Progress on Payout Approval
+async function saveAdminMinCashout(){
+  const val = Math.max(1, Number(document.getElementById("adminMinCashoutInput")?.value || 50));
+  adminMinCashoutUsd = val;
+  localStorage.setItem("ls_min_cashout_usd", String(val));
+  try {
+    await supabaseClient.from("app_settings").upsert({ key: "min_cashout_usd", value: String(val) });
+  } catch (e) {}
+  updateLostWalletUI();
+  toast(`Minimum Cash Out updated to $${val}!`);
+}
+
+const _origApprovePayoutV4 = approveArtistPayoutTx;
+approveArtistPayoutTx = async function(txId, userId, amountUsd){
+  await _origApprovePayoutV4(txId, userId, amountUsd);
+  // Reset artist's green cashout ring by updating settled_plays_offset to their current total views
+  try {
+    const userTracks = tracks.filter(t => String(t.artistUserId) === String(userId));
+    const currentViews = userTracks.reduce((sum, t) => sum + Number(t.plays || 0), 0);
+    await supabaseClient.from("profiles").update({ settled_plays_offset: currentViews, wallet_balance_usd: 0 }).eq("id", userId);
+  } catch (e) {}
+};
+
+const _origRenderAdminV4 = renderAdminPanel;
+renderAdminPanel = async function(){
+  await _origRenderAdminV4();
+  const box = document.getElementById("profileAdminContent");
+  if (!box || !isCurrentUserAdmin()) return;
+  const cfgHtml = `
+    <div class="admin-accordion">
+      <button type="button" class="admin-acc-header" onclick="toggleAdminAccordion(this)">
+        <span>CASH OUT MINIMUM THRESHOLD ($${adminMinCashoutUsd})</span>
+        <span class="admin-acc-chevron">▼</span>
+      </button>
+      <div class="admin-acc-body">
+        <div class="field"><label>MINIMUM CASH OUT AMOUNT ($ USD)</label><input id="adminMinCashoutInput" type="number" min="1" value="${adminMinCashoutUsd}"></div>
+        <button type="button" class="primary-btn" onclick="saveAdminMinCashout()">SAVE MINIMUM CASH OUT</button>
+      </div>
+    </div>
+  `;
+  box.insertAdjacentHTML("afterbegin", cfgHtml);
+};
+
+// --- 15. FULLSCREEN FROSTED-GLASS RED PILL UPLOAD OVERLAY + SCREEN WAKE LOCK ---
+let activeWakeLock = null;
+let uploadStartTimestamp = 0;
+
+async function acquireUploadWakeLock(){
+  try {
+    if ("wakeLock" in navigator) {
+      activeWakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch (e) {}
+}
+function releaseUploadWakeLock(){
+  try { if (activeWakeLock) { activeWakeLock.release(); activeWakeLock = null; } } catch (e) {}
+}
+
+function openGlassUploadOverlay(totalBytes){
+  uploadStartTimestamp = Date.now();
+  acquireUploadWakeLock();
+  updateGlassUploadProgress(0, totalBytes || 1);
+  document.getElementById("glassUploadOverlay")?.classList.add("open");
+}
+
+function updateGlassUploadProgress(loadedBytes, totalBytes){
+  const safeTotal = Math.max(1, totalBytes || 1);
+  const ratio = Math.max(0, Math.min(1, loadedBytes / safeTotal));
+  const pct = Math.round(ratio * 100);
+  const elapsedSec = Math.max(0.2, (Date.now() - uploadStartTimestamp) / 1000);
+  const speedBps = loadedBytes / elapsedSec;
+  const remSec = speedBps > 100 ? Math.max(1, Math.ceil((safeTotal - loadedBytes) / speedBps)) : Math.max(1, Math.ceil((1 - ratio) * 20));
+
+  const path = document.getElementById("glassUploadRedPath");
+  if (path) path.style.strokeDashoffset = String(606 * (1 - ratio));
+
+  const numEl = document.getElementById("glassUploadEtaNum");
+  const unitEl = document.getElementById("glassUploadEtaUnit");
+  if (pct >= 100) {
+    if (numEl) numEl.textContent = "100%";
+    if (unitEl) unitEl.textContent = "Done";
+  } else if (remSec >= 60) {
+    if (numEl) numEl.textContent = String(Math.ceil(remSec / 60));
+    if (unitEl) unitEl.textContent = "Minutes";
+  } else {
+    if (numEl) numEl.textContent = String(remSec);
+    if (unitEl) unitEl.textContent = "Seconds";
+  }
+
+  const metaEl = document.getElementById("glassUploadMetaText");
+  if (metaEl) {
+    metaEl.textContent = `${(loadedBytes / (1024 * 1024)).toFixed(2)} MB / ${(safeTotal / (1024 * 1024)).toFixed(2)} MB • ${pct}%`;
+  }
+}
+
+function closeGlassUploadOverlay(){
+  releaseUploadWakeLock();
+  document.getElementById("glassUploadOverlay")?.classList.remove("open");
+}
+
+// Hook real XHR progress & Lost Time posts directly into the Frosted-Glass Red Pill Overlay
+const _origUploadXhrV4 = uploadFileWithRealProgress;
+uploadFileWithRealProgress = function(bucket, path, fileOrBlob, contentType, onProgress){
+  const totalB = fileOrBlob?.size || 100000;
+  if (!document.getElementById("glassUploadOverlay")?.classList.contains("open")) {
+    openGlassUploadOverlay(totalB);
+  }
+  return _origUploadXhrV4(bucket, path, fileOrBlob, contentType, (loaded, total) => {
+    updateGlassUploadProgress(loaded, total);
+    if (onProgress) onProgress(loaded, total);
+  });
+};
+
+const _origPublishTrackV4 = publishTrack;
+publishTrack = async function(){
+  try {
+    await _origPublishTrackV4();
+  } finally {
+    setTimeout(closeGlassUploadOverlay, 450);
+  }
+};
+
+const _origPublishTweetV4 = publishTweet;
+publishTweet = async function(){
+  const imgSize = selectedTweetImageFile?.size || 50000;
+  openGlassUploadOverlay(imgSize);
+  let fakeTick = setInterval(() => {
+    const cur = Math.min(imgSize * 0.88, (Date.now() - uploadStartTimestamp) * 60);
+    updateGlassUploadProgress(cur, imgSize);
+  }, 180);
+  try {
+    await _origPublishTweetV4();
+    updateGlassUploadProgress(imgSize, imgSize);
+  } finally {
+    clearInterval(fakeTick);
+    setTimeout(closeGlassUploadOverlay, 350);
+  }
+};
+
+// Load admin min cashout setting from Supabase on startup
+setTimeout(() => {
+  supabaseClient.from("app_settings").select("value").eq("key", "min_cashout_usd").maybeSingle().then(({ data }) => {
+    if (data && data.value) {
+      adminMinCashoutUsd = Math.max(1, Number(data.value) || 50);
+      localStorage.setItem("ls_min_cashout_usd", String(adminMinCashoutUsd));
+      updateLostWalletUI();
+    }
+  }).catch(()=>{});
+}, 1000);
 
 </script>
 </body>
