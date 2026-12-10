@@ -72,15 +72,13 @@ jobs:
           print("Using logo:", SRC)
 
           gray = Image.open(SRC).convert("L")
-          # light arcs on dark background -> alpha mask (background texture <= ~75, arcs >= ~200)
           alpha = gray.point(lambda v: max(0, min(255, int((v - 90) * 255 / 110))))
           box = gray.point(lambda v: 255 if v > 120 else 0).getbbox() or (0, 0, gray.width, gray.height)
-          alpha = alpha.filter(ImageFilter.MaxFilter(11))  # thicken thin strokes so they stay visible at small sizes
+          alpha = alpha.filter(ImageFilter.MaxFilter(11))
           box = (max(0, box[0]-6), max(0, box[1]-6), min(gray.width, box[2]+6), min(gray.height, box[3]+6))
           arcs = alpha.crop(box)
 
           def arcs_on(size, frac):
-              """white arcs (transparent bg), centered, longest side = frac * size"""
               s = frac * size / max(arcs.size)
               a = arcs.resize((max(1, round(arcs.width * s)), max(1, round(arcs.height * s))), Image.LANCZOS)
               out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -105,7 +103,6 @@ jobs:
               legacy(legacy_sizes[d], True).save(f"{res}/mipmap-{d}/ic_launcher_round.png")
               arcs_on(fg_sizes[d], 0.56).save(f"{res}/mipmap-{d}/ic_launcher_foreground.png")
 
-          # monochrome status-bar icon for notifications (must be white + transparent)
           arcs_on(96, 0.82).save(f"{res}/drawable/ic_stat_lostsound.png")
           print("Icons generated OK")
           PYEOF
@@ -173,8 +170,8 @@ jobs:
                   applicationId "com.lostsound.app"
                   minSdk 23
                   targetSdk 35
-                  versionCode 18
-                  versionName "2.7"
+                  versionCode 19
+                  versionName "2.8"
               }
 
               lint {
@@ -229,11 +226,15 @@ jobs:
 
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
               <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
               <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
               <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+
+              <uses-feature android:name="android.hardware.microphone" android:required="false"/>
 
               <queries>
                   <package android:name="com.instagram.android" />
@@ -297,6 +298,7 @@ jobs:
           import android.util.Base64;
           import android.webkit.CookieManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceRequest;
@@ -314,13 +316,16 @@ jobs:
           import java.io.InputStream;
           import java.net.HttpURLConnection;
           import java.net.URL;
+          import java.util.ArrayList;
           import java.util.List;
 
           public class MainActivity extends Activity {
 
               private WebView webView;
               private ValueCallback<Uri[]> filePathCallback;
+              private PermissionRequest pendingWebPermissionRequest;
               private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+              private static final int RUNTIME_PERMISSIONS_CODE = 2002;
               private static final String APP_URL = "https://lostsound.ir/";
               private static final String MEDIA_CHANNEL_ID = "lostsound_media_channel";
               private static final int MEDIA_NOTIF_ID = 7788;
@@ -330,11 +335,7 @@ jobs:
                   super.onCreate(savedInstanceState);
 
                   createMediaNotificationChannel();
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2002);
-                      }
-                  }
+                  requestInitialPermissions();
 
                   webView = new WebView(this);
 
@@ -361,7 +362,6 @@ jobs:
                           String url = uri.toString().toLowerCase();
                           String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
 
-                          // Keep all LostSound, Supabase, and Google OAuth flows strictly inside the app WebView
                           if (host.contains("lostsound") ||
                               host.contains("github.io") ||
                               host.contains("google.") ||
@@ -385,6 +385,23 @@ jobs:
                   });
 
                   webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          runOnUiThread(() -> {
+                              if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                                      == PackageManager.PERMISSION_GRANTED) {
+                                  request.grant(request.getResources());
+                              } else {
+                                  pendingWebPermissionRequest = request;
+                                  ActivityCompat.requestPermissions(
+                                          MainActivity.this,
+                                          new String[]{Manifest.permission.RECORD_AUDIO},
+                                          RUNTIME_PERMISSIONS_CODE
+                                  );
+                              }
+                          });
+                      }
+
                       @Override
                       public boolean onShowFileChooser(
                               WebView webView,
@@ -423,6 +440,34 @@ jobs:
 
                   webView.loadUrl(APP_URL);
                   setContentView(webView);
+              }
+
+              private void requestInitialPermissions() {
+                  List<String> needed = new ArrayList<>();
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      needed.add(Manifest.permission.RECORD_AUDIO);
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                      }
+                  }
+                  if (!needed.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), RUNTIME_PERMISSIONS_CODE);
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == RUNTIME_PERMISSIONS_CODE && pendingWebPermissionRequest != null) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                          pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
+                      } else {
+                          pendingWebPermissionRequest.deny();
+                      }
+                      pendingWebPermissionRequest = null;
+                  }
               }
 
               private void createMediaNotificationChannel() {
@@ -522,21 +567,20 @@ jobs:
                               );
 
                               if ("instagram_story".equals(targetApp)) {
-                          // Plain image share straight to Instagram (no Facebook App ID needed).
-                          Intent igIntent = new Intent(Intent.ACTION_SEND);
-                          igIntent.setType(mimeType);
-                          igIntent.setPackage("com.instagram.android");
-                          igIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                          igIntent.setClipData(ClipData.newRawUri("story_media", contentUri));
-                          igIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                          if (getPackageManager().resolveActivity(igIntent, 0) != null) {
-                              grantUriPermission("com.instagram.android", contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                              startActivity(igIntent);
-                              return;
-                          }
-                      }
+                                  Intent igIntent = new Intent(Intent.ACTION_SEND);
+                                  igIntent.setType(mimeType);
+                                  igIntent.setPackage("com.instagram.android");
+                                  igIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                                  igIntent.setClipData(ClipData.newRawUri("story_media", contentUri));
+                                  igIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  if (getPackageManager().resolveActivity(igIntent, 0) != null) {
+                                      grantUriPermission("com.instagram.android", contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                      startActivity(igIntent);
+                                      return;
+                                  }
+                              }
 
-                      Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                              Intent sendIntent = new Intent(Intent.ACTION_SEND);
                               sendIntent.setType(mimeType);
                               sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
                               sendIntent.setClipData(ClipData.newRawUri("", contentUri));
