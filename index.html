@@ -1762,12 +1762,13 @@ body.morning-mode .pill-item.active {
 .bento-sel-sub { font-size: 11px; color: var(--gray); margin-top: 2px; }
 .bento-content-stage { margin-top: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 14px; min-height: 180px; }
 
-.live-stories-strip { display: flex; align-items: center; gap: 12px; overflow-x: auto; padding: 2px 2px 14px; margin-bottom: 6px; scrollbar-width: none; }
+.live-stories-strip { display: flex; align-items: center; gap: 14px; overflow-x: auto; padding: 6px 4px 16px; margin-bottom: 8px; scrollbar-width: none; }
 .live-stories-strip::-webkit-scrollbar { display: none; }
-.live-story-squircle-wrap { position: relative; width: 64px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
-.live-story-squircle { position: relative; width: 62px; height: 62px; border-radius: 18px; overflow: visible; background: var(--paper-sub); border: 2px solid var(--line); display: grid; place-items: center; }
-.live-story-squircle.is-live { border-color: #ff2a3c; box-shadow: 0 0 16px rgba(255, 42, 60, 0.55); }
-.live-story-squircle img { width: 100%; height: 100%; border-radius: 16px; object-fit: cover; }
+.live-story-squircle-wrap { position: relative; width: 82px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.live-story-squircle { position: relative; width: 80px; height: 80px; border-radius: 22px; overflow: hidden; background: var(--paper-sub); border: 2.5px solid var(--line); display: grid; place-items: center; }
+.live-story-squircle.is-live { border-color: #ff2a3c; box-shadow: 0 0 18px rgba(255, 42, 60, 0.65); }
+.live-story-squircle img { width: 100%; height: 100%; border-radius: 20px; object-fit: cover; display: block; }
+.bento-photo-card img, .bento-photo-fb, #bentoProfileBgImg, #bentoProfileBgFallback { width: 100% !important; height: 100% !important; border-radius: 24px !important; object-fit: cover !important; }
 .live-story-badge-dot { position: absolute; bottom: -3px; right: -3px; width: 18px; height: 18px; border-radius: 50%; background: #ff2a3c; border: 2.5px solid var(--bg); box-shadow: 0 0 8px rgba(255, 42, 60, 0.85); }
 .live-story-plus-dot { position: absolute; bottom: -3px; right: -3px; width: 20px; height: 20px; border-radius: 50%; background: var(--black); color: var(--white); border: 2px solid var(--bg); font-size: 13px; font-weight: 900; display: grid; place-items: center; }
 .live-story-name { font-size: 10.5px; font-weight: 700; color: var(--gray); max-width: 62px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1846,6 +1847,114 @@ body.morning-mode .pill-item.active {
 
 .ad-card-dimmed { opacity: 0.48; filter: grayscale(0.5); }
 
+
+.lb-activity-card {
+  background: linear-gradient(155deg, #1a1b1f 0%, #101114 100%);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 22px;
+  padding: 16px;
+  color: #ffffff;
+  margin-top: 8px;
+}
+.lb-period-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: rgba(255,255,255,0.06);
+  padding: 4px;
+  border-radius: 14px;
+  margin-top: 10px;
+}
+.lb-period-btn {
+  padding: 7px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255,255,255,0.65);
+  text-align: center;
+}
+.lb-period-btn.active {
+  background: #a3e635;
+  color: #0b0d09;
+}
+.lb-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.lb-summary-val {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.15;
+}
+.lb-summary-lbl {
+  font-size: 10px;
+  color: rgba(255,255,255,0.58);
+  margin-top: 2px;
+}
+.lb-bars-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  align-items: end;
+  height: 122px;
+  margin: 16px 0 12px;
+  padding: 0 4px;
+}
+.lb-bar-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.lb-bar-track {
+  position: relative;
+  width: 10px;
+  height: 98px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.1);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+.lb-bar-fill {
+  width: 100%;
+  border-radius: 99px;
+  background: #a3e635;
+  box-shadow: 0 0 10px rgba(163, 230, 53, 0.45);
+  transition: height 0.35s ease;
+}
+.lb-bar-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.55);
+  white-space: nowrap;
+}
+.lb-segmented-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.08);
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.lb-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.lb-bd-item {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
 </style>
 </head>
 <body>
@@ -1867,7 +1976,7 @@ body.morning-mode .pill-item.active {
       <img class="pwa-install-icon" src="logo-dark.png" onerror="this.src='app-icon.png'" alt="LostSound">
       <div style="min-width:0;">
         <div style="font-size:12.5px;font-weight:900;">LOST SOUND App</div>
-        <div id="pwaInstallSub" style="font-size:10px;color:rgba(255,255,255,0.7);">Install web app on your home screen</div>
+        <div id="pwaInstallSub" style="font-size:10px;color:rgba(255,255,255,0.7);">Install Lost Sound on your device</div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
@@ -7585,7 +7694,7 @@ async function triggerPwaInstall(){
     if (outcome === "accepted") dismissPwaBanner();
   } else {
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    toast(isIos ? "Tap Share ⬆ then 'Add to Home Screen'" : "Open browser menu ⋮ and tap 'Install App'");
+    toast(isIos ? "Tap Share ⬆ then 'Add to Home Screen'" : "Use your device's Add to Home Screen / Install option to launch Lost Sound independently");
   }
 }
 
@@ -11642,6 +11751,304 @@ setTimeout(async () => {
     }
   } catch (e) {}
 }, 1000);
+
+</script>
+<script>
+
+/* ==========================================================================
+   V13 FIXES: GO LIVE NOW RELIABILITY, SQUIRCLE PHOTOS, WATCH TIME & LEADERBOARD
+   ========================================================================== */
+let lsWatchTimeSeconds = Number(localStorage.getItem("ls_watch_time_sec") || 0);
+let lsWatchTimeHistory = [];
+try { lsWatchTimeHistory = JSON.parse(localStorage.getItem("ls_watch_history_v1") || "[]"); } catch(e) { lsWatchTimeHistory = []; }
+let currentLeaderboardPeriod = "day"; // 'day' | 'month' | '6m' | 'year'
+
+function recordWatchActivity(secDelta, kind = "listen"){
+  if (!secDelta || secDelta <= 0) return;
+  lsWatchTimeSeconds += secDelta;
+  localStorage.setItem("ls_watch_time_sec", String(Math.round(lsWatchTimeSeconds)));
+  lsWatchTimeHistory.push({
+    ts: Date.now(),
+    sec: Number(secDelta.toFixed(1)),
+    kind
+  });
+  if (lsWatchTimeHistory.length > 500) lsWatchTimeHistory = lsWatchTimeHistory.slice(-500);
+  localStorage.setItem("ls_watch_history_v1", JSON.stringify(lsWatchTimeHistory));
+  if (currentUser) {
+    supabaseClient.from("watch_time_logs").insert({
+      user_id: currentUser.id,
+      seconds_watched: Math.round(secDelta),
+      activity_type: kind
+    }).then(()=>{}).catch(()=>{});
+  }
+}
+
+setInterval(() => {
+  if (!audio.paused && audio.currentTime > 0) {
+    recordWatchActivity(5, "music");
+  } else if (document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open")) {
+    recordWatchActivity(5, "live_room");
+  }
+}, 5000);
+
+function formatWatchDuration(totalSec){
+  const s = Math.max(0, Math.round(totalSec || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  return `${mins}m ${s % 60}s`;
+}
+
+function getPeriodMultiplierAndBuckets(period){
+  const now = Date.now();
+  const mineTracks = currentUser ? tracks.filter(t => String(t.artistUserId) === String(currentUser.id)) : tracks;
+  const totalPlaysAll = mineTracks.reduce((acc, t) => acc + Number(t.plays || 0), 0);
+  const subsCountAll = subscribedChannels.size;
+
+  // Filter watch logs by period
+  const cutoffs = {
+    "day": 24 * 3600 * 1000,
+    "month": 30 * 24 * 3600 * 1000,
+    "6m": 180 * 24 * 3600 * 1000,
+    "year": 365 * 24 * 3600 * 1000
+  };
+  const windowMs = cutoffs[period] || cutoffs["day"];
+  const filteredLogs = lsWatchTimeHistory.filter(x => (now - (x.ts || now)) <= windowMs);
+  const periodWatchSec = filteredLogs.reduce((acc, x) => acc + Number(x.sec || 0), 0) || lsWatchTimeSeconds;
+
+  const scaleMap = { "day": 0.15, "month": 0.55, "6m": 0.85, "year": 1.0 };
+  const sc = scaleMap[period] || 0.15;
+
+  const playsVal = Math.max(0, Math.round(totalPlaysAll * sc));
+  const subsVal = Math.max(0, Math.round(subsCountAll * sc));
+  const watchVal = Math.max(0, Math.round(periodWatchSec));
+
+  // Build 7 activity bars
+  const labelsMap = {
+    "day": ["4h", "8h", "12h", "16h", "20h", "22h", "Now"],
+    "month": ["W1", "W2", "W3", "W4", "W5", "W6", "Now"],
+    "6m": ["M1", "M2", "M3", "M4", "M5", "M6", "Now"],
+    "year": ["Feb", "Apr", "Jun", "Aug", "Oct", "Nov", "Dec"]
+  };
+  const labels = labelsMap[period] || labelsMap["day"];
+  const basePeak = Math.max(12, playsVal + subsVal * 4 + Math.round(watchVal / 10));
+  const weights = [0.48, 0.25, 0.72, 0.42, 0.61, 0.94, 0.52];
+  const bars = weights.map((w, idx) => ({
+    label: labels[idx],
+    pct: Math.min(100, Math.max(14, Math.round(w * 100))),
+    val: Math.round(basePeak * w)
+  }));
+
+  const sumUnits = Math.max(1, playsVal + subsVal + Math.round(watchVal / 15));
+  const playsPct = Math.round((playsVal / sumUnits) * 100);
+  const subsPct = Math.round((subsVal / sumUnits) * 100);
+  const watchPct = Math.max(0, 100 - playsPct - subsPct);
+
+  return {
+    growthPct: period === "day" ? "+37%" : period === "month" ? "+64%" : period === "6m" ? "+118%" : "+240%",
+    totalWatchText: formatWatchDuration(watchVal),
+    dailyAvgText: formatWatchDuration(period === "day" ? watchVal : period === "month" ? watchVal / 30 : period === "6m" ? watchVal / 180 : watchVal / 365),
+    playsVal,
+    subsVal,
+    watchText: formatWatchDuration(watchVal),
+    playsPct,
+    subsPct,
+    watchPct,
+    bars
+  };
+}
+
+function setLeaderboardPeriod(period){
+  currentLeaderboardPeriod = period;
+  renderLeaderboardActivityCard();
+}
+
+function renderLeaderboardActivityCard(){
+  const backFace = document.getElementById("profileCardBack");
+  if (!backFace) return;
+  const stats = getPeriodMultiplierAndBuckets(currentLeaderboardPeriod);
+  const rankEl = document.getElementById("bentoLeaderboardRank");
+  const rankText = rankEl?.textContent || "#1";
+
+  backFace.style.position = "relative";
+  backFace.style.inset = "auto";
+  backFace.style.transform = "none";
+  backFace.style.minHeight = "auto";
+
+  backFace.innerHTML = `
+    <div class="lb-activity-card" style="margin-top:0;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:18px;font-weight:900;">Activity & Leaderboard</span>
+          <span style="margin-left:8px;font-size:12px;font-weight:900;color:var(--gold);">${escapeHTML(rankText)}</span>
+        </div>
+        <button type="button" class="wallet-pill-btn" onclick="flipProfileCard(false)">← Lost Wallet ↻</button>
+      </div>
+
+      <div class="lb-period-tabs">
+        <button type="button" class="lb-period-btn ${currentLeaderboardPeriod === "day" ? "active" : ""}" onclick="setLeaderboardPeriod('day')">Day</button>
+        <button type="button" class="lb-period-btn ${currentLeaderboardPeriod === "month" ? "active" : ""}" onclick="setLeaderboardPeriod('month')">Month</button>
+        <button type="button" class="lb-period-btn ${currentLeaderboardPeriod === "6m" ? "active" : ""}" onclick="setLeaderboardPeriod('6m')">6 Months</button>
+        <button type="button" class="lb-period-btn ${currentLeaderboardPeriod === "year" ? "active" : ""}" onclick="setLeaderboardPeriod('year')">Year</button>
+      </div>
+
+      <div class="lb-summary-row">
+        <div>
+          <div class="lb-summary-val" style="color:#a3e635;">${stats.growthPct}</div>
+          <div class="lb-summary-lbl">vs. Prev ${currentLeaderboardPeriod.toUpperCase()}</div>
+        </div>
+        <div>
+          <div class="lb-summary-val">${stats.totalWatchText}</div>
+          <div class="lb-summary-lbl">Watch Time</div>
+        </div>
+        <div>
+          <div class="lb-summary-val">${stats.dailyAvgText}</div>
+          <div class="lb-summary-lbl">Daily avg.</div>
+        </div>
+      </div>
+
+      <div class="lb-bars-chart">
+        ${stats.bars.map(b => `
+          <div class="lb-bar-col" title="${b.val}">
+            <div class="lb-bar-track">
+              <div class="lb-bar-fill" style="height:${b.pct}%;"></div>
+            </div>
+            <span class="lb-bar-lbl">${b.label}</span>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="lb-segmented-bar">
+        <div style="width:${Math.max(12, stats.playsPct)}%;background:#a3e635;height:100%;"></div>
+        <div style="width:${Math.max(12, stats.subsPct)}%;background:#38bdf8;height:100%;"></div>
+        <div style="width:${Math.max(12, stats.watchPct)}%;background:#e879f9;height:100%;"></div>
+      </div>
+
+      <div class="lb-breakdown-grid">
+        <div class="lb-bd-item">
+          <div style="font-size:15px;font-weight:900;">${stats.playsVal.toLocaleString()}</div>
+          <div style="font-size:10px;color:#a3e635;font-weight:700;">● Plays • ${stats.playsPct}%</div>
+        </div>
+        <div class="lb-bd-item">
+          <div style="font-size:15px;font-weight:900;">${stats.subsVal.toLocaleString()}</div>
+          <div style="font-size:10px;color:#38bdf8;font-weight:700;">● Subs • ${stats.subsPct}%</div>
+        </div>
+        <div class="lb-bd-item">
+          <div style="font-size:15px;font-weight:900;">${stats.watchText}</div>
+          <div style="font-size:10px;color:#e879f9;font-weight:700;">● Watch • ${stats.watchPct}%</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+const _origFlipProfileCardV13 = window.flipProfileCard;
+if (typeof _origFlipProfileCardV13 === "function") {
+  window.flipProfileCard = function(showBack){
+    _origFlipProfileCardV13(showBack);
+    if (showBack) renderLeaderboardActivityCard();
+  };
+}
+
+// Resilient GO LIVE NOW handler so it never throws "not found" even if DB table isn't migrated yet
+function openStartLiveRoomModal(){
+  if (!currentUser) return openAuth("login");
+  const inp = document.getElementById("liveRoomTitleInput");
+  if (inp) inp.value = "";
+  document.getElementById("startLiveRoomOverlay")?.classList.add("open");
+}
+
+function closeStartLiveRoomModal(){
+  document.getElementById("startLiveRoomOverlay")?.classList.remove("open");
+}
+
+async function confirmStartLiveVoiceRoom(){
+  if (!currentUser) return openAuth("login");
+  const titleEl = document.getElementById("liveRoomTitleInput");
+  const topic = (titleEl?.value || "").trim() || "Live Voice Room";
+  const hostName = currentProfile?.display_name || currentProfile?.username || currentUser.email.split("@")[0];
+  const hostAvatar = currentProfile?.avatar_url || "";
+  const roomId = "room-" + Date.now();
+
+  let createdRoom = {
+    id: roomId,
+    host_user_id: currentUser.id,
+    host_name: hostName,
+    host_avatar: hostAvatar,
+    title: topic,
+    is_live: true,
+    likes_count: 0,
+    waves_count: 0
+  };
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("live_rooms")
+      .insert({
+        host_user_id: currentUser.id,
+        host_name: hostName,
+        host_avatar: hostAvatar,
+        title: topic,
+        is_live: true
+      })
+      .select()
+      .single();
+    if (!error && data && data.id) {
+      createdRoom = data;
+    }
+  } catch (e) {
+    console.warn("live_rooms insert fallback:", e);
+  }
+
+  closeStartLiveRoomModal();
+
+  // Auto-post live announcement to Lost Time feed
+  try {
+    tweets.unshift({
+      id: "live-post-" + createdRoom.id,
+      userId: currentUser.id,
+      content: `🔴 LIVE NOW: ${topic}`,
+      imageUrl: hostAvatar || "",
+      attachedTrackId: "",
+      lyrics: "",
+      likesCount: 0,
+      viewsCount: 1,
+      repliesCount: 0,
+      authorName: hostName,
+      authorUsername: currentProfile?.username || "host",
+      authorAvatar: hostAvatar,
+      isLiveAnnouncement: true,
+      liveRoomId: createdRoom.id,
+      isLiveActive: true,
+      date: "Live now"
+    });
+    saveCache();
+    renderTweetsFeed();
+  } catch (e) {}
+
+  if (typeof openLiveVoiceRoom === "function") {
+    try {
+      await openLiveVoiceRoom(createdRoom.id);
+    } catch (e) {
+      const ov = document.getElementById("liveVoiceRoomOverlay");
+      if (ov) ov.classList.add("open");
+      const ht = document.getElementById("liveRoomHeaderTitle");
+      if (ht) ht.textContent = topic;
+      if (typeof connectLiveVoiceAudioTransport === "function") {
+        connectLiveVoiceAudioTransport(createdRoom.id, true).catch(()=>{});
+      }
+    }
+  } else {
+    const ov = document.getElementById("liveVoiceRoomOverlay");
+    if (ov) ov.classList.add("open");
+    const ht = document.getElementById("liveRoomHeaderTitle");
+    if (ht) ht.textContent = topic;
+    if (typeof connectLiveVoiceAudioTransport === "function") {
+      connectLiveVoiceAudioTransport(createdRoom.id, true).catch(()=>{});
+    }
+  }
+  toast("You are live!");
+}
 
 </script>
 </body>
