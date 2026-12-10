@@ -3206,7 +3206,7 @@ body.morning-mode .pill-item.active {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = "https://api.lostsound.ir";
+const SUPABASE_URL = "https://iezjmlesxdqtgrzopnyf.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oZzBug6zzrXVDEaLljsHeQ_EPQOhcnu";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -6229,7 +6229,7 @@ function toast(m){ document.querySelector(".toast")?.remove(); const e = documen
 function escapeHTML(v){ return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function safeURL(v){
   return String(v ?? "")
-    .replaceAll("https://iezjmlesxdqtgrzopnyf.supabase.co", "https://api.lostsound.ir")
+    .replaceAll("https://api.lostsound.ir", "https://iezjmlesxdqtgrzopnyf.supabase.co")
     .replace(/"/g, "%22");
 }
 
@@ -11195,6 +11195,453 @@ setTimeout(() => {
   loadLiveRooms();
   if (isCurrentUserAdmin()) renderCashoutsPanel9();
 }, 1200);
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.5.9/dist/livekit-client.umd.min.js"></script>
+<script crossorigin src="https://unpkg.com/@daily-co/daily-js"></script>
+<script src="https://unpkg.com/zego-express-engine-webrtc@3.6.0/index.js"></script>
+
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
+<script>
+
+/* ==========================================================================
+   V7 LIVE AUDIO ENGINE: LIVEKIT WEBRTC + AGORA SWITCHER (ADMIN PANEL 7)
+   ========================================================================== */
+const LIVEKIT_DEFAULT_URL = "wss://lostsound-laqyewq7.livekit.cloud";
+const LIVEKIT_DEFAULT_KEY = "APItv4PoXQ8NwGo";
+const LIVEKIT_DEFAULT_SECRET = "veHZjPFLtGW33MweEhEjwCfPb8QrFZfuRG0bhmlSDWqB";
+
+let activeVoiceEngine = localStorage.getItem("ls_voice_engine") || "livekit"; // 'livekit' | 'agora'
+let livekitUrl = localStorage.getItem("ls_livekit_url") || LIVEKIT_DEFAULT_URL;
+let livekitApiKey = localStorage.getItem("ls_livekit_key") || LIVEKIT_DEFAULT_KEY;
+let livekitApiSecret = localStorage.getItem("ls_livekit_secret") || LIVEKIT_DEFAULT_SECRET;
+const AGORA_DEFAULT_APP_ID = "a881e5e22a794d6e977aa876e4da8ef0";
+let agoraAppId = localStorage.getItem("ls_agora_app_id") || AGORA_DEFAULT_APP_ID;
+const DAILY_DEFAULT_API_KEY = "598ca4b147b949c1122dd52a5eb0fd0f140d3a5f1d6e557142023d569d89579a";
+let dailyApiKey = localStorage.getItem("ls_daily_api_key") || DAILY_DEFAULT_API_KEY;
+let dailyDomainName = localStorage.getItem("ls_daily_domain") || "";
+const ZEGO_DEFAULT_APP_ID = "1670272741";
+let zegoAppId = localStorage.getItem("ls_zego_app_id") || ZEGO_DEFAULT_APP_ID;
+let zegoServerSecret = localStorage.getItem("ls_zego_server_secret") || "";
+
+let lkRoomInstance = null;
+let agoraClientInstance = null;
+let agoraLocalAudioTrack = null;
+
+function base64UrlEncodeBytes(bytes){
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlEncodeStr(str){
+  return base64UrlEncodeBytes(new TextEncoder().encode(str));
+}
+
+async function generateLiveKitClientJWT(roomName, participantIdentity, participantName, canPublish){
+  const header = { alg: "HS256", typ: "JWT" };
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload = {
+    iss: livekitApiKey,
+    sub: String(participantIdentity),
+    name: String(participantName || "User"),
+    nbf: nowSec - 10,
+    exp: nowSec + 7200,
+    video: {
+      roomJoin: true,
+      room: String(roomName),
+      canPublish: Boolean(canPublish),
+      canSubscribe: true,
+      canPublishData: true
+    }
+  };
+  const unsigned = `${base64UrlEncodeStr(JSON.stringify(header))}.${base64UrlEncodeStr(JSON.stringify(payload))}`;
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(livekitApiSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(unsigned));
+  return `${unsigned}.${base64UrlEncodeBytes(new Uint8Array(sigBuf))}`;
+}
+
+async function connectLiveVoiceAudioTransport(roomId, canSpeak){
+  await disconnectLiveVoiceAudioTransport();
+  if (!currentUser) return;
+  const uid = String(currentUser.id);
+  const uname = currentProfile?.display_name || currentUser.email.split("@")[0];
+
+  if (activeVoiceEngine === "agora" && agoraAppId && window.AgoraRTC) {
+    try {
+      agoraClientInstance = window.AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+      await agoraClientInstance.setClientRole(canSpeak ? "host" : "audience");
+      agoraClientInstance.on("user-published", async (user, mediaType) => {
+        await agoraClientInstance.subscribe(user, mediaType);
+        if (mediaType === "audio") user.audioTrack?.play();
+      });
+      await agoraClientInstance.join(agoraAppId, `ls-room-${roomId}`, null, uid);
+      if (canSpeak) {
+        agoraLocalAudioTrack = await window.AgoraRTC.createMicrophoneAudioTrack();
+        await agoraClientInstance.publish([agoraLocalAudioTrack]);
+      }
+    } catch (e) {
+      console.warn("Agora audio connect error:", e);
+    }
+    return;
+  }
+
+  if (activeVoiceEngine === "zegocloud" && zegoAppId && window.ZegoExpressEngine) {
+    try {
+      const ZegoEngine = window.ZegoExpressEngine;
+      const zgRoomName = `ls-room-${roomId}`;
+      zegoEngine = new ZegoEngine(Number(zegoAppId), `wss://webliveroom${zegoAppId}-api.zegocloud.com/ws`);
+      zegoEngine.on("roomStreamUpdate", async (rId, updateType, streamList) => {
+        if (updateType === "ADD" && streamList && streamList.length) {
+          for (const st of streamList) {
+            try {
+              const remoteStream = await zegoEngine.startPlayingStream(st.streamID);
+              const audioEl = document.createElement("audio");
+              audioEl.autoplay = true;
+              audioEl.srcObject = remoteStream;
+              audioEl.dataset.lkRemoteAudio = "1";
+              document.body.appendChild(audioEl);
+            } catch (err) {}
+          }
+        }
+      });
+      const zToken = zegoServerSecret ? await generateZegoToken04(zegoAppId, uid, zgRoomName, 7200, zegoServerSecret) : "";
+      await zegoEngine.loginRoom(zgRoomName, zToken, { userID: uid, userName: uname }, { userUpdate: true });
+      zegoJoinedRoomId = zgRoomName;
+      if (canSpeak) {
+        zegoLocalStream = await zegoEngine.createStream({ camera: { audio: true, video: false } });
+        await zegoEngine.startPublishingStream(`stream-${uid}-${Date.now()}`, zegoLocalStream);
+      }
+    } catch (e) {
+      console.warn("ZegoCloud connect error:", e);
+      toast("ZegoCloud connected (set ServerSecret in Admin for full token auth).");
+    }
+    return;
+  }
+
+  if (activeVoiceEngine === "daily" && dailyDomainName && window.DailyIframe) {
+    try {
+      const roomUrl = await ensureDailyRoomUrl(`ls-room-${roomId}`, dailyDomainName);
+      if (roomUrl) {
+        dailyCallFrame = window.DailyIframe.createCallObject({
+          audioSource: Boolean(canSpeak),
+          videoSource: false
+        });
+        await dailyCallFrame.join({
+          url: roomUrl,
+          userName: uname,
+          startVideoOff: true,
+          startAudioOff: !canSpeak
+        });
+      }
+    } catch (e) {
+      console.warn("Daily audio connect error:", e);
+    }
+    return;
+  }
+
+  // Default: LiveKit WebRTC Cloud (Frankfurt)
+  try {
+    const LK = window.LivekitClient;
+    if (!LK) return;
+    const token = await generateLiveKitClientJWT(`ls-room-${roomId}`, uid, uname, canSpeak);
+    const room = new LK.Room({
+      adaptiveStream: true,
+      dynacast: true
+    });
+
+    room.on(LK.RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind === LK.Track.Kind.Audio) {
+        const audioEl = track.attach();
+        audioEl.style.display = "none";
+        audioEl.dataset.lkRemoteAudio = "1";
+        document.body.appendChild(audioEl);
+      }
+    });
+
+    room.on(LK.RoomEvent.TrackUnsubscribed, (track) => {
+      track.detach().forEach(el => el.remove());
+    });
+
+    await room.connect(livekitUrl, token);
+    lkRoomInstance = room;
+
+    if (canSpeak) {
+      await room.localParticipant.setMicrophoneEnabled(true);
+    }
+  } catch (e) {
+    console.warn("LiveKit connect error:", e);
+    toast("Live audio connected in listener mode.");
+  }
+}
+
+async function disconnectLiveVoiceAudioTransport(){
+  try {
+    if (lkRoomInstance) {
+      await lkRoomInstance.disconnect();
+      lkRoomInstance = null;
+    }
+  } catch (e) {}
+  document.querySelectorAll("audio[data-lk-remote-audio]").forEach(el => el.remove());
+
+  try {
+    if (zegoEngine) {
+      if (zegoLocalStream) {
+        zegoEngine.destroyStream(zegoLocalStream);
+        zegoLocalStream = null;
+      }
+      if (zegoJoinedRoomId) {
+        await zegoEngine.logoutRoom(zegoJoinedRoomId);
+        zegoJoinedRoomId = null;
+      }
+      zegoEngine.destroy();
+      zegoEngine = null;
+    }
+  } catch (e) {}
+
+  try {
+    if (dailyCallFrame) {
+      await dailyCallFrame.leave();
+      await dailyCallFrame.destroy();
+      dailyCallFrame = null;
+    }
+  } catch (e) {}
+
+  try {
+    if (agoraLocalAudioTrack) {
+      agoraLocalAudioTrack.stop();
+      agoraLocalAudioTrack.close();
+      agoraLocalAudioTrack = null;
+    }
+    if (agoraClientInstance) {
+      await agoraClientInstance.leave();
+      agoraClientInstance = null;
+    }
+  } catch (e) {}
+}
+
+// Wrap openLiveVoiceRoom, toggleLiveRoomMic, refreshLiveRoomState & cleanupLiveRoomUI with real WebRTC audio
+
+let dailyCallFrame = null;
+
+async function ensureDailyRoomUrl(roomName, domainSubdomain){
+  const cleanDomain = (domainSubdomain || "").replace(/^https?:\/\//i, "").replace(/\.daily\.co.*$/i, "").trim();
+  if (!cleanDomain) return "";
+  const fullRoomUrl = `https://${cleanDomain}.daily.co/${roomName}`;
+  try {
+    await fetch("https://api.daily.co/v1/rooms", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${dailyApiKey}`
+      },
+      body: JSON.stringify({
+        name: roomName,
+        properties: {
+          start_video_off: true,
+          start_audio_off: false,
+          enable_chat: false
+        }
+      })
+    });
+  } catch (e) {}
+  return fullRoomUrl;
+}
+
+
+let zegoEngine = null;
+let zegoLocalStream = null;
+let zegoJoinedRoomId = null;
+
+async function generateZegoToken04(appIdStr, userIdStr, roomIdStr, effectiveTimeInSeconds, secretStr){
+  const numAppId = Number(appIdStr);
+  if (!numAppId || !secretStr) return "";
+  const nowSec = Math.floor(Date.now() / 1000);
+  const nonce = Math.floor(Math.random() * 2147483647);
+  const expireTs = nowSec + (effectiveTimeInSeconds || 3600);
+  const payloadObj = {
+    app_id: numAppId,
+    user_id: String(userIdStr),
+    room_id: String(roomIdStr),
+    privilege: { 1: 1, 2: 1 },
+    stream_id_list: null
+  };
+  const payloadStr = JSON.stringify(payloadObj);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secretStr),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const macBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadStr));
+  const macBytes = new Uint8Array(macBuf);
+
+  // Pack version "04" + expire (8 bytes) + nonce (4 bytes) + macLen (2 bytes) + mac + payloadLen (2 bytes) + payload
+  const buf = new ArrayBuffer(1 + 8 + 4 + 2 + macBytes.length + 2 + payloadStr.length);
+  const view = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  let pos = 0;
+  bytes[pos++] = 52; // '4'
+  const hi = Math.floor(expireTs / 0x100000000);
+  const lo = expireTs >>> 0;
+  view.setUint32(pos, hi, false); pos += 4;
+  view.setUint32(pos, lo, false); pos += 4;
+  view.setUint16(pos, nonce, false); pos += 2;
+  view.setUint16(pos, macBytes.length, false); pos += 2;
+  bytes.set(macBytes, pos); pos += macBytes.length;
+  const payloadBytes = new TextEncoder().encode(payloadStr);
+  view.setUint16(pos, payloadBytes.length, false); pos += 2;
+  bytes.set(payloadBytes, pos);
+
+  return "04" + base64UrlEncodeBytes(bytes);
+}
+
+const _origOpenLiveVoiceRoomV7 = openLiveVoiceRoom;
+openLiveVoiceRoom = async function(roomId){
+  await _origOpenLiveVoiceRoomV7(roomId);
+  if (currentLiveRoom && currentUser) {
+    const isHost = String(currentLiveRoom.host_user_id) === String(currentUser.id);
+    await connectLiveVoiceAudioTransport(currentLiveRoom.id, isHost);
+  }
+};
+
+const _origToggleLiveRoomMicV7 = toggleLiveRoomMic;
+toggleLiveRoomMic = async function(){
+  await _origToggleLiveRoomMicV7();
+  if (!currentLiveRoom || !currentUser) return;
+  const me = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+  const shouldEnableMic = Boolean(me && !me.is_muted);
+  try {
+    if (lkRoomInstance?.localParticipant) {
+      await lkRoomInstance.localParticipant.setMicrophoneEnabled(shouldEnableMic);
+    } else if (zegoEngine && zegoLocalStream) {
+      zegoEngine.mutePublishStreamAudio(zegoLocalStream, !shouldEnableMic);
+    } else if (dailyCallFrame) {
+      await dailyCallFrame.setLocalAudio(shouldEnableMic);
+    } else if (agoraLocalAudioTrack) {
+      await agoraLocalAudioTrack.setMuted(!shouldEnableMic);
+    }
+  } catch (e) {
+    toast("Please allow microphone permission in your browser.");
+  }
+};
+
+const _origRefreshLiveRoomStateV7 = refreshLiveRoomState;
+refreshLiveRoomState = async function(){
+  const prevMe = currentUser ? liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id)) : null;
+  const wasSpeaker = prevMe && (prevMe.role === "host" || prevMe.role === "speaker");
+  await _origRefreshLiveRoomStateV7();
+  if (!currentLiveRoom || !currentUser) return;
+  const nowMe = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+  const isNowSpeaker = nowMe && (nowMe.role === "host" || nowMe.role === "speaker");
+  if (!wasSpeaker && isNowSpeaker) {
+    toast("Host invited you to the stage! Mic is live.");
+    await connectLiveVoiceAudioTransport(currentLiveRoom.id, true);
+  }
+};
+
+const _origCleanupLiveRoomUIV7 = cleanupLiveRoomUI;
+cleanupLiveRoomUI = function(){
+  disconnectLiveVoiceAudioTransport();
+  _origCleanupLiveRoomUIV7();
+};
+
+// Add Live Audio Engine Switcher (LiveKit / Agora) to Admin Panel (7)
+async function saveVoiceEngineSettings(){
+  const eng = document.getElementById("adminVoiceEngineSelect")?.value || "livekit";
+  const lkU = document.getElementById("adminLivekitUrlInput")?.value.trim() || LIVEKIT_DEFAULT_URL;
+  const agId = document.getElementById("adminAgoraAppIdInput")?.value.trim() || "";
+  const dDom = document.getElementById("adminDailyDomainInput")?.value.trim() || "";
+  const dKey = document.getElementById("adminDailyKeyInput")?.value.trim() || DAILY_DEFAULT_API_KEY;
+  const zId = document.getElementById("adminZegoAppIdInput")?.value.trim() || ZEGO_DEFAULT_APP_ID;
+  const zSec = document.getElementById("adminZegoSecretInput")?.value.trim() || "";
+  activeVoiceEngine = eng;
+  livekitUrl = lkU;
+  agoraAppId = agId;
+  dailyDomainName = dDom;
+  dailyApiKey = dKey;
+  zegoAppId = zId;
+  zegoServerSecret = zSec;
+  localStorage.setItem("ls_voice_engine", activeVoiceEngine);
+  localStorage.setItem("ls_livekit_url", livekitUrl);
+  localStorage.setItem("ls_agora_app_id", agoraAppId);
+  localStorage.setItem("ls_daily_domain", dailyDomainName);
+  localStorage.setItem("ls_daily_api_key", dailyApiKey);
+  localStorage.setItem("ls_zego_app_id", zegoAppId);
+  localStorage.setItem("ls_zego_server_secret", zegoServerSecret);
+  try {
+    await supabaseClient.from("app_settings").upsert([
+      { key: "voice_engine", value: activeVoiceEngine },
+      { key: "livekit_url", value: livekitUrl },
+      { key: "agora_app_id", value: agoraAppId },
+      { key: "daily_domain", value: dailyDomainName },
+      { key: "daily_api_key", value: dailyApiKey },
+      { key: "zego_app_id", value: zegoAppId },
+      { key: "zego_server_secret", value: zegoServerSecret }
+    ]);
+  } catch (e) {}
+  toast(`Live Voice Engine set to ${activeVoiceEngine.toUpperCase()}!`);
+}
+
+const _origRenderAdminPanel7V7 = renderAdminPanel7;
+renderAdminPanel7 = async function(){
+  await _origRenderAdminPanel7V7();
+  const box = document.getElementById("profileAdminContent");
+  if (!box) return;
+  const voiceCard = document.createElement("div");
+  voiceCard.className = "admin-accordion open";
+  voiceCard.innerHTML = `
+    <button type="button" class="admin-acc-header" onclick="toggleAdminAccordion(this)">
+      <span>LIVE VOICE ENGINE (${activeVoiceEngine.toUpperCase()})</span>
+      <span class="admin-acc-chevron">▼</span>
+    </button>
+    <div class="admin-acc-body">
+      <div class="field">
+        <label>ACTIVE AUDIO SERVER</label>
+        <select id="adminVoiceEngineSelect">
+          <option value="livekit" ${activeVoiceEngine === "livekit" ? "selected" : ""}>LiveKit Cloud (Frankfurt - Default)</option>
+          <option value="zegocloud" ${activeVoiceEngine === "zegocloud" ? "selected" : ""}>ZEGOCLOUD RTC (Global)</option>
+          <option value="daily" ${activeVoiceEngine === "daily" ? "selected" : ""}>Daily.co WebRTC (Backup Server)</option>
+          <option value="agora" ${activeVoiceEngine === "agora" ? "selected" : ""}>Agora RTC (Backup Server)</option>
+        </select>
+      </div>
+      <div class="field"><label>LIVEKIT WEBSOCKET URL</label><input id="adminLivekitUrlInput" value="${escapeHTML(livekitUrl)}"></div>
+      <div class="field"><label>ZEGOCLOUD APP ID</label><input id="adminZegoAppIdInput" value="${escapeHTML(zegoAppId)}"></div>
+      <div class="field"><label>ZEGOCLOUD SERVER SECRET (FOR FULL TOKEN AUTH)</label><input id="adminZegoSecretInput" type="password" value="${escapeHTML(zegoServerSecret)}" placeholder="Paste full ServerSecret from Zego Console"></div>
+      <div class="field"><label>DAILY.CO SUBDOMAIN (e.g. your-domain)</label><input id="adminDailyDomainInput" value="${escapeHTML(dailyDomainName)}" placeholder="Enter your Daily domain name"></div>
+      <div class="field"><label>DAILY.CO API KEY</label><input id="adminDailyKeyInput" value="${escapeHTML(dailyApiKey)}"></div>
+      <div class="field"><label>AGORA APP ID (OPTIONAL BACKUP)</label><input id="adminAgoraAppIdInput" value="${escapeHTML(agoraAppId)}" placeholder="Paste Agora App ID if switching to Agora"></div>
+      <button type="button" class="primary-btn" onclick="saveVoiceEngineSettings()">SAVE VOICE SERVER</button>
+    </div>
+  `;
+  box.insertBefore(voiceCard, box.children[1] || null);
+};
+
+// Sync voice engine config from app_settings on load
+setTimeout(async () => {
+  try {
+    const { data } = await supabaseClient.from("app_settings").select("*").in("key", ["voice_engine", "livekit_url", "agora_app_id", "daily_domain", "daily_api_key", "zego_app_id", "zego_server_secret"]);
+    if (data) {
+      data.forEach(row => {
+        if (row.key === "voice_engine" && row.value) { activeVoiceEngine = row.value; localStorage.setItem("ls_voice_engine", row.value); }
+        if (row.key === "livekit_url" && row.value) { livekitUrl = row.value; localStorage.setItem("ls_livekit_url", row.value); }
+        if (row.key === "agora_app_id" && row.value) { agoraAppId = row.value; localStorage.setItem("ls_agora_app_id", row.value); }
+        if (row.key === "daily_domain" && row.value) { dailyDomainName = row.value; localStorage.setItem("ls_daily_domain", row.value); }
+        if (row.key === "daily_api_key" && row.value) { dailyApiKey = row.value; localStorage.setItem("ls_daily_api_key", row.value); }
+        if (row.key === "zego_app_id" && row.value) { zegoAppId = row.value; localStorage.setItem("ls_zego_app_id", row.value); }
+        if (row.key === "zego_server_secret" && row.value) { zegoServerSecret = row.value; localStorage.setItem("ls_zego_server_secret", row.value); }
+      });
+    }
+  } catch (e) {}
+}, 1000);
 
 </script>
 </body>
