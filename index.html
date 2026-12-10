@@ -13607,5 +13607,97 @@ setTimeout(() => {
 }, 650);
 
 </script>
+<script>
+
+/* ==========================================================================
+   V18 EGRESS & QUERY OPTIMIZATION CONTROLLER:
+   1. TTL CACHE FOR ARTISTS, TRACKS & LOST TIME FEED
+   2. MEMOIZED safeURL TO AVOID REPEATED STRING SCANS ON LARGE LISTS
+   3. BATCHED WATCH-TIME SYNC (EVERY 30S INSTEAD OF EVERY 5S)
+   4. DEDUPLICATED BACKGROUND FETCHES
+   ========================================================================== */
+
+const LS_EGRESS_TTL_MS = 90 * 1000; // 90 seconds cache window for repeated navigation
+let lastArtistsFetchTs = 0;
+let lastTracksFetchTs = 0;
+let lastTweetsFetchTs = 0;
+const _safeUrlMemo = new Map();
+
+const _origSafeURLV18 = safeURL;
+safeURL = function(v){
+  const key = String(v ?? "");
+  if (_safeUrlMemo.has(key)) return _safeUrlMemo.get(key);
+  const res = _origSafeURLV18(key);
+  if (_safeUrlMemo.size > 400) _safeUrlMemo.clear();
+  _safeUrlMemo.set(key, res);
+  return res;
+};
+
+const _origLoadArtistsV18 = loadArtists;
+loadArtists = async function(force = false){
+  const now = Date.now();
+  if (!force && artists.length > 0 && (now - lastArtistsFetchTs) < LS_EGRESS_TTL_MS) {
+    if (typeof renderHomeShelves === "function") renderHomeShelves();
+    return;
+  }
+  lastArtistsFetchTs = now;
+  await _origLoadArtistsV18();
+};
+
+const _origLoadTracksBatchV18 = loadTracksBatch;
+loadTracksBatch = async function(reset = false, force = false){
+  const now = Date.now();
+  if (!force && reset && tracks.length > 0 && (now - lastTracksFetchTs) < LS_EGRESS_TTL_MS) {
+    renderLatestList();
+    if (typeof renderHomeShelves === "function") renderHomeShelves();
+    loadedPages.add("home");
+    return;
+  }
+  if (reset) lastTracksFetchTs = now;
+  await _origLoadTracksBatchV18(reset);
+};
+
+const _origLoadTweetsBatchV18 = loadTweetsBatch;
+loadTweetsBatch = async function(reset = false, force = false){
+  const now = Date.now();
+  if (!force && reset && tweets.length > 0 && (now - lastTweetsFetchTs) < LS_EGRESS_TTL_MS) {
+    renderTweetsFeed();
+    loadedPages.add("losttime");
+    return;
+  }
+  if (reset) lastTweetsFetchTs = now;
+  await _origLoadTweetsBatchV18(reset);
+};
+
+// Batch watch time DB inserts every 30s instead of every 5s to save database write/egress quota
+let pendingWatchSyncSec = 0;
+const _origRecordWatchActivityV18 = typeof recordWatchActivity === "function" ? recordWatchActivity : null;
+if (_origRecordWatchActivityV18) {
+  recordWatchActivity = function(secDelta, kind = "listen"){
+    if (!secDelta || secDelta <= 0) return;
+    lsWatchTimeSeconds += secDelta;
+    localStorage.setItem("ls_watch_time_sec", String(Math.round(lsWatchTimeSeconds)));
+    lsWatchTimeHistory.push({
+      ts: Date.now(),
+      sec: Number(secDelta.toFixed(1)),
+      kind
+    });
+    if (lsWatchTimeHistory.length > 400) lsWatchTimeHistory = lsWatchTimeHistory.slice(-400);
+    localStorage.setItem("ls_watch_history_v1", JSON.stringify(lsWatchTimeHistory));
+    pendingWatchSyncSec += secDelta;
+
+    if (currentUser && pendingWatchSyncSec >= 30) {
+      const toSend = Math.round(pendingWatchSyncSec);
+      pendingWatchSyncSec = 0;
+      supabaseClient.from("watch_time_logs").insert({
+        user_id: currentUser.id,
+        seconds_watched: toSend,
+        activity_type: kind
+      }).then(()=>{}).catch(()=>{});
+    }
+  };
+}
+
+</script>
 </body>
 </html>
