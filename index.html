@@ -2051,6 +2051,87 @@ body.morning-mode .pill-item.active {
   transform: scale(0.96);
 }
 
+
+/* V16: FULL CHAT VISIBILITY, 3-DOT USER CONTROLS, BOUNCING REACTION STICKER, PINNED LIVE */
+@keyframes stickerWiggleBounce {
+  0% { transform: scale(0.4) rotate(-14deg); }
+  35% { transform: scale(1.22) rotate(12deg); }
+  65% { transform: scale(0.95) rotate(-8deg); }
+  85% { transform: scale(1.08) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.live-reaction-bubble.wiggle-anim {
+  animation: stickerWiggleBounce 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.live-chat-panel {
+  background: rgba(16, 16, 20, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 20px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 12px !important;
+}
+.live-chat-msgs {
+  max-height: 40vh !important;
+  min-height: 160px !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 8px 2px !important;
+  font-size: 13px !important;
+}
+.live-chat-msg-row {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 7px 11px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.live-card-dots-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  z-index: 8;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.live-listener-dots-btn {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(18, 18, 22, 0.9);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  z-index: 8;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.lt-pinned-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-right: 6px;
+}
+
 </style>
 </head>
 <body>
@@ -12824,6 +12905,434 @@ openWalletWithdrawModal = function(){
     return;
   }
   _origOpenWalletWithdrawModalV14();
+};
+
+</script>
+
+  <!-- LIVE ROOM USER ACTION SHEET (BRING TO STAGE / MOVE TO AUDIENCE / KICK) -->
+  <div id="liveUserActionOverlay" class="modal-sheet-overlay" style="z-index:99900;" onclick="if(event.target.id==='liveUserActionOverlay') closeLiveUserActionModal()">
+    <div class="track-options-box">
+      <div class="hero-meta-top" style="color:var(--gold);">LIVE STAGE CONTROLS</div>
+      <h3 id="liveActionTargetName" style="font-size:18px;font-weight:900;margin-bottom:10px;">User</h3>
+      <div id="liveActionButtonsHost"></div>
+      <button type="button" class="opt-row" style="margin-top:8px;justify-content:center;" onclick="closeLiveUserActionModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ANDROID APP MICROPHONE PERMISSION GUIDE MODAL -->
+  <div id="androidMicHelpOverlay" class="legal-overlay" style="z-index:100030;" onclick="if(event.target.id==='androidMicHelpOverlay') closeAndroidMicHelpModal()">
+    <div class="legal-card" style="max-width:440px;">
+      <div class="hero-meta-top" style="color:var(--gold);">ANDROID APP MICROPHONE SETUP</div>
+      <h3 style="font-size:19px;font-weight:900;margin:6px 0;">Enable Microphone in Android App</h3>
+      <div class="legal-body" style="font-size:12px;">
+        <p style="margin-bottom:8px;">Because your app is a custom Android WebView wrapper, Android only shows <strong>Microphone</strong> in App Info permissions when <code>RECORD_AUDIO</code> is declared in <code>AndroidManifest.xml</code> and <code>onPermissionRequest</code> is handled in <code>WebChromeClient</code>:</p>
+        <p style="font-weight:800;color:#fff;margin-bottom:4px;">1. AndroidManifest.xml:</p>
+        <pre style="background:#0a0a0c;padding:8px;border-radius:10px;overflow-x:auto;font-size:10.5px;margin-bottom:10px;">&lt;uses-permission android:name="android.permission.RECORD_AUDIO" /&gt;
+&lt;uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /&gt;</pre>
+        <p style="font-weight:800;color:#fff;margin-bottom:4px;">2. WebChromeClient (Activity / WebView):</p>
+        <pre style="background:#0a0a0c;padding:8px;border-radius:10px;overflow-x:auto;font-size:10.5px;">@Override
+public void onPermissionRequest(final PermissionRequest request) {
+    runOnUiThread(() -&gt; {
+        ActivityCompat.requestPermissions(this,
+            new String[]{Manifest.permission.RECORD_AUDIO}, 101);
+        request.grant(request.getResources());
+    });
+}</pre>
+      </div>
+      <button type="button" class="legal-close-btn" onclick="closeAndroidMicHelpModal()">Got It</button>
+    </div>
+  </div>
+
+<script>
+
+/* ==========================================================================
+   V16 LIVE ROOM & FEED MASTER CONTROLLER
+   ========================================================================== */
+let userLikedLiveRoomsSet = new Set();
+let kickedLiveUsersMap = new Map(); // roomId -> Set of kicked userIds
+let pinnedLiveRoomIds = new Set();
+try {
+  const savedPins = JSON.parse(localStorage.getItem("ls_pinned_live_rooms") || "[]");
+  pinnedLiveRoomIds = new Set(savedPins.map(String));
+} catch (e) {}
+
+function savePinnedLiveRooms(){
+  try { localStorage.setItem("ls_pinned_live_rooms", JSON.stringify([...pinnedLiveRoomIds])); } catch (e) {}
+}
+
+function openAndroidMicHelpModal(){
+  document.getElementById("androidMicHelpOverlay")?.classList.add("open");
+}
+function closeAndroidMicHelpModal(){
+  document.getElementById("androidMicHelpOverlay")?.classList.remove("open");
+}
+
+// Enhance microphone request in app so if Android WebView blocks permission, user sees clear fix & guide
+async function ensureMicPermissionWithAppFallback(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast("Microphone API unavailable. Tap to see Android App Mic setup.");
+    return false;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    stream.getTracks().forEach(tr => tr.stop());
+    return true;
+  } catch (err) {
+    toast("Microphone permission denied in app! Check Android App permissions.");
+    return false;
+  }
+}
+
+// Fast non-flickering update for Mic / Request / Counts without rebuilding speaker cards
+function syncLiveRoomControlsOnly(){
+  if (!currentLiveRoom || !currentUser) return;
+  const isHost = String(currentLiveRoom.host_user_id) === String(currentUser.id);
+  const me = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+
+  const vEl = document.getElementById("liveRoomViewersCount");
+  const lEl = document.getElementById("liveRoomLikesCount");
+  const lpEl = document.getElementById("liveLikePillCount");
+  const wEl = document.getElementById("liveWavePillCount");
+  const cEl = document.getElementById("liveChatPillCount");
+  if (vEl) vEl.textContent = formatCompactNum(Math.max(1, liveRoomParticipants.length));
+  if (lEl) lEl.textContent = formatCompactNum(currentLiveRoom.likes_count || 0);
+  if (lpEl) lpEl.textContent = formatCompactNum(currentLiveRoom.likes_count || 0);
+  if (wEl) wEl.textContent = formatCompactNum(liveWavesCount);
+  if (cEl) cEl.textContent = formatCompactNum(liveRoomMessages.length);
+
+  const micBtn = document.getElementById("liveMicToggleBtn");
+  const reqBtn = document.getElementById("liveRequestSpeakBtn");
+  const canSpeak = me && (me.role === "host" || me.role === "speaker");
+  if (micBtn) {
+    micBtn.style.display = canSpeak ? "grid" : "none";
+    micBtn.classList.toggle("muted", Boolean(me?.is_muted));
+  }
+  if (reqBtn) {
+    reqBtn.style.display = !canSpeak ? "grid" : "none";
+    reqBtn.classList.toggle("requested", Boolean(me?.speak_requested));
+  }
+  const adBtn = document.getElementById("liveHostAdBtn");
+  if (adBtn) adBtn.style.display = isHost ? "grid" : "none";
+}
+
+function triggerWiggleStickerOnUserCard(userId, reactionType){
+  const cell = document.querySelector(`[data-live-user-cell="${CSS.escape(String(userId))}"]`);
+  if (!cell) return;
+  let bubble = cell.querySelector(".live-reaction-bubble");
+  if (!bubble) {
+    bubble = document.createElement("div");
+    bubble.className = "live-reaction-bubble";
+    const sq = cell.querySelector(".live-listener-squircle") || cell;
+    sq.appendChild(bubble);
+  }
+  bubble.innerHTML = reactionType === "like"
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M18.5 8a1.5 1.5 0 0 0-1.5 1.5v3.5h-.5V5.5a1.5 1.5 0 0 0-3 0V13H13V4.5a1.5 1.5 0 0 0-3 0V13h-.5V6.5a1.5 1.5 0 0 0-3 0v8.8l-1.9-1.9a1.5 1.5 0 0 0-2.12 2.12l5.2 5.2A5 5 0 0 0 11.31 22H15a5 5 0 0 0 5-5V9.5A1.5 1.5 0 0 0 18.5 8z"/></svg>`;
+  bubble.classList.remove("wiggle-anim");
+  void bubble.offsetWidth;
+  bubble.classList.add("wiggle-anim");
+  clearTimeout(bubble._hideTimer);
+  bubble._hideTimer = setTimeout(() => {
+    bubble.remove();
+  }, 3200);
+}
+
+// Override sendLiveRoomReaction: counts like once per user per room, but wiggles sticker on EVERY tap!
+sendLiveRoomReaction = async function(type){
+  if (!currentLiveRoom || !currentUser) return;
+  const roomKey = String(currentLiveRoom.id);
+  const likeKey = `${roomKey}:${currentUser.id}`;
+
+  if (type === "wave") {
+    liveWavesCount++;
+  } else if (type === "like") {
+    if (!userLikedLiveRoomsSet.has(likeKey)) {
+      userLikedLiveRoomsSet.add(likeKey);
+      currentLiveRoom.likes_count = Number(currentLiveRoom.likes_count || 0) + 1;
+      supabaseClient.rpc("increment_live_room_likes", { room_id_input: currentLiveRoom.id }).catch(()=>{});
+    }
+  }
+
+  const me = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+  if (me) {
+    me.last_reaction = type;
+    me.reaction_at = new Date().toISOString();
+  }
+
+  syncLiveRoomControlsOnly();
+  triggerWiggleStickerOnUserCard(currentUser.id, type);
+
+  supabaseClient.from("live_room_participants").update({
+    last_reaction: type,
+    reaction_at: new Date().toISOString()
+  }).eq("room_id", currentLiveRoom.id).eq("user_id", currentUser.id).then(()=>{}).catch(()=>{});
+};
+
+// Override toggleLiveRoomMic so toggling mic does NOT flicker/reset cards
+toggleLiveRoomMic = async function(){
+  if (!currentLiveRoom || !currentUser) return;
+  const me = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+  if (!me) return;
+  const nextMuted = !me.is_muted;
+  if (!nextMuted) {
+    const ok = await ensureMicPermissionWithAppFallback();
+    if (!ok) return;
+  }
+  me.is_muted = nextMuted;
+
+  // Update only mic button & speaker badge in DOM without rebuilding cards
+  const micBtn = document.getElementById("liveMicToggleBtn");
+  if (micBtn) micBtn.classList.toggle("muted", nextMuted);
+  const spCard = document.querySelector(`[data-live-speaker-card="${CSS.escape(String(currentUser.id))}"]`);
+  if (spCard) {
+    spCard.classList.toggle("speaking", !nextMuted);
+    const muteTag = spCard.querySelector(".live-speaker-mute-tag");
+    if (muteTag) {
+      muteTag.innerHTML = nextMuted
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d4d" stroke-width="2.4"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22e584" stroke-width="2.4"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/></svg>`;
+    }
+  }
+
+  try {
+    if (lkRoomInstance?.localParticipant) {
+      await lkRoomInstance.localParticipant.setMicrophoneEnabled(!nextMuted);
+    } else if (zegoEngine && zegoLocalStream) {
+      zegoEngine.mutePublishStreamAudio(zegoLocalStream, nextMuted);
+    } else if (dailyCallFrame) {
+      await dailyCallFrame.setLocalAudio(!nextMuted);
+    }
+  } catch (e) {}
+
+  supabaseClient.from("live_room_participants").update({ is_muted: nextMuted }).eq("room_id", currentLiveRoom.id).eq("user_id", currentUser.id).then(()=>{}).catch(()=>{});
+};
+
+// Three-dots action sheet for participants in Live Room (Host can Bring to Stage, Move to Audience, or Kick)
+function openLiveUserActionModal(targetUserId){
+  if (!currentLiveRoom) return;
+  const p = liveRoomParticipants.find(x => String(x.user_id) === String(targetUserId));
+  if (!p) return;
+  const isHost = String(currentLiveRoom.host_user_id) === String(currentUser?.id);
+  const isSelf = String(p.user_id) === String(currentUser?.id);
+
+  document.getElementById("liveActionTargetName").textContent = `${p.display_name || "User"} (${p.role})`;
+  const hostBox = document.getElementById("liveActionButtonsHost");
+  if (!hostBox) return;
+
+  let btnsHtml = "";
+  if (isHost && !isSelf) {
+    if (p.role === "listener") {
+      btnsHtml += `<button type="button" class="opt-row" onclick="closeLiveUserActionModal(); promoteListenerToStage('${p.user_id}')">⬆ Bring Up to Stage</button>`;
+    } else if (p.role === "speaker") {
+      btnsHtml += `<button type="button" class="opt-row" onclick="closeLiveUserActionModal(); demoteSpeakerToAudience('${p.user_id}')">⬇ Move Down to Audience</button>`;
+    }
+    btnsHtml += `<button type="button" class="opt-row danger" onclick="closeLiveUserActionModal(); kickUserFromLiveRoom('${p.user_id}')">🚫 Kick from Live Room</button>`;
+  } else {
+    btnsHtml = `<button type="button" class="opt-row" onclick="closeLiveUserActionModal()">View Participant</button>`;
+  }
+
+  hostBox.innerHTML = btnsHtml;
+  document.getElementById("liveUserActionOverlay")?.classList.add("open");
+}
+
+function closeLiveUserActionModal(){
+  document.getElementById("liveUserActionOverlay")?.classList.remove("open");
+}
+
+async function demoteSpeakerToAudience(targetUserId){
+  if (!currentLiveRoom) return;
+  const p = liveRoomParticipants.find(x => String(x.user_id) === String(targetUserId));
+  if (p) { p.role = "listener"; p.is_muted = true; }
+  renderLiveRoomStageAndAudience();
+  await supabaseClient.from("live_room_participants").update({ role: "listener", is_muted: true }).eq("room_id", currentLiveRoom.id).eq("user_id", targetUserId).then(()=>{}).catch(()=>{});
+  toast("Moved to audience.");
+}
+
+async function kickUserFromLiveRoom(targetUserId){
+  if (!currentLiveRoom) return;
+  const rId = String(currentLiveRoom.id);
+  if (!kickedLiveUsersMap.has(rId)) kickedLiveUsersMap.set(rId, new Set());
+  kickedLiveUsersMap.get(rId).add(String(targetUserId));
+  liveRoomParticipants = liveRoomParticipants.filter(x => String(x.user_id) !== String(targetUserId));
+  renderLiveRoomStageAndAudience();
+  await supabaseClient.from("live_room_participants").delete().eq("room_id", currentLiveRoom.id).eq("user_id", targetUserId).then(()=>{}).catch(()=>{});
+  toast("User kicked from live room.");
+}
+
+// Render speakers & listeners with 3-dots button + reaction sticker anchor
+const _origRenderLiveStageV16 = renderLiveRoomStageAndAudience;
+renderLiveRoomStageAndAudience = function(){
+  _origRenderLiveStageV16();
+  if (!currentLiveRoom) return;
+  const isHost = String(currentLiveRoom.host_user_id) === String(currentUser?.id);
+  const speakers = liveRoomParticipants.filter(p => p.role === "host" || p.role === "speaker");
+  const listeners = liveRoomParticipants.filter(p => p.role === "listener");
+
+  const spGrid = document.getElementById("liveRoomSpeakersGrid");
+  if (spGrid) {
+    const cnt = speakers.length;
+    spGrid.className = "live-speakers-grid " + (cnt <= 1 ? "count-1" : cnt === 2 ? "count-2" : cnt <= 4 ? "count-4" : "count-many");
+    spGrid.innerHTML = speakers.map(sp => {
+      const initial = ((sp.display_name || "S")[0] || "S").toUpperCase();
+      const sqAv = getSquareProfileAvatarUrl({ avatar_url: sp.avatar_url }, sp.user_id) || sp.avatar_url;
+      const showDots = isHost && String(sp.user_id) !== String(currentUser?.id);
+      return `
+        <div class="live-speaker-card ${!sp.is_muted ? "speaking" : ""}" data-live-speaker-card="${escapeHTML(String(sp.user_id))}" data-live-user-cell="${escapeHTML(String(sp.user_id))}">
+          ${showDots ? `<button type="button" class="live-card-dots-btn" onclick="event.stopPropagation(); openLiveUserActionModal('${escapeHTML(String(sp.user_id))}')">${SVG_DOTS_V}</button>` : ""}
+          ${sqAv ? `<img src="${safeURL(sqAv)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : `<div class="live-speaker-fb">${escapeHTML(initial)}</div>`}
+          <div class="live-speaker-mute-tag">
+            ${sp.is_muted
+              ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d4d" stroke-width="2.4"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/></svg>`
+              : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22e584" stroke-width="2.4"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/></svg>`
+            }
+          </div>
+          <div class="live-speaker-footer">${escapeHTML(sp.display_name || "Speaker")} ${sp.role === "host" ? "✦" : ""}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  const audGrid = document.getElementById("liveRoomAudienceGrid");
+  if (audGrid) {
+    audGrid.innerHTML = listeners.map(li => {
+      const initial = ((li.display_name || "L")[0] || "L").toUpperCase();
+      const sqAv = getSquareProfileAvatarUrl({ avatar_url: li.avatar_url }, li.user_id) || li.avatar_url;
+      return `
+        <div class="live-listener-cell" data-live-user-cell="${escapeHTML(String(li.user_id))}">
+          <div class="live-listener-squircle" style="position:relative;overflow:visible;">
+            ${isHost ? `<button type="button" class="live-listener-dots-btn" onclick="event.stopPropagation(); openLiveUserActionModal('${escapeHTML(String(li.user_id))}')">${SVG_DOTS_V}</button>` : ""}
+            <div style="width:100%;height:100%;border-radius:20px;overflow:hidden;display:grid;place-items:center;">
+              ${sqAv ? `<img src="${safeURL(sqAv)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : escapeHTML(initial)}
+            </div>
+          </div>
+          <div class="live-listener-name">${escapeHTML(li.display_name || "Listener")}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Render full chat messages clearly
+  const chatBox = document.getElementById("liveRoomChatMessages");
+  if (chatBox) {
+    chatBox.innerHTML = (liveRoomMessages || []).map(m => {
+      const author = m.sender_name || m.display_name || "User";
+      return `<div class="live-chat-msg-row"><strong style="color:#a3e635;">${escapeHTML(author)}:</strong> <span>${escapeHTML(m.content || "")}</span></div>`;
+    }).join("") || "<div style='color:rgba(255,255,255,0.45);font-size:12px;text-align:center;padding:12px;'>No comments yet. Say hello!</div>";
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+};
+
+// Instant local chat append so sender sees message immediately without lag
+sendLiveRoomChat = async function(){
+  if (!currentLiveRoom || !currentUser) return;
+  const inp = document.getElementById("liveRoomChatInput");
+  const text = inp?.value.trim();
+  if (!text) return;
+  inp.value = "";
+  const senderName = currentProfile?.display_name || currentUser.email.split("@")[0];
+  liveRoomMessages.push({
+    id: "msg-" + Date.now(),
+    room_id: currentLiveRoom.id,
+    user_id: currentUser.id,
+    sender_name: senderName,
+    content: text,
+    created_at: new Date().toISOString()
+  });
+  renderLiveRoomStageAndAudience();
+
+  supabaseClient.from("live_room_messages").insert({
+    room_id: currentLiveRoom.id,
+    user_id: currentUser.id,
+    sender_name: senderName,
+    sender_avatar: currentProfile?.avatar_url || null,
+    content: text
+  }).then(()=>{}).catch(()=>{});
+};
+
+// Order suggested live stories by oldest host account first
+const _origRenderLiveStoriesV16 = renderLiveStoriesStrip;
+renderLiveStoriesStrip = function(){
+  const sortedRooms = [...(activeLiveRooms || [])].sort((a, b) => {
+    const artA = artistByUserId(a.host_user_id);
+    const artB = artistByUserId(b.host_user_id);
+    const timeA = artA?.createdAt ? new Date(artA.createdAt).getTime() : 0;
+    const timeB = artB?.createdAt ? new Date(artB.createdAt).getTime() : 0;
+    return timeA - timeB;
+  });
+  const backup = activeLiveRooms;
+  activeLiveRooms = sortedRooms;
+  _origRenderLiveStoriesV16();
+  activeLiveRooms = backup;
+};
+
+// Admin Pin / Auto-Unpin live room in Lost Time
+function togglePinLiveRoomByAdmin(roomId){
+  if (!isCurrentUserAdmin()) return;
+  const key = String(roomId);
+  if (pinnedLiveRoomIds.has(key)) {
+    pinnedLiveRoomIds.delete(key);
+    toast("Unpinned live room.");
+  } else {
+    pinnedLiveRoomIds.add(key);
+    toast("Pinned live room to top of Lost Time!");
+  }
+  savePinnedLiveRooms();
+  renderTweetsFeed();
+}
+
+const _origRenderTweetsFeedV16 = renderTweetsFeed;
+renderTweetsFeed = function(){
+  // Auto-unpin any live room that has ended
+  for (const rId of [...pinnedLiveRoomIds]) {
+    const isStillLive = (activeLiveRooms || []).some(r => String(r.id) === rId) ||
+      tweets.some(t => String(t.liveRoomId) === rId && (t.liveStatus === "live" || t.isLiveActive === true));
+    if (!isStillLive) {
+      pinnedLiveRoomIds.delete(rId);
+      savePinnedLiveRooms();
+    }
+  }
+  _origRenderTweetsFeedV16();
+  const box = document.getElementById("tweetsFeedList");
+  if (!box) return;
+
+  // Add Admin Pin action into live post dropdowns & move pinned live posts to top
+  tweets.forEach(tw => {
+    if (tw.liveRoomId) {
+      const isLive = tw.liveStatus === "live" || tw.isLiveActive === true || (activeLiveRooms || []).some(r => String(r.id) === String(tw.liveRoomId));
+      const cardEl = document.getElementById(`tweet-card-${tw.id}`);
+      if (cardEl && isLive && pinnedLiveRoomIds.has(String(tw.liveRoomId))) {
+        const pill = cardEl.querySelector(".lt-live-post-card > div");
+        if (pill && !pill.querySelector(".lt-pinned-banner")) {
+          const pinTag = document.createElement("span");
+          pinTag.className = "lt-pinned-banner";
+          pinTag.textContent = "📌 PINNED LIVE";
+          pill.prepend(pinTag);
+        }
+        box.prepend(cardEl);
+      }
+      if (isCurrentUserAdmin() && isLive && cardEl) {
+        let dd = cardEl.querySelector(".tweet-dropdown");
+        if (!dd) {
+          const head = cardEl.querySelector(".tweet-head");
+          if (head) {
+            const mw = document.createElement("div");
+            mw.className = "tweet-menu-wrap";
+            mw.innerHTML = `<button class="tweet-dots-btn" onclick="event.stopPropagation(); toggleTweetDropdown('${tw.id}')">${SVG_DOTS_V}</button><div class="tweet-dropdown" id="tweet-dd-${tw.id}"></div>`;
+            head.appendChild(mw);
+            dd = mw.querySelector(".tweet-dropdown");
+          }
+        }
+        if (dd && !dd.dataset.pinAdded) {
+          dd.dataset.pinAdded = "1";
+          const isPinned = pinnedLiveRoomIds.has(String(tw.liveRoomId));
+          const b = document.createElement("button");
+          b.textContent = isPinned ? "📌 Unpin Live" : "📌 Pin Live to Top";
+          b.onclick = () => { toggleTweetDropdown(tw.id); togglePinLiveRoomByAdmin(tw.liveRoomId); };
+          dd.prepend(b);
+        }
+      }
+    }
+  });
 };
 
 </script>
