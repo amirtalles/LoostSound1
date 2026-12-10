@@ -1955,6 +1955,102 @@ body.morning-mode .pill-item.active {
   padding: 8px 10px;
 }
 
+
+/* V14: BLINKING RED LIVE DOT, SQUIRCLE CLIPPING FIX, CAPTCHA & GMAIL GATE */
+@keyframes liveBlinkPulse {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 10px #ff2a3c; }
+  50% { opacity: 0.35; transform: scale(0.82); box-shadow: 0 0 2px #ff2a3c; }
+}
+.live-blink-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2a3c;
+  animation: liveBlinkPulse 1.1s infinite ease-in-out;
+}
+.live-story-squircle {
+  overflow: visible !important;
+}
+.live-story-squircle-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--paper-sub);
+}
+.live-story-squircle-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.live-story-plus-dot {
+  bottom: -4px !important;
+  right: -4px !important;
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 16px !important;
+  z-index: 6;
+}
+.robot-check-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255,255,255,0.08);
+  border: 1.5px solid rgba(255,255,255,0.22);
+  border-radius: 14px;
+  padding: 11px 14px;
+  margin: 8px 0 12px;
+  cursor: pointer;
+  color: #ffffff;
+}
+.robot-check-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.robot-checkbox-sq {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid rgba(255,255,255,0.55);
+  background: rgba(0,0,0,0.35);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 14px;
+}
+.robot-checkbox-sq.verified {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #000000;
+}
+.captcha-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+.captcha-tile {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.16);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.captcha-tile.selected {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.22);
+  transform: scale(0.96);
+}
+
 </style>
 </head>
 <body>
@@ -2886,7 +2982,7 @@ body.morning-mode .pill-item.active {
     </aside>
   </div>
 
-  <!-- WELCOME SCREEN (ANIMATED STEP-BY-STEP ONBOARDING: ARTIST VS ARMY) -->
+  <!-- WELCOME SCREEN (STEP 1: ARTIST VS ARMY -> STEP 2: USERNAME + PASSWORD + ROBOT CHECK) -->
   <div id="welcomeScreen" class="welcome-screen">
     <canvas id="welcomeParticleCanvas"></canvas>
     <div class="welcome-top-brand">
@@ -2914,78 +3010,45 @@ body.morning-mode .pill-item.active {
         <button type="button" id="welcomeGuestBtn" class="welcome-guest-btn" style="height:44px;margin-bottom:10px;" data-i18n="continue_guest">Continue as Guest</button>
       </div>
 
-      <!-- STEP 2A: ARTIST SPECIALTIES & BIO -->
-      <div id="welcomeStepArtistArts" class="welcome-step">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepRole')">← Back</button>
-          <span class="hero-meta-top" style="color:var(--gold);margin:0;">ARTIST SPECIALTIES</span>
-          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepAuth')">Skip</button>
-        </div>
-        <h2 style="font-size:21px;font-weight:900;margin-bottom:6px;" data-i18n="select_arts">Select Your Arts & Instruments</h2>
-        <div id="onboardingArtistArtsGrid" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:175px;overflow-y:auto;padding:4px 0;margin-bottom:10px;"></div>
-        <input id="onboardingArtistBioInput" class="welcome-input" type="text" placeholder="Short Channel Bio (Optional)">
-        <button type="button" class="welcome-google-btn" style="height:46px;margin-bottom:10px;" onclick="confirmOnboardingArtistArts()" data-i18n="continue_btn">Continue</button>
-      </div>
-
-      <!-- STEP 2B: ARMY (LISTENER) PLAN SELECTION (FREE VS PREMIUM COMING SOON) -->
-      <div id="welcomeStepArmyPlan" class="welcome-step">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepRole')">← Back</button>
-          <span class="hero-meta-top" style="color:var(--gold);margin:0;">ARMY ACCESS</span>
-          <span style="width:46px;"></span>
-        </div>
-        <h2 style="font-size:22px;font-weight:900;margin-bottom:6px;" data-i18n="choose_plan">Choose Listener Plan</h2>
-        <div class="role-choice-grid" style="margin-bottom:14px;">
-          <div class="role-choice-card" style="border-color:rgba(255,255,255,0.45);" onclick="goToWelcomeStep('welcomeStepAuth')">
-            <h3 data-i18n="plan_free">Free</h3>
-            <p data-i18n="plan_free_desc">Unlimited streaming, playlists & Lost Time access.</p>
-          </div>
-          <div class="role-choice-card coming-soon-card">
-            <span class="coming-soon-ribbon">Coming Soon</span>
-            <h3 data-i18n="plan_sub">Subscription</h3>
-            <p data-i18n="plan_sub_desc">Ad-free Hi-Fi audio & exclusive drops.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 3: AUTH METHODS (CLEAN GOOGLE + COLLAPSIBLE USERNAME/PASSWORD) -->
+      <!-- STEP 2: DIRECT USERNAME + PASSWORD + I'M NOT A ROBOT -->
       <div id="welcomeStepAuth" class="welcome-step">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep(pendingOnboardingRole==='army' ? 'welcomeStepArmyPlan' : 'welcomeStepArtistArts')">← Back</button>
+          <button type="button" class="small-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="goToWelcomeStep('welcomeStepRole')">← Back</button>
           <span id="welcomeAuthRoleTag" class="hero-meta-top" style="color:var(--gold);margin:0;">REGISTER AS ARTIST</span>
           <span style="width:46px;"></span>
         </div>
-        <h1 id="welcomeAuthHeading" class="welcome-title" style="font-size:26px;margin-bottom:14px;">Register as Artist</h1>
+        <h1 id="welcomeAuthHeading" class="welcome-title" style="font-size:25px;margin-bottom:12px;">Create Account</h1>
 
-        <button type="button" id="welcomeGoogleBtn" class="welcome-google-btn" style="height:50px;margin-bottom:10px;">
-          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        <div class="auth-mode-tabs">
+          <button type="button" id="authTabRegister" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('register')">Register</button>
+          <button type="button" id="authTabLogin" class="auth-mode-tab" onclick="switchWelcomeAuthTab('login')">Login</button>
+        </div>
+
+        <div id="authRegisterForm">
+          <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Username (نام کاربری دلخواه)">
+          <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Password (رمز عبور دلخواه - حداقل ۶ کاراکتر)">
+
+          <div class="robot-check-box" onclick="openRobotCaptchaModal()">
+            <div class="robot-check-left">
+              <div id="robotCheckboxSq" class="robot-checkbox-sq"></div>
+              <span style="font-size:13px;font-weight:800;">I'm not a robot</span>
+            </div>
+            <span style="font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;">VERIFY</span>
+          </div>
+
+          <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:50px;margin-bottom:8px;" onclick="handlePasswordRegisterWithCaptcha()">ادامه ثبت‌نام • Continue</button>
+        </div>
+
+        <div id="authLoginForm" style="display:none;">
+          <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Gmail">
+          <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
+          <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:48px;margin-bottom:8px;" onclick="handlePasswordLogin()">Sign In</button>
+        </div>
+
+        <button type="button" id="welcomeGoogleBtn" class="welcome-guest-btn" style="height:44px;margin-bottom:10px;font-size:12.5px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" style="margin-right:8px;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
           <span data-i18n="continue_google">Continue with Google</span>
         </button>
-
-        <button type="button" id="togglePasswordAuthBtn" class="welcome-guest-btn" style="height:46px;margin-bottom:10px;" onclick="togglePasswordAuthBox()" data-i18n="signin_username_pass">Sign In / Register with Password</button>
-
-        <div id="collapsiblePasswordAuthBox" style="display:none;margin-bottom:10px;">
-          <div class="auth-mode-tabs">
-            <button type="button" id="authTabLogin" class="auth-mode-tab active" onclick="switchWelcomeAuthTab('login')">Login</button>
-            <button type="button" id="authTabRegister" class="auth-mode-tab" onclick="switchWelcomeAuthTab('register')">Register</button>
-            <button type="button" id="authTabForgot" class="auth-mode-tab" onclick="switchWelcomeAuthTab('forgot')">Forgot</button>
-          </div>
-          <div id="authLoginForm">
-            <input id="loginIdentityInput" class="welcome-input" type="text" placeholder="Username or Email">
-            <input id="loginPasswordInput" class="welcome-input" type="password" placeholder="Password">
-            <button type="button" id="emailPasswordLoginBtn" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handlePasswordLogin()">Sign In</button>
-          </div>
-          <div id="authRegisterForm" style="display:none;">
-            <input id="regUsernameInput" class="welcome-input" type="text" placeholder="Choose Username">
-            <input id="regEmailInput" class="welcome-input" type="email" placeholder="Email Address (recovery)">
-            <input id="regPasswordInput" class="welcome-input" type="password" placeholder="Password (min 6 chars)">
-            <button type="button" id="emailPasswordRegBtn" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handlePasswordRegister()">Create Account</button>
-          </div>
-          <div id="authForgotForm" style="display:none;">
-            <input id="forgotIdentityInput" class="welcome-input" type="text" placeholder="Username or Gmail">
-            <button type="button" class="welcome-google-btn" style="height:44px;margin-bottom:6px;" onclick="handleForgotPassword()">Send Reset Link</button>
-          </div>
-        </div>
       </div>
 
       <div class="welcome-legal">
@@ -2993,6 +3056,39 @@ body.morning-mode .pill-item.active {
         <button type="button" onclick="openLegalModal('terms')">Terms of Service</button> and
         <button type="button" onclick="openLegalModal('privacy')">Privacy Policy</button>.
       </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE I'M NOT A ROBOT CAPTCHA MODAL -->
+  <div id="robotCaptchaOverlay" class="legal-overlay" style="z-index:100020;" onclick="if(event.target.id==='robotCaptchaOverlay') closeRobotCaptchaModal()">
+    <div class="legal-card" style="max-width:360px;text-align:center;">
+      <div class="hero-meta-top" style="color:var(--gold);">SECURITY VERIFICATION</div>
+      <h3 style="font-size:18px;font-weight:900;margin-top:4px;">Select all Headphones 🎧</h3>
+      <p style="font-size:11.5px;color:rgba(255,255,255,0.68);margin-top:4px;">Tap every tile showing Headphones to verify you are human.</p>
+      <div id="robotCaptchaGrid" class="captcha-grid"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small-btn" style="flex:1;justify-content:center;padding:12px;background:rgba(255,255,255,0.1);color:#fff;" onclick="closeRobotCaptchaModal()">Cancel</button>
+        <button type="button" class="legal-close-btn" style="flex:2;" onclick="verifyRobotCaptchaTask()">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GMAIL SELECTION & LINKING MODAL (REQUIRED FOR UPLOAD OR CASH OUT) -->
+  <div id="gmailLinkOverlay" class="legal-overlay" style="z-index:100025;" onclick="if(event.target.id==='gmailLinkOverlay') closeGmailLinkModal()">
+    <div class="legal-card" style="max-width:390px;text-align:center;">
+      <div class="hero-meta-top" style="color:var(--gold);">GMAIL VERIFICATION REQUIRED</div>
+      <h3 style="font-size:20px;font-weight:900;margin:6px 0;">Connect Your Gmail</h3>
+      <p id="gmailLinkReasonText" style="font-size:12px;color:rgba(255,255,255,0.72);line-height:1.5;margin-bottom:14px;">To upload music or submit a Cash Out request, please select and connect a Gmail address to your account.</p>
+
+      <button type="button" class="welcome-google-btn" style="height:48px;margin-bottom:12px;" onclick="linkGoogleAccountViaOAuth()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        <span>Choose Gmail Account</span>
+      </button>
+
+      <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:8px;">— OR ENTER YOUR GMAIL —</div>
+      <input id="manualGmailLinkInput" class="welcome-input" type="email" placeholder="example@gmail.com">
+      <button type="button" class="legal-close-btn" style="margin-top:4px;margin-bottom:8px;" onclick="saveManualGmailToAccount()">Save & Continue</button>
+      <button type="button" style="font-size:12px;color:rgba(255,255,255,0.6);padding:6px;" onclick="closeGmailLinkModal()">Cancel</button>
     </div>
   </div>
 
@@ -12049,6 +12145,669 @@ async function confirmStartLiveVoiceRoom(){
   }
   toast("You are live!");
 }
+
+</script>
+<script>
+
+/* ==========================================================================
+   V14 MASTER CONTROLLER:
+   1. DUAL PROFILE AVATARS (CIRCLE + FULL-BLEED SQUARE)
+   2. FULLSCREEN CLUBHOUSE LIVE ROOM + CLEAN LOST TIME LIVE CARD (BLINKING RED)
+   3. SEARCH & MAKE NEW FRIENDS DIRECTORY FIX
+   4. DIRECT REGISTRATION WITH I'M NOT A ROBOT VISUAL CAPTCHA
+   5. GMAIL SELECTION GATE ON UPLOAD & CASH OUT
+   ========================================================================== */
+
+let croppedAvatarSquareBlob = null;
+let robotCaptchaVerified = false;
+let robotCaptchaTargets = new Set();
+let robotCaptchaSelected = new Set();
+let pendingActionAfterGmailLink = null;
+
+// --- A. DUAL AVATAR CROPPING & SAVING (CIRCLE + FULL-BLEED SQUARE) ---
+applyCroppedImage = function(){
+  if (!cropImage) return;
+  const s = 400;
+  const base = Math.max(s / cropImage.naturalWidth, s / cropImage.naturalHeight);
+  const w = cropImage.naturalWidth * base * cropScale;
+  const h = cropImage.naturalHeight * base * cropScale;
+  const dx = (s - w) / 2 + cropX;
+  const dy = (s - h) / 2 + cropY;
+
+  if (cropTarget === "profile") {
+    // 1) Circular version for mini round avatars
+    const cCircle = document.createElement("canvas");
+    cCircle.width = s; cCircle.height = s;
+    const ctxC = cCircle.getContext("2d");
+    ctxC.fillStyle = "#111114";
+    ctxC.fillRect(0, 0, s, s);
+    ctxC.save();
+    ctxC.beginPath();
+    ctxC.arc(s/2, s/2, s/2, 0, Math.PI * 2);
+    ctxC.clip();
+    ctxC.drawImage(cropImage, dx, dy, w, h);
+    ctxC.restore();
+
+    // 2) Full-bleed Square version (no circle mask) for Profile Bento card & Live Room cards
+    const cSquare = document.createElement("canvas");
+    cSquare.width = s; cSquare.height = s;
+    const ctxS = cSquare.getContext("2d");
+    ctxS.fillStyle = "#111114";
+    ctxS.fillRect(0, 0, s, s);
+    ctxS.drawImage(cropImage, dx, dy, w, h);
+
+    cCircle.toBlob(bCircle => {
+      croppedAvatarBlob = bCircle;
+      cSquare.toBlob(bSquare => {
+        croppedAvatarSquareBlob = bSquare;
+        document.getElementById("cropOverlay").classList.remove("open");
+        toast("Profile photo ready (Circle + Square)!");
+      }, "image/jpeg", 0.9);
+    }, "image/jpeg", 0.9);
+    return;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = s; canvas.height = s;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, s, s);
+  ctx.drawImage(cropImage, dx, dy, w, h);
+  canvas.toBlob(blob => {
+    if (cropTarget === "cover") croppedCoverBlob = blob;
+    else if (cropTarget === "editCover") croppedEditCoverBlob = blob;
+    document.getElementById("cropOverlay").classList.remove("open");
+    toast("Cover ready.");
+  }, "image/jpeg", 0.9);
+};
+
+function getSquareProfileAvatarUrl(profileObj, userId){
+  if (profileObj?.avatar_square_url) return profileObj.avatar_square_url;
+  const uid = userId || profileObj?.id;
+  if (uid) {
+    const cachedSq = localStorage.getItem("ls_avatar_square_" + uid);
+    if (cachedSq) return cachedSq;
+  }
+  return profileObj?.avatar_url || "";
+}
+
+const _origSaveProfileV14 = saveProfile;
+saveProfile = async function(){
+  if (currentUser && croppedAvatarSquareBlob) {
+    try {
+      const sqPath = `${currentUser.id}/avatar-sq-${Date.now()}.jpg`;
+      await supabaseClient.storage.from("avatars").upload(sqPath, croppedAvatarSquareBlob, { upsert: true, contentType: "image/jpeg" });
+      const sqUrl = supabaseClient.storage.from("avatars").getPublicUrl(sqPath).data.publicUrl;
+      localStorage.setItem("ls_avatar_square_" + currentUser.id, sqUrl);
+      if (currentProfile) currentProfile.avatar_square_url = sqUrl;
+      supabaseClient.from("profiles").update({ avatar_square_url: sqUrl }).eq("id", currentUser.id).then(()=>{}).catch(()=>{});
+      croppedAvatarSquareBlob = null;
+    } catch (e) {}
+  }
+  await _origSaveProfileV14();
+  applySquarePhotoToProfileBento();
+};
+
+function applySquarePhotoToProfileBento(){
+  const sqImg = document.getElementById("bentoProfileBgImg");
+  const sqFb = document.getElementById("bentoProfileBgFallback");
+  if (!sqImg || !sqFb) return;
+  const sqUrl = currentUser ? getSquareProfileAvatarUrl(currentProfile, currentUser.id) : "";
+  if (sqUrl) {
+    sqImg.src = safeURL(sqUrl);
+    sqImg.style.display = "block";
+    sqFb.style.display = "none";
+  } else {
+    sqImg.style.display = "none";
+    sqFb.style.display = "grid";
+    const nm = currentProfile?.display_name || "LS";
+    sqFb.textContent = (nm[0] || "L").toUpperCase();
+  }
+}
+
+const _origRenderProfileV14 = renderProfile;
+renderProfile = function(){
+  _origRenderProfileV14();
+  applySquarePhotoToProfileBento();
+  populateBentoFriendsPreview();
+};
+
+// --- B. FRIENDS DIRECTORY ("Search and make new friends") ---
+loadAllUsersForDirectory = async function(){
+  const merged = new Map();
+  try {
+    const { data } = await supabaseClient.from("profiles").select("*").limit(250);
+    (data || []).forEach(p => {
+      if (p && p.id) merged.set(String(p.id), p);
+    });
+  } catch (e) {}
+
+  artists.forEach(a => {
+    const uid = String(a.userId || a.id);
+    if (!merged.has(uid)) {
+      merged.set(uid, {
+        id: uid,
+        username: a.username || "artist",
+        display_name: a.name || "Artist",
+        avatar_url: a.avatar || ""
+      });
+    }
+  });
+
+  allUsersDirectory = [...merged.values()];
+};
+
+function populateBentoFriendsPreview(){
+  const box = document.getElementById("bentoFriendsPreviewAvatars");
+  if (!box) return;
+  const sample = (allUsersDirectory.length ? allUsersDirectory : artists.map(a => ({ id: a.userId, avatar_url: a.avatar }))).slice(0, 3);
+  const imgs = sample.map(u => u.avatar_url ? `<img class="bento-mini-friend-av" src="${safeURL(u.avatar_url)}" alt="">` : "").join("");
+  box.innerHTML = `<div class="bento-plus-circle">+</div>${imgs}`;
+}
+
+setTimeout(() => {
+  loadAllUsersForDirectory().then(() => populateBentoFriendsPreview());
+}, 1200);
+
+// --- C. LIVE STORIES BAR + FULLSCREEN LIVE VOICE ROOM + CLEAN LOST TIME POST ---
+renderLiveStoriesStrip = function(){
+  const strip = document.getElementById("liveStoriesStrip");
+  if (!strip) return;
+  const mySqAv = currentUser ? getSquareProfileAvatarUrl(currentProfile, currentUser.id) : "";
+  const myInitial = ((currentProfile?.display_name || "L")[0] || "L").toUpperCase();
+
+  let htmlOut = `
+    <div class="live-story-squircle-wrap" onclick="openStartLiveRoomModal()">
+      <div class="live-story-squircle">
+        <div class="live-story-squircle-inner">
+          ${mySqAv ? `<img src="${safeURL(mySqAv)}" alt="You">` : `<span style="font-weight:900;font-size:20px;">${escapeHTML(myInitial)}</span>`}
+        </div>
+        <span class="live-story-plus-dot">+</span>
+      </div>
+      <span class="live-story-name">Go Live</span>
+    </div>
+  `;
+
+  (activeLiveRooms || []).forEach(room => {
+    const initial = ((room.host_name || "A")[0] || "A").toUpperCase();
+    const hostSq = getSquareProfileAvatarUrl({ avatar_url: room.host_avatar }, room.host_user_id) || room.host_avatar;
+    htmlOut += `
+      <div class="live-story-squircle-wrap" onclick="openLiveVoiceRoom('${room.id}')">
+        <div class="live-story-squircle is-live">
+          <div class="live-story-squircle-inner">
+            ${hostSq ? `<img src="${safeURL(hostSq)}" alt="">` : `<span style="font-weight:900;font-size:20px;">${escapeHTML(initial)}</span>`}
+          </div>
+          <span class="live-story-badge-dot"></span>
+        </div>
+        <span class="live-story-name" style="color:var(--black);">${escapeHTML(room.host_name || "Live")}</span>
+      </div>
+    `;
+  });
+
+  strip.innerHTML = htmlOut;
+};
+
+// Render Lost Time Live Post WITHOUT giant profile image — ONLY comment text + blinking red LIVE + Join Live button
+tweetCardHTML = function(tw){
+  if (tw.liveRoomId || tw.isLiveAnnouncement) {
+    const isOwner = currentUser && (String(tw.userId) === String(currentUser.id) || isCurrentUserAdmin());
+    const isLiked = likedTweets.has(tw.id);
+    const art = artistByUserId(tw.userId);
+    const clickAttr = art ? `onclick="navigate('artist', { artistId: '${art.id}' })"` : "";
+    const avatarHtml = tw.authorAvatar ? `<img class="tweet-avatar" src="${safeURL(tw.authorAvatar)}" alt="" loading="lazy">` : `<div class="tweet-avatar">${escapeHTML((tw.authorName || "A")[0].toUpperCase())}</div>`;
+    const isLive = tw.liveStatus === "live" || tw.isLiveActive === true || (activeLiveRooms || []).some(r => String(r.id) === String(tw.liveRoomId));
+    const cleanComment = String(tw.content || "").replace(/^🔴\s*LIVE NOW:\s*/i, "");
+
+    return `
+      <div class="tweet-card" id="tweet-card-${tw.id}" data-tweet-observe="${tw.id}">
+        <div class="tweet-head">
+          <div class="tweet-user" ${clickAttr}>
+            ${avatarHtml}
+            <div>
+              <div style="font-size:13px;font-weight:800;">${escapeHTML(tw.authorName)}</div>
+              <div style="font-size:10px;color:var(--gray);">@${escapeHTML(tw.authorUsername)} • ${tw.date}</div>
+            </div>
+          </div>
+          ${isOwner ? `
+            <div class="tweet-menu-wrap" onclick="event.stopPropagation()">
+              <button class="tweet-dots-btn" onclick="toggleTweetDropdown('${tw.id}')">${SVG_DOTS_V}</button>
+              <div class="tweet-dropdown" id="tweet-dd-${tw.id}">
+                <button class="danger" onclick="deleteTweet('${tw.id}')">${SVG_TRASH}<span>Delete Post</span></button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+
+        ${cleanComment ? `<div class="tweet-body">${escapeHTML(cleanComment)}</div>` : ""}
+
+        <div class="lt-live-post-card ${isLive ? "" : "ended"}">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${isLive
+              ? `<span class="live-blink-dot"></span><span style="font-size:12px;font-weight:900;color:#ff2a3c;letter-spacing:0.1em;">LIVE</span>`
+              : `<span style="font-size:11px;font-weight:800;color:var(--gray);">LIVE ENDED</span>`
+            }
+          </div>
+          ${isLive
+            ? `<button type="button" class="lt-join-live-btn" onclick="openLiveVoiceRoom('${tw.liveRoomId}')">
+                <span>Join Live</span>
+              </button>`
+            : `<span class="small-btn" style="opacity:0.65;">Ended</span>`
+          }
+        </div>
+
+        <div class="tweet-actions">
+          <div class="tweet-actions-left">
+            <button class="tweet-act-btn ${isLiked ? "liked" : ""}" onclick="toggleTweetLike('${tw.id}')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>${Number(tw.likesCount || 0)}</span>
+            </button>
+            <button class="tweet-act-btn" onclick="toggleTweetReplies('${tw.id}')">${SVG_REPLY}<span id="tweet-rep-count-${tw.id}">${Number(tw.repliesCount || 0)}</span></button>
+          </div>
+          <div class="tweet-views-badge">${SVG_EYE}<span id="tweet-view-count-${tw.id}">${Number(tw.viewsCount || 0).toLocaleString()}</span></div>
+        </div>
+      </div>
+    `;
+  }
+  return _origTweetCardHTMLV6(tw);
+};
+
+// Always open the Fullscreen Clubhouse-style Live Voice Room Overlay cleanly
+openLiveVoiceRoom = async function(roomId){
+  if (!currentUser) return openAuth("login");
+  let room = (activeLiveRooms || []).find(r => String(r.id) === String(roomId)) || null;
+  try {
+    const { data } = await supabaseClient.from("live_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (data) room = data;
+  } catch (e) {}
+
+  if (!room) {
+    const postMatch = tweets.find(t => String(t.liveRoomId) === String(roomId));
+    room = {
+      id: roomId,
+      host_user_id: postMatch?.userId || currentUser.id,
+      host_name: postMatch?.authorName || currentProfile?.display_name || "Host",
+      host_avatar: postMatch?.authorAvatar || currentProfile?.avatar_url || "",
+      title: String(postMatch?.content || "Live Voice Room").replace(/^🔴\s*LIVE NOW:\s*/i, ""),
+      status: "live",
+      likes_count: 0,
+      viewers_count: 1
+    };
+  }
+
+  if (room.status && room.status !== "live") {
+    toast("This live room has ended.");
+    return;
+  }
+
+  currentLiveRoom = room;
+  liveWavesCount = 0;
+  if (!audio.paused) audio.pause();
+
+  const isHost = String(room.host_user_id) === String(currentUser.id);
+  const myName = currentProfile?.display_name || currentUser.email.split("@")[0];
+  const mySqAv = getSquareProfileAvatarUrl(currentProfile, currentUser.id) || currentProfile?.avatar_url || null;
+
+  try {
+    await supabaseClient.from("live_room_participants").upsert({
+      room_id: room.id,
+      user_id: currentUser.id,
+      display_name: myName,
+      username: currentProfile?.username || "user",
+      avatar_url: mySqAv,
+      role: isHost ? "host" : "listener",
+      is_muted: !isHost,
+      speak_requested: false
+    });
+  } catch (e) {}
+
+  // Ensure local participant is immediately visible on stage/audience
+  liveRoomParticipants = [{
+    room_id: room.id,
+    user_id: currentUser.id,
+    display_name: myName,
+    username: currentProfile?.username || "user",
+    avatar_url: mySqAv,
+    role: isHost ? "host" : "listener",
+    is_muted: !isHost,
+    speak_requested: false
+  }];
+  if (!isHost && room.host_user_id) {
+    liveRoomParticipants.unshift({
+      room_id: room.id,
+      user_id: room.host_user_id,
+      display_name: room.host_name || "Host",
+      avatar_url: room.host_avatar || "",
+      role: "host",
+      is_muted: false,
+      speak_requested: false
+    });
+  }
+
+  const hostSq = getSquareProfileAvatarUrl({ avatar_url: room.host_avatar }, room.host_user_id) || room.host_avatar;
+  const bd = document.getElementById("liveRoomBackdrop");
+  if (bd) {
+    bd.style.backgroundImage = hostSq ? `url('${safeURL(hostSq)}')` : "linear-gradient(135deg,#3b1d2a,#141824)";
+  }
+  document.getElementById("liveRoomHeaderTitle").textContent = room.title || "Live Voice Room";
+  document.getElementById("liveHostAdBtn").style.display = isHost ? "grid" : "none";
+  document.getElementById("liveRequestSpeakBtn").style.display = isHost ? "none" : "grid";
+
+  // Open Fullscreen Room Overlay immediately
+  document.getElementById("liveVoiceRoomOverlay").classList.add("open");
+  if (typeof renderLiveVoiceRoomUI === "function") renderLiveVoiceRoomUI();
+
+  try { await refreshLiveRoomState(); } catch (e) {}
+  try { subscribeToLiveRoomRealtime(room.id); } catch (e) {}
+  if (isHost && typeof startHostAdCooldownLoop === "function") startHostAdCooldownLoop();
+  if (typeof connectLiveVoiceAudioTransport === "function") {
+    connectLiveVoiceAudioTransport(room.id, isHost).catch(()=>{});
+  }
+};
+
+confirmStartLiveVoiceRoom = async function(){
+  if (!currentUser) return openAuth("login");
+  const topic = document.getElementById("liveRoomTitleInput").value.trim() || "Live Voice Room";
+  const hostName = currentProfile?.display_name || currentUser.email.split("@")[0];
+  const hostAvatar = currentProfile?.avatar_url || null;
+  const hostSqAvatar = getSquareProfileAvatarUrl(currentProfile, currentUser.id) || hostAvatar;
+
+  let room = {
+    id: "room-" + Date.now(),
+    host_user_id: currentUser.id,
+    host_name: hostName,
+    host_avatar: hostSqAvatar,
+    title: topic,
+    status: "live",
+    likes_count: 0,
+    viewers_count: 1
+  };
+
+  try {
+    const { data, error } = await supabaseClient.from("live_rooms").insert({
+      host_user_id: currentUser.id,
+      host_name: hostName,
+      host_avatar: hostSqAvatar,
+      title: topic,
+      status: "live",
+      likes_count: 0,
+      viewers_count: 1
+    }).select().single();
+    if (!error && data) room = data;
+  } catch (e) {}
+
+  activeLiveRooms = [room, ...(activeLiveRooms || []).filter(r => String(r.id) !== String(room.id))];
+  renderLiveStoriesStrip();
+
+  // Post ONLY the user's comment + Join Live card (NO giant profile photo!)
+  try {
+    const { data: twData } = await supabaseClient.from("tweets").insert({
+      user_id: currentUser.id,
+      content: topic,
+      image_url: null,
+      live_room_id: room.id,
+      live_status: "live",
+      likes_count: 0
+    }).select().single();
+
+    tweets.unshift({
+      id: twData?.id || ("live-post-" + room.id),
+      userId: currentUser.id,
+      content: topic,
+      imageUrl: "",
+      attachedTrackId: "",
+      lyrics: "",
+      liveRoomId: room.id,
+      liveStatus: "live",
+      isLiveActive: true,
+      likesCount: 0,
+      viewsCount: 1,
+      repliesCount: 0,
+      authorName: hostName,
+      authorUsername: currentProfile?.username || "user",
+      authorAvatar: hostAvatar || "",
+      date: "Just now"
+    });
+    saveCache();
+    renderTweetsFeed();
+  } catch (e) {}
+
+  closeStartLiveRoomModal();
+  await openLiveVoiceRoom(room.id);
+  toast("You are LIVE!");
+};
+
+// --- D. DIRECT REGISTRATION + I'M NOT A ROBOT VISUAL CAPTCHA ---
+chooseOnboardingRole = function(role){
+  pendingOnboardingRole = role;
+  robotCaptchaVerified = false;
+  updateRobotCheckUI();
+  const isFa = (localStorage.getItem("ls_app_lang") || "en") === "fa";
+  const heading = document.getElementById("welcomeAuthHeading");
+  const tag = document.getElementById("welcomeAuthRoleTag");
+  if (role === "artist") {
+    if (heading) heading.textContent = isFa ? "ثبت‌نام آرتیست" : "Register as Artist";
+    if (tag) tag.textContent = isFa ? "حساب آرتیست" : "ARTIST ACCOUNT";
+  } else {
+    if (heading) heading.textContent = isFa ? "ثبت‌نام آرمی (شنونده)" : "Register as Army";
+    if (tag) tag.textContent = isFa ? "حساب آرمی" : "ARMY ACCOUNT";
+  }
+  savePendingOnboardingState();
+  switchWelcomeAuthTab("register");
+  goToWelcomeStep("welcomeStepAuth");
+};
+
+function updateRobotCheckUI(){
+  const sq = document.getElementById("robotCheckboxSq");
+  if (!sq) return;
+  if (robotCaptchaVerified) {
+    sq.classList.add("verified");
+    sq.textContent = "✓";
+  } else {
+    sq.classList.remove("verified");
+    sq.textContent = "";
+  }
+}
+
+function openRobotCaptchaModal(){
+  if (robotCaptchaVerified) return;
+  const grid = document.getElementById("robotCaptchaGrid");
+  if (!grid) return;
+  robotCaptchaTargets.clear();
+  robotCaptchaSelected.clear();
+
+  const headphoneSvg = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`;
+  const otherSvgs = [
+    `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="7" x2="12" y2="12"/></svg>`,
+    `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9 16 14 18 21 12 17 6 21 8 14 2 9 9 9"/></svg>`,
+    `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="3"/></svg>`
+  ];
+
+  const items = [];
+  for (let i = 0; i < 6; i++) {
+    const isTarget = i < 3;
+    items.push({ isTarget, svg: isTarget ? headphoneSvg : otherSvgs[i % otherSvgs.length] });
+  }
+  items.sort(() => Math.random() - 0.5);
+
+  grid.innerHTML = items.map((it, idx) => {
+    if (it.isTarget) robotCaptchaTargets.add(idx);
+    return `<div class="captcha-tile" data-cap-idx="${idx}" onclick="toggleCaptchaTile(${idx}, this)">${it.svg}</div>`;
+  }).join("");
+
+  document.getElementById("robotCaptchaOverlay").classList.add("open");
+}
+
+function closeRobotCaptchaModal(){
+  document.getElementById("robotCaptchaOverlay")?.classList.remove("open");
+}
+
+function toggleCaptchaTile(idx, el){
+  if (robotCaptchaSelected.has(idx)) {
+    robotCaptchaSelected.delete(idx);
+    el.classList.remove("selected");
+  } else {
+    robotCaptchaSelected.add(idx);
+    el.classList.add("selected");
+  }
+}
+
+function verifyRobotCaptchaTask(){
+  if (robotCaptchaSelected.size !== robotCaptchaTargets.size) {
+    return toast("Please select all 3 Headphones tiles.");
+  }
+  for (const idx of robotCaptchaTargets) {
+    if (!robotCaptchaSelected.has(idx)) {
+      return toast("Incorrect selection. Select all Headphones.");
+    }
+  }
+  robotCaptchaVerified = true;
+  updateRobotCheckUI();
+  closeRobotCaptchaModal();
+  toast("Verified! You are not a robot.");
+}
+
+async function handlePasswordRegisterWithCaptcha(){
+  const username = document.getElementById("regUsernameInput")?.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+  const password = document.getElementById("regPasswordInput")?.value;
+  if (!username || username.length < 3) return toast("Enter a valid username (at least 3 chars).");
+  if (!password || password.length < 6) return toast("Password must be at least 6 characters.");
+  if (!robotCaptchaVerified) {
+    openRobotCaptchaModal();
+    return toast("Please complete 'I'm not a robot' first.");
+  }
+
+  const internalEmail = `${username}@lostsound.local`;
+  const btn = document.getElementById("emailPasswordRegBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Creating Account..."; }
+
+  try {
+    const role = pendingOnboardingRole === "army" ? "listener" : "musician";
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: internalEmail,
+      password,
+      options: { data: { full_name: username, username, account_role: role } }
+    });
+    if (error) throw error;
+    if (data?.user) {
+      await supabaseClient.from("profiles").upsert({
+        id: data.user.id,
+        username,
+        display_name: username,
+        account_role: role
+      });
+      if (role === "musician") {
+        await supabaseClient.from("artists").insert({
+          user_id: data.user.id,
+          name: username,
+          username
+        });
+      }
+    }
+    localStorage.setItem("ls_welcome_done", "1");
+    localStorage.removeItem("ls_pending_onboarding");
+    document.getElementById("welcomeScreen")?.classList.remove("open");
+    await checkSession();
+    toast("Registration complete! Welcome to Lost Sound.");
+  } catch (e) {
+    toast(e.message || "Registration failed. Try another username.");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "ادامه ثبت‌نام • Continue"; }
+  }
+}
+
+// --- E. GMAIL SELECTION & LINKING GATE BEFORE UPLOAD OR CASH OUT ---
+function hasLinkedRealGmail(){
+  if (!currentUser) return false;
+  const authEmail = (currentUser.email || "").toLowerCase();
+  if (authEmail && !authEmail.endsWith("@lostsound.local") && authEmail.includes("@")) return true;
+  if (currentProfile?.linked_gmail && currentProfile.linked_gmail.includes("@")) return true;
+  const savedLocal = localStorage.getItem("ls_linked_gmail_" + currentUser.id);
+  return Boolean(savedLocal && savedLocal.includes("@"));
+}
+
+function openGmailLinkModal(reasonLabel, onSuccessCallback){
+  pendingActionAfterGmailLink = onSuccessCallback || null;
+  const reasonEl = document.getElementById("gmailLinkReasonText");
+  if (reasonEl) {
+    reasonEl.textContent = reasonLabel || "To upload music or submit a Cash Out request, please select and connect your Gmail account.";
+  }
+  document.getElementById("gmailLinkOverlay")?.classList.add("open");
+}
+
+function closeGmailLinkModal(){
+  document.getElementById("gmailLinkOverlay")?.classList.remove("open");
+}
+
+async function linkGoogleAccountViaOAuth(){
+  try {
+    const redirectUrl = window.location.origin + window.location.pathname;
+    if (typeof supabaseClient.auth.linkIdentity === "function") {
+      const { data, error } = await supabaseClient.auth.linkIdentity({
+        provider: "google",
+        options: { redirectTo: redirectUrl }
+      });
+      if (!error && data?.url) {
+        window.location.assign(data.url);
+        return;
+      }
+    }
+    const { data, error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } }
+    });
+    if (!error && data?.url) window.location.assign(data.url);
+  } catch (e) {
+    toast("Enter your Gmail below to link it to your account.");
+  }
+}
+
+async function saveManualGmailToAccount(){
+  if (!currentUser) return;
+  const val = (document.getElementById("manualGmailLinkInput")?.value || "").trim().toLowerCase();
+  if (!val || !val.includes("@") || !val.includes(".")) {
+    return toast("Please enter a valid Gmail address.");
+  }
+  try {
+    localStorage.setItem("ls_linked_gmail_" + currentUser.id, val);
+    if (currentProfile) currentProfile.linked_gmail = val;
+    supabaseClient.from("profiles").update({ linked_gmail: val }).eq("id", currentUser.id).then(()=>{}).catch(()=>{});
+    supabaseClient.auth.updateUser({ email: val }).then(()=>{}).catch(()=>{});
+    closeGmailLinkModal();
+    toast("Gmail connected to your account!");
+    const cb = pendingActionAfterGmailLink;
+    pendingActionAfterGmailLink = null;
+    if (typeof cb === "function") cb();
+  } catch (e) {
+    toast("Could not save Gmail.");
+  }
+}
+
+// Wrap navigate('upload') and openWalletWithdrawModal() to enforce Gmail connection first
+const _origNavigateV14 = navigate;
+navigate = function(view, opts = {}){
+  if (view === "upload") {
+    if (!currentUser) return openAuth("login");
+    if (!hasLinkedRealGmail()) {
+      openGmailLinkModal("Before uploading music, please select and connect a Gmail address to your account.", () => {
+        _origNavigateV14("upload", opts);
+      });
+      return;
+    }
+  }
+  _origNavigateV14(view, opts);
+};
+
+const _origOpenWalletWithdrawModalV14 = openWalletWithdrawModal;
+openWalletWithdrawModal = function(){
+  if (!currentUser) return openAuth("login");
+  if (!hasLinkedRealGmail()) {
+    openGmailLinkModal("Before requesting a Cash Out, please select and connect a Gmail address to your account.", () => {
+      _origOpenWalletWithdrawModalV14();
+    });
+    return;
+  }
+  _origOpenWalletWithdrawModalV14();
+};
 
 </script>
 </body>
