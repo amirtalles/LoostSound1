@@ -10425,7 +10425,11 @@ async function refreshLiveRoomState(){
       supabaseClient.from("live_room_messages").select("*").eq("room_id", currentLiveRoom.id).order("created_at", { ascending: true }).limit(50)
     ]);
 
-    if (!room || room.status !== "live") {
+    if (!room) {
+      renderLiveRoomStageAndAudience();
+      return;
+    }
+    if (room.status && room.status !== "live") {
       toast("Host ended the live voice room.");
       cleanupLiveRoomUI();
       await loadLiveRooms();
@@ -10433,7 +10437,9 @@ async function refreshLiveRoomState(){
     }
 
     currentLiveRoom = room;
-    liveRoomParticipants = parts || [];
+    if (parts && parts.length > 0) {
+      liveRoomParticipants = parts;
+    }
     liveRoomMessages = msgs || [];
 
     if (room.ad_broadcast_nonce && room.ad_broadcast_nonce !== lastHandledAdNonce && String(room.host_user_id) !== String(currentUser.id)) {
@@ -10755,13 +10761,24 @@ async function endOrLeaveLiveRoomConfirmed(){
   const isHost = String(currentLiveRoom.host_user_id) === String(currentUser.id);
   cleanupLiveRoomUI();
 
+  if (isHost) {
+    activeLiveRooms = (activeLiveRooms || []).filter(r => String(r.id) !== String(roomId));
+    renderLiveStoriesStrip();
+    tweets.forEach(tw => {
+      if (String(tw.liveRoomId) === String(roomId)) {
+        tw.liveStatus = "ended";
+        tw.isLiveActive = false;
+      }
+    });
+    saveCache();
+    renderTweetsFeed();
+    toast("Live voice room ended.");
+  }
+
   try {
     if (isHost) {
       await supabaseClient.from("live_rooms").update({ status: "ended" }).eq("id", roomId);
       await supabaseClient.from("tweets").update({ live_status: "ended" }).eq("live_room_id", roomId);
-      tweets.forEach(tw => { if (String(tw.liveRoomId) === String(roomId)) tw.liveStatus = "ended"; });
-      renderTweetsFeed();
-      toast("Live voice room ended.");
     } else {
       await supabaseClient.from("live_room_participants").delete().eq("room_id", roomId).eq("user_id", currentUser.id);
     }
@@ -12494,7 +12511,7 @@ openLiveVoiceRoom = async function(roomId){
 
   // Open Fullscreen Room Overlay immediately
   document.getElementById("liveVoiceRoomOverlay").classList.add("open");
-  if (typeof renderLiveVoiceRoomUI === "function") renderLiveVoiceRoomUI();
+  if (typeof renderLiveRoomStageAndAudience === "function") renderLiveRoomStageAndAudience();
 
   try { await refreshLiveRoomState(); } catch (e) {}
   try { subscribeToLiveRoomRealtime(room.id); } catch (e) {}
