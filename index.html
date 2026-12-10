@@ -11,6 +11,14 @@
 <title>LOST SOUND | Music Streaming</title>
 <meta name="description" content="Independent music streaming, Lost Time social feed, and artist marketplace.">
 
+<meta property="og:site_name" content="LOST SOUND">
+<meta property="og:title" content="LOST SOUND | Music Streaming">
+<meta property="og:description" content="Independent music streaming, Lost Time live rooms, and artist channels.">
+<meta property="og:image" content="https://lostsound.ir/logo-dark.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LOST SOUND | Music Streaming">
+<meta name="twitter:image" content="https://lostsound.ir/logo-dark.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="logo-dark.png">
 <link rel="apple-touch-icon" href="logo-dark.png">
@@ -567,7 +575,7 @@ body.morning-mode .synced-lyrics-box { background: rgba(0, 0, 0, 0.05); }
 .channel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
 /* WELCOME SCREEN */
-.welcome-screen { position: fixed; inset: 0; z-index: 100001; background: #000000; color: #ffffff; display: none; flex-direction: column; justify-content: space-between; padding: calc(28px + env(safe-area-inset-top, 0px)) 26px calc(28px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.welcome-screen { position: fixed; inset: 0; z-index: 100001; background: #000000; color: #ffffff; display: none; flex-direction: column; justify-content: space-between; padding: calc(24px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 .welcome-screen.open { display: flex; }
 #welcomeParticleCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .welcome-top-brand { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
@@ -7423,9 +7431,12 @@ async function sendDirectMessage(){
 /* USERNAME + PASSWORD LOGIN, REGISTER & FORGOT PASSWORD */
 function switchWelcomeAuthTab(tab){
   ["authTabLogin", "authTabRegister", "authTabForgot"].forEach(id => document.getElementById(id)?.classList.remove("active"));
-  document.getElementById("authLoginForm").style.display = tab === "login" ? "block" : "none";
-  document.getElementById("authRegisterForm").style.display = tab === "register" ? "block" : "none";
-  document.getElementById("authForgotForm").style.display = tab === "forgot" ? "block" : "none";
+  const loginEl = document.getElementById("authLoginForm");
+  const regEl = document.getElementById("authRegisterForm");
+  const forgotEl = document.getElementById("authForgotForm");
+  if (loginEl) loginEl.style.display = tab === "login" ? "block" : "none";
+  if (regEl) regEl.style.display = tab === "register" ? "block" : "none";
+  if (forgotEl) forgotEl.style.display = tab === "forgot" ? "block" : "none";
   if (tab === "login") document.getElementById("authTabLogin")?.classList.add("active");
   if (tab === "register") document.getElementById("authTabRegister")?.classList.add("active");
   if (tab === "forgot") document.getElementById("authTabForgot")?.classList.add("active");
@@ -13334,6 +13345,266 @@ renderTweetsFeed = function(){
     }
   });
 };
+
+</script>
+<script>
+
+/* ==========================================================================
+   V17 MASTER CONTROLLER:
+   1. DEEP LINK HANDLER (?view=track&id=... & ?view=artist&artist=...)
+   2. COVER ARTWORK LINK PREVIEWS (EDGE OG URL + NATIVE SHARE)
+   3. REALTIME BROADCAST SYNC FOR LIVE STICKERS & LIVE CHAT ACROSS ALL USERS
+   ========================================================================== */
+
+let liveRoomBroadcastChannel = null;
+
+function setupLiveRoomBroadcastSync(roomId){
+  if (liveRoomBroadcastChannel) {
+    try { supabaseClient.removeChannel(liveRoomBroadcastChannel); } catch (e) {}
+    liveRoomBroadcastChannel = null;
+  }
+  if (!roomId) return;
+  try {
+    liveRoomBroadcastChannel = supabaseClient
+      .channel(`live-room-bc-${roomId}`, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "reaction" }, ({ payload }) => {
+        if (!payload || !payload.userId) return;
+        if (payload.type === "wave") liveWavesCount++;
+        if (payload.type === "like" && payload.counted && currentLiveRoom) {
+          currentLiveRoom.likes_count = Number(currentLiveRoom.likes_count || 0) + 1;
+        }
+        syncLiveRoomControlsOnly();
+        triggerWiggleStickerOnUserCard(payload.userId, payload.type);
+      })
+      .on("broadcast", { event: "chat" }, ({ payload }) => {
+        if (!payload || !payload.content) return;
+        const exists = (liveRoomMessages || []).some(m => String(m.id) === String(payload.id));
+        if (!exists) {
+          liveRoomMessages.push(payload);
+          renderLiveRoomStageAndAudience();
+        }
+      })
+      .on("broadcast", { event: "stage_change" }, () => {
+        if (typeof refreshLiveRoomState === "function") refreshLiveRoomState();
+      })
+      .subscribe();
+  } catch (e) {}
+}
+
+const _origOpenLiveVoiceRoomV17 = openLiveVoiceRoom;
+openLiveVoiceRoom = async function(roomId){
+  await _origOpenLiveVoiceRoomV17(roomId);
+  setupLiveRoomBroadcastSync(roomId);
+};
+
+const _origCleanupLiveRoomUIV17 = cleanupLiveRoomUI;
+cleanupLiveRoomUI = function(){
+  if (liveRoomBroadcastChannel) {
+    try { supabaseClient.removeChannel(liveRoomBroadcastChannel); } catch (e) {}
+    liveRoomBroadcastChannel = null;
+  }
+  _origCleanupLiveRoomUIV17();
+};
+
+// Broadcast reactions (like / wave) immediately to everyone in the live room
+sendLiveRoomReaction = async function(type){
+  if (!currentLiveRoom || !currentUser) return;
+  const roomKey = String(currentLiveRoom.id);
+  const likeKey = `${roomKey}:${currentUser.id}`;
+  let counted = false;
+
+  if (type === "wave") {
+    liveWavesCount++;
+  } else if (type === "like") {
+    if (!userLikedLiveRoomsSet.has(likeKey)) {
+      userLikedLiveRoomsSet.add(likeKey);
+      counted = true;
+      currentLiveRoom.likes_count = Number(currentLiveRoom.likes_count || 0) + 1;
+      supabaseClient.rpc("increment_live_room_likes", { room_id_input: currentLiveRoom.id }).catch(()=>{});
+    }
+  }
+
+  const me = liveRoomParticipants.find(p => String(p.user_id) === String(currentUser.id));
+  if (me) {
+    me.last_reaction = type;
+    me.reaction_at = new Date().toISOString();
+  }
+
+  syncLiveRoomControlsOnly();
+  triggerWiggleStickerOnUserCard(currentUser.id, type);
+
+  if (liveRoomBroadcastChannel) {
+    liveRoomBroadcastChannel.send({
+      type: "broadcast",
+      event: "reaction",
+      payload: { userId: currentUser.id, type, counted }
+    }).catch(()=>{});
+  }
+
+  supabaseClient.from("live_room_participants").update({
+    reaction: type,
+    speak_requested: me?.speak_requested || false
+  }).eq("room_id", currentLiveRoom.id).eq("user_id", currentUser.id).then(()=>{}).catch(()=>{});
+};
+
+// Broadcast & persist chat messages using exact DB column display_name so all users see them
+sendLiveRoomChat = async function(){
+  if (!currentLiveRoom || !currentUser) return;
+  const inp = document.getElementById("liveRoomChatInput");
+  const text = inp?.value.trim();
+  if (!text) return;
+  inp.value = "";
+  const senderName = currentProfile?.display_name || currentProfile?.username || currentUser.email.split("@")[0];
+  const msgObj = {
+    id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    room_id: currentLiveRoom.id,
+    user_id: currentUser.id,
+    display_name: senderName,
+    sender_name: senderName,
+    content: text,
+    created_at: new Date().toISOString()
+  };
+
+  liveRoomMessages.push(msgObj);
+  renderLiveRoomStageAndAudience();
+
+  if (liveRoomBroadcastChannel) {
+    liveRoomBroadcastChannel.send({
+      type: "broadcast",
+      event: "chat",
+      payload: msgObj
+    }).catch(()=>{});
+  }
+
+  supabaseClient.from("live_room_messages").insert({
+    room_id: currentLiveRoom.id,
+    user_id: currentUser.id,
+    display_name: senderName,
+    content: text
+  }).then(()=>{}).catch(()=>{});
+};
+
+// Share URL builder with Open Graph cover preview support for Telegram / WhatsApp / Instagram
+getActiveShareUrl = function(){
+  if (!activeSharePayload) return `${location.origin}${location.pathname}`;
+  if (activeSharePayload.type === "track") {
+    return `${SUPABASE_URL}/functions/v1/og-share?type=track&id=${encodeURIComponent(activeSharePayload.item.id)}&redirect=${encodeURIComponent(location.origin + location.pathname)}`;
+  }
+  return `${SUPABASE_URL}/functions/v1/og-share?type=post&id=${encodeURIComponent(activeSharePayload.item.id)}&redirect=${encodeURIComponent(location.origin + location.pathname)}`;
+};
+
+shareProfileById = function(id){
+  const art = artistById(id);
+  const url = `${SUPABASE_URL}/functions/v1/og-share?type=artist&id=${encodeURIComponent(id)}&redirect=${encodeURIComponent(location.origin + location.pathname)}`;
+  if (navigator.share) {
+    navigator.share({
+      title: art ? `${art.name} | LOST SOUND` : "LOST SOUND Artist",
+      text: art ? `Listen to ${art.name} on LOST SOUND` : "Check out this channel on LOST SOUND",
+      url
+    }).catch(()=>{});
+  } else {
+    navigator.clipboard?.writeText(url).then(() => toast("Channel link copied!"));
+  }
+};
+
+handleSystemTextShare = async function(){
+  const url = getActiveShareUrl();
+  const item = activeSharePayload?.item;
+  const title = activeSharePayload?.type === "track"
+    ? `${item.title} — ${item.artist} | LOST SOUND`
+    : "LOST SOUND";
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: title, url });
+    } catch (e) {}
+  } else {
+    navigator.clipboard?.writeText(url).then(() => toast("Link copied!"));
+  }
+  closeShareSheet();
+};
+
+// Deep-Link Route Resolution: open shared Track or Artist Channel directly on load
+async function handleDeepLinkOnOpen(){
+  const p = new URLSearchParams(location.search);
+  const view = p.get("view");
+  if (view === "track" && p.get("id")) {
+    const trackId = p.get("id");
+    let idx = tracks.findIndex(t => String(t.id) === String(trackId));
+    if (idx === -1) {
+      try {
+        const { data: t } = await supabaseClient
+          .from("tracks")
+          .select("*,artists(id,user_id,name,username)")
+          .eq("id", trackId)
+          .maybeSingle();
+        if (t) {
+          const a = Array.isArray(t.artists) ? t.artists[0] : t.artists;
+          tracks.unshift({
+            id: t.id,
+            artistId: t.artist_id,
+            artistUserId: a?.user_id || t.user_id || "",
+            title: t.title,
+            description: t.description || "",
+            categories: Array.isArray(t.categories) ? t.categories : [],
+            cover: t.cover_url,
+            audio: t.audio_url,
+            video: t.video_url || "",
+            isPublished: t.is_published !== false,
+            saleMode: t.sale_mode || "free",
+            salePrice: t.sale_price || 0,
+            artist: a?.name || "Artist",
+            username: a?.username || "",
+            plays: t.play_count || 0,
+            date: formatDate(t.created_at)
+          });
+          idx = 0;
+        }
+      } catch (e) {}
+    }
+    if (idx >= 0) {
+      selectTrack(idx);
+      openFullPlayer();
+      if (tracks[idx].audio) {
+        audio.src = tracks[idx].audio;
+        audio.play().catch(()=>{});
+      }
+    }
+  } else if (view === "artist" && (p.get("artist") || p.get("id"))) {
+    const artistParam = p.get("artist") || p.get("id");
+    let found = artistById(artistParam) || artistByUserId(artistParam);
+    if (!found) {
+      try {
+        const { data: aRow } = await supabaseClient
+          .from("artists")
+          .select("*")
+          .or(`id.eq.${artistParam},user_id.eq.${artistParam}`)
+          .maybeSingle();
+        if (aRow) {
+          const { data: prof } = await supabaseClient.from("profiles").select("*").eq("id", aRow.user_id).maybeSingle();
+          found = {
+            id: aRow.id,
+            userId: aRow.user_id,
+            name: aRow.name || prof?.display_name || "Artist",
+            username: aRow.username || prof?.username || "",
+            avatar: prof?.avatar_url || aRow.avatar_url || "",
+            bankCard: prof?.bank_card || ""
+          };
+          artists.push(found);
+        }
+      } catch (e) {}
+    }
+    if (found) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("artist")?.classList.add("active");
+      document.getElementById("siteBackButton")?.classList.add("visible");
+      await renderArtistChannel(found.id);
+    }
+  }
+}
+
+setTimeout(() => {
+  handleDeepLinkOnOpen().catch(()=>{});
+}, 650);
 
 </script>
 </body>
