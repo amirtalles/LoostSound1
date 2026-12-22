@@ -95,8 +95,17 @@
   }
 
   function amIOnStage(){
-    if (!window.currentUser) return false;
-    return getStagePlayers().some(p => String(p.user_id) === String(currentUser.id));
+    const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
+    if (!uid) return false;
+    const stage = getStagePlayers();
+    if (stage.some(p => String(p.user_id) === uid)) return true;
+    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
+    if (hostId && hostId === uid) return true;
+    const overlayOpen = document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open");
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const meInRoom = list.find(p => String(p.user_id) === uid);
+    if (overlayOpen && meInRoom && meInRoom.role !== "listener") return true;
+    return false;
   }
 
   function ensureGameOverlay(){
@@ -229,10 +238,16 @@
   // ---------- START GAMES ----------
   function startGame(type){
     if (!amIOnStage()) return toast("فقط افراد روی استیج می‌توانند بازی را شروع کنند.");
-    const stage = getStagePlayers().map(p => ({
+    let stage = getStagePlayers().map(p => ({
       userId: String(p.user_id),
       name: p.display_name || p.username || "Player"
     }));
+    if (stage.length === 1 && window.currentLiveRoom && Array.isArray(window.liveRoomParticipants)) {
+      const extra = window.liveRoomParticipants
+        .filter(p => p && p.role !== "listener" && !stage.some(s => s.userId === String(p.user_id)))
+        .map(p => ({ userId: String(p.user_id), name: p.display_name || p.username || "Player" }));
+      stage = stage.concat(extra);
+    }
 
     if (type === "poker") {
       if (stage.length < 2 || stage.length > 6) {
