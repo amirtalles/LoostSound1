@@ -1,0 +1,249 @@
+/* ==========================================================================
+   LOST SOUND — LIVE GAMES MODULE (CSS)
+   Games: Poker (2-6 players), Hokm (4 players), Mafia, Mensch/Ludo (4 players)
+   ========================================================================== */
+
+.lg-live-game-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #7c3aed, #ff2a3c);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.55);
+  margin-right: 4px;
+}
+
+.lg-room-game-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(124,58,237,0.85), rgba(255,42,60,0.85));
+  color: #fff;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(255,255,255,0.35);
+  box-shadow: 0 6px 18px rgba(124,58,237,0.45);
+}
+
+.lg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 98500;
+  background: rgba(10, 10, 14, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #fff;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+}
+.lg-overlay.open { display: flex; }
+
+.lg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+
+.lg-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fbbf24;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.lg-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+.lg-mode-card {
+  background: rgba(255,255,255,0.07);
+  border: 1.5px solid rgba(255,255,255,0.16);
+  border-radius: 18px;
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.lg-mode-card:active { transform: scale(0.96); border-color: #22e584; }
+.lg-mode-card h4 { font-size: 15px; font-weight: 900; margin: 6px 0 3px; }
+.lg-mode-card p { font-size: 11px; color: rgba(255,255,255,0.65); }
+
+/* POKER & HOKM TABLE */
+.lg-table {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  margin: 10px auto;
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 45%, #166534 0%, #064e3b 65%, #022c22 100%);
+  border: 4px solid #3f2e21;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.55), 0 14px 36px rgba(0,0,0,0.6);
+  padding: 16px 12px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.lg-cards-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lg-card {
+  width: 44px;
+  height: 62px;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #111111;
+  font-weight: 900;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  cursor: pointer;
+}
+.lg-card.red { color: #dc2626; }
+.lg-card.back {
+  background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 4px, #1d4ed8 4px, #1d4ed8 8px);
+  border: 2px solid #fff;
+  color: transparent;
+}
+
+.lg-players-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.lg-player-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(0,0,0,0.45);
+  border: 1.5px solid rgba(255,255,255,0.2);
+  font-size: 11px;
+  font-weight: 800;
+}
+.lg-player-chip.turn { border-color: #22e584; box-shadow: 0 0 12px rgba(34,229,132,0.5); }
+
+/* MENSCH / LUDO 4-PLAYER BOARD */
+.lg-mensch-wrap {
+  width: min(336px, 92vw);
+  margin: 8px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.lg-mensch-board {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(11, 1fr);
+  gap: 2px;
+  background: #1a1a20;
+  padding: 6px;
+  border-radius: 16px;
+  border: 2px solid rgba(255,255,255,0.18);
+}
+.lg-m-cell {
+  border-radius: 5px;
+  background: rgba(255,255,255,0.08);
+  display: grid;
+  place-items: center;
+  position: relative;
+  font-size: 9px;
+}
+.lg-m-cell.path { background: #e5e7eb; }
+.lg-m-cell.home-r { background: rgba(239, 68, 68, 0.35); }
+.lg-m-cell.home-b { background: rgba(59, 130, 246, 0.35); }
+.lg-m-cell.home-g { background: rgba(34, 197, 94, 0.35); }
+.lg-m-cell.home-y { background: rgba(234, 179, 8, 0.35); }
+.lg-m-cell.start-r { background: #ef4444; }
+.lg-m-cell.start-b { background: #3b82f6; }
+.lg-m-cell.start-g { background: #22c55e; }
+.lg-m-cell.start-y { background: #eab308; }
+.lg-m-piece {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  cursor: pointer;
+}
+.lg-m-piece.r { background: #dc2626; }
+.lg-m-piece.b { background: #2563eb; }
+.lg-m-piece.g { background: #16a34a; }
+.lg-m-piece.y { background: #ca8a04; }
+
+.lg-dice-btn {
+  padding: 10px 22px;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lg-controls-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.lg-btn {
+  padding: 9px 15px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.lg-btn.primary { background: #22e584; color: #000; border-color: #22e584; }
+.lg-btn.danger { background: #ff2a3c; color: #fff; border-color: #ff2a3c; }
+.lg-spectator-banner {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fbbf24;
+  background: rgba(245,158,11,0.16);
+  border: 1px solid rgba(245,158,11,0.35);
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 6px 0;
+}
