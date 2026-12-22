@@ -12,6 +12,89 @@
   let gameChannel = null;
   let activeGameState = null; // { game, roomId, turnIdx, players, ... }
   let myTokens = INITIAL_TOKENS;
+  let soloBotMode = false;
+  let micTurnMode = true;
+  let mafiaScenarioKey = "godfather";
+
+  const MAFIA_SCENARIOS = {
+    classic: {
+      name: "کلاسیک",
+      roles: ["گاد (راوی)", "مافیا", "دکتر", "کارآگاه", "شهروند"]
+    },
+    godfather: {
+      name: "پدرخوانده",
+      roles: ["گاد (راوی)", "پدرخوانده", "مافیا", "دکتر", "کارآگاه", "حرفه‌ای", "شهروند"]
+    },
+    bazpors: {
+      name: "شب‌های مافیا (بازپرس)",
+      roles: ["گاد (راوی)", "رئیس مافیا", "تروریست", "دکتر", "بازپرس", "نگهبان", "شهروند"]
+    },
+    chaos: {
+      name: "جنون نقش‌ها",
+      roles: ["گاد (راوی)", "پدرخوانده", "جادوگر", "دکتر", "کارآگاه", "فدایی", "شهروند"]
+    }
+  };
+
+  async function applyLocalMicState(shouldEnable){
+    const myId = window.currentUser?.id ? String(currentUser.id) : "";
+    if (Array.isArray(window.liveRoomParticipants) && myId) {
+      const me = window.liveRoomParticipants.find(p => String(p.user_id) === myId);
+      if (me) me.is_muted = !shouldEnable;
+    }
+    const micBtn = document.getElementById("liveMicToggleBtn");
+    if (micBtn) micBtn.classList.toggle("muted", !shouldEnable);
+
+    try {
+      if (window.lkRoomInstance?.localParticipant) {
+        await window.lkRoomInstance.localParticipant.setMicrophoneEnabled(Boolean(shouldEnable));
+      } else if (window.zegoEngine && window.zegoLocalStream) {
+        window.zegoEngine.mutePublishStreamAudio(window.zegoLocalStream, !shouldEnable);
+      } else if (window.dailyCallFrame) {
+        await window.dailyCallFrame.setLocalAudio(Boolean(shouldEnable));
+      } else if (window.agoraLocalAudioTrack) {
+        await window.agoraLocalAudioTrack.setMuted(!shouldEnable);
+      }
+    } catch (e) {
+      // Mic-less devices should never crash game/room state
+    }
+  }
+
+  function syncMicForGameState(state){
+    if (!state || !micTurnMode) return;
+    const myId = window.currentUser?.id ? String(currentUser.id) : "";
+    if (!myId) return;
+    const mode = state.micMode || "turn"; // 'god' | 'turn' | 'open'
+    if (mode === "open") {
+      applyLocalMicState(true);
+      return;
+    }
+    if (mode === "god") {
+      applyLocalMicState(String(state.godId || "") === myId);
+      return;
+    }
+    const cur = state.players?.[state.turnIdx];
+    const isMyTurn = cur && String(cur.userId) === myId;
+    const isGod = String(state.godId || "") === myId;
+    applyLocalMicState(Boolean(isMyTurn || isGod));
+  }
+
+  function buildPlayersWithBots(stage, targetCount){
+    const players = stage.map(p => ({
+      userId: String(p.user_id),
+      name: p.display_name || p.username || "Player",
+      isBot: false
+    }));
+    let botNum = 1;
+    while (players.length < targetCount) {
+      players.push({
+        userId: `bot-${targetCount}-${botNum}-${randomInt(9999)}`,
+        name: `🤖 Bot ${botNum}`,
+        isBot: true
+      });
+      botNum++;
+    }
+    return players.slice(0, targetCount);
+  }
 
   function getMyTokenBalance(){
     const saved = Number(localStorage.getItem(LOCAL_TOKEN_KEY));
@@ -84,12 +167,29 @@
       uniqueStage.push(p);
     }
 
-    if (!uniqueStage.length && window.currentUser && hostId && String(currentUser.id) === hostId) {
-      return [{
-        user_id: currentUser.id,
-        display_name: window.currentProfile?.display_name || currentUser.email?.split("@")[0] || "Host",
-        role: "host"
-      }];
+    // DOM fallback (independent of mic / LiveKit errors)
+    const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
+    if (overlayOpen) {
+      document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card").forEach((card, idx) => {
+        const uid = String(card.getAttribute("data-live-speaker-card") || card.getAttribute("data-live-user-cell") || "");
+        const label = (card.querySelector(".live-speaker-footer")?.textContent || "").replace("✦", "").trim() || `Speaker ${idx + 1}`;
+        const resolvedId = uid || (idx === 0 && window.currentUser?.id ? String(window.currentUser.id) : `dom-sp-${idx}`);
+        if (!seen.has(resolvedId)) {
+          seen.add(resolvedId);
+          uniqueStage.push({ user_id: resolvedId, display_name: label, role: idx === 0 ? "host" : "speaker" });
+        }
+      });
+    }
+
+    if (!uniqueStage.length && window.currentUser) {
+      const uid = String(currentUser.id);
+      if (!hostId || hostId === uid || overlayOpen) {
+        uniqueStage.push({
+          user_id: uid,
+          display_name: window.currentProfile?.display_name || currentUser.email?.split("@")[0] || "Host",
+          role: "host"
+        });
+      }
     }
     return uniqueStage;
   }
@@ -165,6 +265,7 @@
         if (!payload) return;
         activeGameState = payload.state;
         setLiveGameBadgeVisible(activeGameState ? activeGameState.label : null);
+        syncMicForGameState(activeGameState);
         if (document.getElementById("lgOverlay")?.classList.contains("open")) {
           renderActiveGame();
         }
@@ -175,23 +276,77 @@
   function broadcastState(state){
     activeGameState = state;
     setLiveGameBadgeVisible(state ? state.label : null);
+    syncMicForGameState(state);
     if (gameChannel) {
       gameChannel.send({ type: "broadcast", event: "game_state", payload: { state } }).catch(()=>{});
     }
     renderActiveGame();
   }
 
-  // ---------- DECK HELPER ----------
+  // ---------- MULTI-ALGORITHM CRYPTO RNG & DECK HELPER ----------
   const SUITS = ["♠","♥","♦","♣"];
   const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
-  function buildShuffledDeck(){
-    const d = [];
-    for (const s of SUITS) for (const r of RANKS) d.push({ s, r, red: s === "♥" || s === "♦" });
+  let rngRoundCounter = 0;
+
+  function randomUint32(){
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0];
+    }
+    return ((Math.random() * 0xffffffff) >>> 0);
+  }
+
+  function randomInt(maxExclusive){
+    if (maxExclusive <= 1) return 0;
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+    let r = randomUint32();
+    let guard = 0;
+    while (r >= limit && guard++ < 16) r = randomUint32();
+    return r % maxExclusive;
+  }
+
+  function randomDice(sides = 6){
+    return randomInt(sides) + 1;
+  }
+
+  function fisherYatesShuffle(arr){
+    const d = arr.slice();
     for (let i = d.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = randomInt(i + 1);
       [d[i], d[j]] = [d[j], d[i]];
     }
     return d;
+  }
+
+  function riffleShuffle(arr){
+    const d = arr.slice();
+    const mid = Math.floor(d.length / 2) + (randomInt(3) - 1);
+    const left = d.slice(0, Math.max(1, mid));
+    const right = d.slice(Math.max(1, mid));
+    const out = [];
+    let li = 0, ri = 0;
+    while (li < left.length || ri < right.length) {
+      if (li < left.length && (ri >= right.length || randomInt(2) === 0)) out.push(left[li++]);
+      else if (ri < right.length) out.push(right[ri++]);
+    }
+    return out;
+  }
+
+  function buildShuffledDeck(){
+    const base = [];
+    for (const s of SUITS) for (const r of RANKS) base.push({ s, r, red: s === "♥" || s === "♦" });
+    const algo = rngRoundCounter++ % 3;
+    let deck = fisherYatesShuffle(base);
+    if (algo === 1) {
+      deck = riffleShuffle(deck);
+      deck = fisherYatesShuffle(deck);
+    } else if (algo === 2) {
+      const cut = randomInt(deck.length);
+      deck = deck.slice(cut).concat(deck.slice(0, cut));
+      deck = fisherYatesShuffle(riffleShuffle(deck));
+    }
+    return deck;
   }
   function cardHTML(c, hidden = false){
     if (hidden || !c) return `<div class="lg-card back">?</div>`;
@@ -206,8 +361,18 @@
     const stageCount = getStagePlayers().length;
     body.innerHTML = `
       ${!onStage ? `<div class="lg-spectator-banner">شما در حال تماشای لایو هستید — فقط افراد روی استیج بازی می‌کنند</div>` : ""}
-      <div style="text-align:center;font-size:12px;color:rgba(255,255,255,0.72);margin-bottom:8px;">
-        افراد روی استیج: <strong>${stageCount}</strong> نفر
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,0.06);">
+        <div style="font-size:12px;color:rgba(255,255,255,0.82);">
+          افراد روی استیج: <strong>${stageCount}</strong> نفر (بدون نیاز به میکروفون)
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="lg-btn ${micTurnMode ? "primary" : ""}" onclick="LostSoundGames.toggleMicTurnMode()">
+            ${micTurnMode ? "🎙️ میکروفون نوبتی: روشن" : "🎙️ میکروفون نوبتی: خاموش"}
+          </button>
+          <button type="button" class="lg-btn ${soloBotMode ? "primary" : ""}" onclick="LostSoundGames.toggleSoloBotMode()">
+            ${soloBotMode ? "🤖 بات: روشن" : "🤖 بات: خاموش"}
+          </button>
+        </div>
       </div>
       <div class="lg-mode-grid">
         <div class="lg-mode-card" onclick="LostSoundGames.startGame('poker')">
@@ -228,7 +393,10 @@
         <div class="lg-mode-card" onclick="LostSoundGames.startGame('mafia')">
           <div style="font-size:28px;">🕵️</div>
           <h4>مافیا</h4>
-          <p>گروهی با نقش مخفی</p>
+          <p>گاد + نقش‌های کامل</p>
+          <select onclick="event.stopPropagation(); LostSoundGames.setMafiaScenario(this.value);" style="margin-top:6px;width:100%;background:rgba(0,0,0,0.45);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:4px 6px;font-size:11px;">
+            ${Object.entries(MAFIA_SCENARIOS).map(([k, v]) => `<option value="${k}" ${mafiaScenarioKey === k ? "selected" : ""}>سناریو ${v.name}</option>`).join("")}
+          </select>
         </div>
       </div>
       ${activeGameState ? `<button type="button" class="lg-btn primary" style="width:100%;" onclick="LostSoundGames.renderActiveGame()">ورود / تماشای بازی فعال: ${activeGameState.label}</button>` : ""}
@@ -249,55 +417,76 @@
       stage = stage.concat(extra);
     }
 
+    const useBots = soloBotMode || stage.length === 1;
+
     if (type === "poker") {
-      if (stage.length < 2 || stage.length > 6) {
-        return toast("پوکر نیاز به ۲ تا ۶ نفر روی استیج دارد.");
-      }
+      const targetCount = stage.length >= 2 && stage.length <= 6 ? stage.length : (useBots ? Math.max(2, Math.min(6, stage.length || 2)) : 0);
+      if (!targetCount) return toast("پوکر نیاز به ۲ تا ۶ نفر روی استیج دارد (یا حالت بات را روشن کنید).");
+      const players = buildPlayersWithBots(stage, targetCount);
       const deck = buildShuffledDeck();
       const hands = {};
-      stage.forEach(p => { hands[p.userId] = [deck.pop(), deck.pop()]; });
+      players.forEach(p => { hands[p.userId] = [deck.pop(), deck.pop()]; });
       const community = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
       broadcastState({
-        game: "poker", label: "پوکر", players: stage, turnIdx: 0,
-        hands, community, revealedCount: 3, pot: stage.length * 100
+        game: "poker", label: players.some(p => p.isBot) ? "پوکر (+بات)" : "پوکر",
+        players, turnIdx: randomInt(players.length),
+        hands, community, revealedCount: 3, pot: players.length * 100
       });
       awardTokensForPlay(25, "poker_start");
     } else if (type === "hokm") {
-      if (stage.length !== 4) {
-        return toast("بازی حکم دقیقاً نیاز به ۴ نفر روی استیج دارد.");
+      if (stage.length !== 4 && !useBots) {
+        return toast("بازی حکم ۴ نفره است (یا حالت بات را روشن کنید).");
       }
+      const players = buildPlayersWithBots(stage, 4);
       const deck = buildShuffledDeck();
       const hands = {};
-      stage.forEach(p => { hands[p.userId] = deck.splice(0, 5); });
-      const trump = SUITS[Math.floor(Math.random() * 4)];
+      players.forEach(p => { hands[p.userId] = deck.splice(0, 5); });
+      const trump = SUITS[randomInt(4)];
       broadcastState({
-        game: "hokm", label: "حکم", players: stage, turnIdx: 0,
+        game: "hokm", label: players.some(p => p.isBot) ? "حکم (+بات)" : "حکم",
+        players, turnIdx: randomInt(4),
         hands, trump, trick: [], scores: [0, 0]
       });
       awardTokensForPlay(25, "hokm_start");
     } else if (type === "mensch") {
-      if (stage.length !== 4) {
-        return toast("منچ ۴ نفره نیاز به ۴ نفر روی استیج دارد.");
+      if (stage.length !== 4 && !useBots) {
+        return toast("منچ ۴ نفره است (یا حالت بات را روشن کنید).");
       }
+      const players = buildPlayersWithBots(stage, 4);
       const colors = ["r", "b", "g", "y"];
       const colorNames = ["قرمز", "آبی", "سبز", "زرد"];
-      const players = stage.map((p, i) => ({
+      const coloredPlayers = players.map((p, i) => ({
         ...p, color: colors[i], colorName: colorNames[i],
-        pieces: [-1, -1, -1, -1] // -1 = در خانه، 0..39 = روی مسیر
+        pieces: [-1, -1, -1, -1]
       }));
       broadcastState({
-        game: "mensch", label: "منچ ۴ نفره", players, turnIdx: 0, dice: null, lastNote: "شروع بازی منچ!"
+        game: "mensch", label: coloredPlayers.some(p => p.isBot) ? "منچ (+بات)" : "منچ ۴ نفره",
+        players: coloredPlayers, turnIdx: randomInt(4), dice: null, lastNote: "شروع بازی منچ با تاس تصادفی!"
       });
       awardTokensForPlay(25, "mensch_start");
     } else if (type === "mafia") {
-      if (stage.length < 3) {
-        return toast("مافیا حداقل نیاز به ۳ نفر روی استیج دارد.");
-      }
+      const scenario = MAFIA_SCENARIOS[mafiaScenarioKey] || MAFIA_SCENARIOS.godfather;
+      const minSeats = Math.max(3, stage.length);
+      const targetSeats = soloBotMode ? Math.max(scenario.roles.length, minSeats) : minSeats;
+      const players = buildPlayersWithBots(stage, targetSeats);
+      const godPlayer = players[0];
+      const otherPlayers = fisherYatesShuffle(players.slice(1));
+      const poolRoles = fisherYatesShuffle(scenario.roles.filter(r => !r.startsWith("گاد")));
       const roles = {};
-      const mafiaIdx = Math.floor(Math.random() * stage.length);
-      stage.forEach((p, idx) => { roles[p.userId] = idx === mafiaIdx ? "مافیا" : "شهروند"; });
+      roles[godPlayer.userId] = "گاد (راوی)";
+      otherPlayers.forEach((p, idx) => {
+        roles[p.userId] = poolRoles[idx % poolRoles.length] || (idx === 0 ? "مافیا" : "شهروند");
+      });
       broadcastState({
-        game: "mafia", label: "مافیا", players: stage, roles, phase: "روز (بحث صوتی)"
+        game: "mafia",
+        label: `مافیا (${scenario.name})`,
+        scenarioName: scenario.name,
+        godId: godPlayer.userId,
+        players,
+        turnIdx: 0,
+        micMode: "god",
+        roles,
+        phase: "معرفی نقش‌ها و شروع شب (میکروفون گاد باز)"
       });
       awardTokensForPlay(25, "mafia_start");
     }
@@ -359,20 +548,35 @@
       renderMenschBoard(body, s, spectatorBar, isPlayer, myId);
     } else if (s.game === "mafia") {
       const myRole = s.roles[myId] || "تماشاگر";
+      const isGod = String(s.godId || "") === myId;
+      const curSpeaker = s.players[s.turnIdx] || s.players[0];
+      const micLabel = s.micMode === "open" ? "آزاد (همه)" : (s.micMode === "god" ? "فقط گاد" : `نوبتی: ${curSpeaker?.name || ""}`);
       body.innerHTML = `
         ${spectatorBar}
-        <div class="lg-table" style="text-align:center;justify-content:center;gap:14px;">
-          <div style="font-size:14px;font-weight:900;">فاز فعلی: ${s.phase}</div>
-          <div style="font-size:20px;font-weight:900;color:#fbbf24;">نقش شما: ${myRole}</div>
+        <div class="lg-table" style="gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;font-weight:900;color:#fbbf24;">سناریو: ${escapeHTML(s.scenarioName || "کلاسیک")}</span>
+            <span style="font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(34,229,132,0.16);color:#22e584;font-weight:800;">🎙️ ${escapeHTML(micLabel)}</span>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:13px;font-weight:800;opacity:0.9;">فاز فعلی: ${escapeHTML(s.phase)}</div>
+            <div style="font-size:21px;font-weight:900;color:#fbbf24;margin-top:4px;">نقش شما: ${escapeHTML(myRole)}</div>
+          </div>
           <div class="lg-players-bar">
-            ${s.players.map(p => `<div class="lg-player-chip">${p.name}</div>`).join("")}
+            ${s.players.map((p, i) => {
+              const roleTxt = (isGod || p.userId === myId) ? ` • ${s.roles[p.userId] || ""}` : "";
+              return `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${escapeHTML(p.name)}${escapeHTML(roleTxt)}</div>`;
+            }).join("")}
           </div>
         </div>
-        <div class="lg-controls-row">
-          ${isPlayer ? `
-            <button class="lg-btn primary" onclick="LostSoundGames.toggleMafiaPhase()">تغییر فاز شب/روز</button>
-            <button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>
-          ` : `<button class="lg-btn" onclick="LostSoundGames.openMenu()">بازگشت</button>`}
+        <div class="lg-controls-row" style="flex-wrap:wrap;">
+          ${isGod ? `
+            <button class="lg-btn primary" onclick="LostSoundGames.nextMafiaMicTurn()">🎙️ نوبت بعدی</button>
+            <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('god')">میکروفون گاد</button>
+            <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('open')">بحث آزاد</button>
+            <button class="lg-btn" onclick="LostSoundGames.toggleMafiaPhase()">شب / روز</button>
+          ` : (isPlayer ? `<button class="lg-btn" onclick="LostSoundGames.toggleMafiaPhase()">تغییر فاز شب/روز</button>` : "")}
+          ${isPlayer ? `<button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>` : `<button class="lg-btn" onclick="LostSoundGames.openMenu()">بازگشت</button>`}
         </div>
       `;
     }
@@ -447,7 +651,7 @@
 
   function rollMenschDice(){
     if (!activeGameState || activeGameState.game !== "mensch") return;
-    const d = Math.floor(Math.random() * 6) + 1;
+    const d = randomDice(6);
     activeGameState.dice = d;
     activeGameState.lastNote = `تاس ${d} آمد! روی یکی از مهره‌هایتان بزنید.`;
     broadcastState(activeGameState);
@@ -560,8 +764,48 @@
 
   watchLiveRoomOverlay();
 
+  function toggleSoloBotMode(){
+    soloBotMode = !soloBotMode;
+    renderMenu();
+    toast(soloBotMode ? "حالت بات برای پر کردن صندلی‌های خالی روشن شد." : "حالت بات خاموش شد.");
+  }
+
+  function toggleMicTurnMode(){
+    micTurnMode = !micTurnMode;
+    if (!micTurnMode) applyLocalMicState(true);
+    else if (activeGameState) syncMicForGameState(activeGameState);
+    renderMenu();
+    toast(micTurnMode ? "کنترل نوبتی میکروفون روشن شد." : "کنترل نوبتی میکروفون خاموش شد.");
+  }
+
+  function setMafiaScenario(key){
+    if (MAFIA_SCENARIOS[key]) {
+      mafiaScenarioKey = key;
+      toast(`سناریو «${MAFIA_SCENARIOS[key].name}» انتخاب شد.`);
+    }
+  }
+
+  function nextMafiaMicTurn(){
+    if (!activeGameState || activeGameState.game !== "mafia") return;
+    const len = activeGameState.players.length || 1;
+    activeGameState.turnIdx = (activeGameState.turnIdx + 1) % len;
+    activeGameState.micMode = "turn";
+    const cur = activeGameState.players[activeGameState.turnIdx];
+    activeGameState.phase = `نوبت صحبت: ${cur?.name || "بازیکن"}`;
+    broadcastState(activeGameState);
+  }
+
+  function setMafiaMicMode(mode){
+    if (!activeGameState || activeGameState.game !== "mafia") return;
+    activeGameState.micMode = mode;
+    if (mode === "god") activeGameState.phase = "صحبت گاد (راوی)";
+    else if (mode === "open") activeGameState.phase = "بحث آزاد روز (میکروفون همه باز)";
+    broadcastState(activeGameState);
+  }
+
   window.LostSoundGames = {
     openMenu, closeOverlay, startGame, renderActiveGame,
-    pokerAction, playHokmCard, rollMenschDice, toggleMafiaPhase, endGame
+    pokerAction, playHokmCard, rollMenschDice, toggleMafiaPhase, endGame,
+    toggleSoloBotMode, toggleMicTurnMode, setMafiaScenario, nextMafiaMicTurn, setMafiaMicMode
   };
 })();
