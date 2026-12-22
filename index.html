@@ -13687,7 +13687,7 @@ if (_origRecordWatchActivityV18) {
     localStorage.setItem("ls_watch_history_v1", JSON.stringify(lsWatchTimeHistory));
     pendingWatchSyncSec += secDelta;
 
-    if (currentUser && pendingWatchSyncSec >= 30) {
+  if (currentUser && pendingWatchSyncSec >= 30) {
       const toSend = Math.round(pendingWatchSyncSec);
       pendingWatchSyncSec = 0;
       supabaseClient.from("watch_time_logs").insert({
@@ -13698,7 +13698,7 @@ if (_origRecordWatchActivityV18) {
     }
   };
 }
-
+</script>
 <script src="live-games.js"></script>
 </body>
 </html>
