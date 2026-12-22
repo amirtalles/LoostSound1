@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v9
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v10 (ANTI-FREEZE FIX)
    - Fixes token init bug (defaults to 2,000 instead of 0 when localStorage is empty).
    - Decouples poker table render from mic & orientation lock so it ALWAYS opens.
    - Responsive PC (no rotation) & Mobile (smart fit) layout support.
@@ -385,7 +385,7 @@
       try { window.supabaseClient.removeChannel(gameChannel); } catch (e) {}
     }
     gameChannel = window.supabaseClient
-      .channel(`live-game-${roomId}`, { config: { broadcast: { self: true } } })
+      .channel(`live-game-${roomId}`, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "game_state" }, ({ payload }) => {
         if (!payload) return;
         activeGameState = payload.state;
@@ -805,20 +805,25 @@
     row.insertBefore(btn, row.children[2] || null);
   }
 
+  let lastBadgeLabel = null;
   function setLiveGameBadgeVisible(gameName) {
     const titlePill = document.getElementById("liveRoomHeaderTitle");
     if (!titlePill) return;
+    const normalized = gameName ? String(gameName) : "";
     let badge = document.getElementById("lgActiveHeaderBadge");
-    if (gameName) {
+    if (normalized) {
+      if (badge && lastBadgeLabel === normalized) return;
       if (!badge) {
         badge = document.createElement("span");
         badge.id = "lgActiveHeaderBadge";
         badge.className = "lg-live-game-badge";
         titlePill.prepend(badge);
       }
-      badge.innerHTML = `${ICONS.gamepad}<span>${safeEsc(gameName)}</span>`;
-    } else if (badge) {
-      badge.remove();
+      badge.innerHTML = `${ICONS.gamepad}<span>${safeEsc(normalized)}</span>`;
+      lastBadgeLabel = normalized;
+    } else {
+      if (badge) badge.remove();
+      lastBadgeLabel = null;
     }
   }
 
@@ -843,14 +848,22 @@
       }
     };
 
-    const overlay = document.getElementById("liveVoiceRoomOverlay");
-    if (overlay) {
-      new MutationObserver(sync).observe(overlay, { attributes: true, attributeFilter: ["class"] });
-    }
-    if (document.body) {
-      new MutationObserver(() => {
-        if (document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open")) sync();
-      }).observe(document.body, { childList: true, subtree: true });
+    let overlayObserver = null;
+    const attachOverlayObserver = () => {
+      const ov = document.getElementById("liveVoiceRoomOverlay");
+      if (!ov || overlayObserver) return;
+      overlayObserver = new MutationObserver(sync);
+      overlayObserver.observe(ov, { attributes: true, attributeFilter: ["class"] });
+    };
+    attachOverlayObserver();
+    if (!overlayObserver) {
+      const waitOv = setInterval(() => {
+        attachOverlayObserver();
+        if (overlayObserver) {
+          clearInterval(waitOv);
+          sync();
+        }
+      }, 1500);
     }
     document.addEventListener("DOMContentLoaded", () => {
       hookMusicListenReward();
@@ -940,6 +953,7 @@
   let pokerVoiceTimer = null;
   let pokerSpeakingMap = {};
   let pokerLocalMuted = false;
+  let pokerMicUnavailable = false;
 
   const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
   const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
@@ -1133,6 +1147,7 @@
   }
 
   async function startPokerVoiceMeter() {
+    if (pokerMicUnavailable) return;
     const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
     if (!myId || pokerVoiceTimer) return;
     try {
@@ -1158,7 +1173,7 @@
         }
       }, 180);
     } catch (e) {
-      // No mic device: silently continue without blocking the game
+      pokerMicUnavailable = true;
     }
   }
 
