@@ -64,9 +64,34 @@
   }
 
   function getStagePlayers(){
-    if (!window.liveRoomParticipants) return [];
-    const hostId = window.currentLiveRoom ? String(currentLiveRoom.host_user_id) : "";
-    return liveRoomParticipants.filter(p => p.is_speaker || String(p.user_id) === hostId);
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const hostId = window.currentLiveRoom ? String(currentLiveRoom.host_user_id || "") : "";
+    const stage = list.filter(p =>
+      p && (
+        p.role === "host" ||
+        p.role === "speaker" ||
+        Boolean(p.is_speaker) ||
+        (hostId && String(p.user_id) === hostId)
+      )
+    );
+
+    const seen = new Set();
+    const uniqueStage = [];
+    for (const p of stage) {
+      const uid = String(p.user_id || "");
+      if (!uid || seen.has(uid)) continue;
+      seen.add(uid);
+      uniqueStage.push(p);
+    }
+
+    if (!uniqueStage.length && window.currentUser && hostId && String(currentUser.id) === hostId) {
+      return [{
+        user_id: currentUser.id,
+        display_name: window.currentProfile?.display_name || currentUser.email?.split("@")[0] || "Host",
+        role: "host"
+      }];
+    }
+    return uniqueStage;
   }
 
   function amIOnStage(){
