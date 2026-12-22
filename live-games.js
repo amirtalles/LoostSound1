@@ -487,7 +487,26 @@
     document.getElementById("lgOverlay")?.classList.remove("open");
   }
 
-  // Hook into existing Live Room open flow
+  // Hook into existing Live Room open flow + MutationObserver fallback
+  function watchLiveRoomOverlay(){
+    const overlay = document.getElementById("liveVoiceRoomOverlay");
+    if (!overlay) return;
+
+    const syncWhenOpen = () => {
+      if (!overlay.classList.contains("open")) return;
+      injectGameButtonInLiveRoom();
+      const roomId = window.currentLiveRoom?.id;
+      if (roomId) setupGameChannel(roomId);
+      if (activeGameState?.label) setLiveGameBadgeVisible(activeGameState.label);
+    };
+
+    const observer = new MutationObserver(syncWhenOpen);
+    observer.observe(overlay, { attributes: true, attributeFilter: ["class"] });
+
+    document.addEventListener("DOMContentLoaded", syncWhenOpen);
+    syncWhenOpen();
+  }
+
   if (typeof window.openLiveVoiceRoom === "function") {
     const _origOpen = window.openLiveVoiceRoom;
     window.openLiveVoiceRoom = async function(roomId){
@@ -498,6 +517,8 @@
       }, 300);
     };
   }
+
+  watchLiveRoomOverlay();
 
   window.LostSoundGames = {
     openMenu, closeOverlay, startGame, renderActiveGame,
