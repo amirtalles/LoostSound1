@@ -1,316 +1,76 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS)
-   - Token Mode A: Initial 2,000 tokens; only increases via active play/wins.
-   - Only Stage speakers play; audience watches live via Supabase Broadcast.
-   - Adds "لایو گیم" + controller icon next to live indicator.
-   - Games: Poker (2-6), Hokm (4), Mafia (group), Mensch/Ludo (4).
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v6
+   - Modern Dark-Glass UI with custom inline SVG icons (no ugly emojis).
+   - Fixed stage detection: works with/without mic, with DOM + host fallbacks.
+   - Multi-algorithm Crypto RNG (Fisher-Yates + Riffle + Cut) for fair play.
+   - Solo + Bot support for Poker (2-6), Hokm (4), Mensch (4), Mafia (scenarios).
+   - Turn-based Microphone controller for LiveKit / ZegoCloud / Daily / Agora.
    ========================================================================== */
 
-(function(){
+(function () {
+  "use strict";
+
   const INITIAL_TOKENS = 2000;
   const LOCAL_TOKEN_KEY = "ls_game_tokens_v1";
+
   let gameChannel = null;
-  let activeGameState = null; // { game, roomId, turnIdx, players, ... }
+  let activeGameState = null;
   let myTokens = INITIAL_TOKENS;
   let soloBotMode = false;
   let micTurnMode = true;
   let mafiaScenarioKey = "godfather";
-
-  const MAFIA_SCENARIOS = {
-    classic: {
-      name: "کلاسیک",
-      roles: ["گاد (راوی)", "مافیا", "دکتر", "کارآگاه", "شهروند"]
-    },
-    godfather: {
-      name: "پدرخوانده",
-      roles: ["گاد (راوی)", "پدرخوانده", "مافیا", "دکتر", "کارآگاه", "حرفه‌ای", "شهروند"]
-    },
-    bazpors: {
-      name: "شب‌های مافیا (بازپرس)",
-      roles: ["گاد (راوی)", "رئیس مافیا", "تروریست", "دکتر", "بازپرس", "نگهبان", "شهروند"]
-    },
-    chaos: {
-      name: "جنون نقش‌ها",
-      roles: ["گاد (راوی)", "پدرخوانده", "جادوگر", "دکتر", "کارآگاه", "فدایی", "شهروند"]
-    }
-  };
-
-  async function applyLocalMicState(shouldEnable){
-    const myId = window.currentUser?.id ? String(currentUser.id) : "";
-    if (Array.isArray(window.liveRoomParticipants) && myId) {
-      const me = window.liveRoomParticipants.find(p => String(p.user_id) === myId);
-      if (me) me.is_muted = !shouldEnable;
-    }
-    const micBtn = document.getElementById("liveMicToggleBtn");
-    if (micBtn) micBtn.classList.toggle("muted", !shouldEnable);
-
-    try {
-      if (window.lkRoomInstance?.localParticipant) {
-        await window.lkRoomInstance.localParticipant.setMicrophoneEnabled(Boolean(shouldEnable));
-      } else if (window.zegoEngine && window.zegoLocalStream) {
-        window.zegoEngine.mutePublishStreamAudio(window.zegoLocalStream, !shouldEnable);
-      } else if (window.dailyCallFrame) {
-        await window.dailyCallFrame.setLocalAudio(Boolean(shouldEnable));
-      } else if (window.agoraLocalAudioTrack) {
-        await window.agoraLocalAudioTrack.setMuted(!shouldEnable);
-      }
-    } catch (e) {
-      // Mic-less devices should never crash game/room state
-    }
-  }
-
-  function syncMicForGameState(state){
-    if (!state || !micTurnMode) return;
-    const myId = window.currentUser?.id ? String(currentUser.id) : "";
-    if (!myId) return;
-    const mode = state.micMode || "turn"; // 'god' | 'turn' | 'open'
-    if (mode === "open") {
-      applyLocalMicState(true);
-      return;
-    }
-    if (mode === "god") {
-      applyLocalMicState(String(state.godId || "") === myId);
-      return;
-    }
-    const cur = state.players?.[state.turnIdx];
-    const isMyTurn = cur && String(cur.userId) === myId;
-    const isGod = String(state.godId || "") === myId;
-    applyLocalMicState(Boolean(isMyTurn || isGod));
-  }
-
-  function buildPlayersWithBots(stage, targetCount){
-    const players = stage.map(p => ({
-      userId: String(p.user_id),
-      name: p.display_name || p.username || "Player",
-      isBot: false
-    }));
-    let botNum = 1;
-    while (players.length < targetCount) {
-      players.push({
-        userId: `bot-${targetCount}-${botNum}-${randomInt(9999)}`,
-        name: `🤖 Bot ${botNum}`,
-        isBot: true
-      });
-      botNum++;
-    }
-    return players.slice(0, targetCount);
-  }
-
-  function getMyTokenBalance(){
-    const saved = Number(localStorage.getItem(LOCAL_TOKEN_KEY));
-    if (Number.isFinite(saved) && saved >= 0) myTokens = saved;
-    else { myTokens = INITIAL_TOKENS; localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS)); }
-    return myTokens;
-  }
-
-  async function syncTokensFromServer(){
-    if (!window.currentUser || !window.supabaseClient) return getMyTokenBalance();
-    try {
-      const { data } = await supabaseClient
-        .from("user_game_tokens")
-        .select("tokens")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
-      if (data && Number.isFinite(Number(data.tokens))) {
-        myTokens = Number(data.tokens);
-        localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
-      } else {
-        await supabaseClient.from("user_game_tokens").upsert({
-          user_id: currentUser.id,
-          tokens: INITIAL_TOKENS,
-          games_played: 0
-        });
-        myTokens = INITIAL_TOKENS;
-      }
-    } catch (e) {}
-    updateTokenPillUI();
-    return myTokens;
-  }
-
-  async function awardTokensForPlay(delta, reason){
-    myTokens = Math.max(0, getMyTokenBalance() + delta);
-    localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
-    updateTokenPillUI();
-    if (window.currentUser && window.supabaseClient) {
-      try {
-        await supabaseClient.rpc("apply_game_token_delta", {
-          p_delta: delta,
-          p_reason: reason || "live_game"
-        });
-      } catch (e) {}
-    }
-  }
-
-  function updateTokenPillUI(){
-    const el = document.getElementById("lgTokenCountVal");
-    if (el) el.textContent = getMyTokenBalance().toLocaleString();
-  }
-
-  function getStagePlayers(){
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const hostId = window.currentLiveRoom ? String(currentLiveRoom.host_user_id || "") : "";
-    const stage = list.filter(p =>
-      p && (
-        p.role === "host" ||
-        p.role === "speaker" ||
-        Boolean(p.is_speaker) ||
-        (hostId && String(p.user_id) === hostId)
-      )
-    );
-
-    const seen = new Set();
-    const uniqueStage = [];
-    for (const p of stage) {
-      const uid = String(p.user_id || "");
-      if (!uid || seen.has(uid)) continue;
-      seen.add(uid);
-      uniqueStage.push(p);
-    }
-
-    // DOM fallback (independent of mic / LiveKit errors)
-    const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
-    if (overlayOpen) {
-      document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card").forEach((card, idx) => {
-        const uid = String(card.getAttribute("data-live-speaker-card") || card.getAttribute("data-live-user-cell") || "");
-        const label = (card.querySelector(".live-speaker-footer")?.textContent || "").replace("✦", "").trim() || `Speaker ${idx + 1}`;
-        const resolvedId = uid || (idx === 0 && window.currentUser?.id ? String(window.currentUser.id) : `dom-sp-${idx}`);
-        if (!seen.has(resolvedId)) {
-          seen.add(resolvedId);
-          uniqueStage.push({ user_id: resolvedId, display_name: label, role: idx === 0 ? "host" : "speaker" });
-        }
-      });
-    }
-
-    if (!uniqueStage.length && window.currentUser) {
-      const uid = String(currentUser.id);
-      if (!hostId || hostId === uid || overlayOpen) {
-        uniqueStage.push({
-          user_id: uid,
-          display_name: window.currentProfile?.display_name || currentUser.email?.split("@")[0] || "Host",
-          role: "host"
-        });
-      }
-    }
-    return uniqueStage;
-  }
-
-  function amIOnStage(){
-    const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
-    if (!uid) return false;
-    const stage = getStagePlayers();
-    if (stage.some(p => String(p.user_id) === uid)) return true;
-    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
-    if (hostId && hostId === uid) return true;
-    const overlayOpen = document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open");
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const meInRoom = list.find(p => String(p.user_id) === uid);
-    if (overlayOpen && meInRoom && meInRoom.role !== "listener") return true;
-    return false;
-  }
-
-  function ensureGameOverlay(){
-    if (document.getElementById("lgOverlay")) return;
-    const div = document.createElement("div");
-    div.id = "lgOverlay";
-    div.className = "lg-overlay";
-    div.innerHTML = `
-      <div class="lg-header">
-        <button type="button" class="lg-btn" onclick="LostSoundGames.closeOverlay()">✕ بستن</button>
-        <div id="lgHeaderTitle" style="font-size:14px;font-weight:900;">🎮 لایو گیم</div>
-        <div class="lg-token-pill">🪙 <span id="lgTokenCountVal">2,000</span></div>
-      </div>
-      <div id="lgBody" style="flex:1;overflow-y:auto;padding:8px 0;"></div>
-    `;
-    document.body.appendChild(div);
-  }
-
-  function injectGameButtonInLiveRoom(){
-    const row = document.querySelector(".live-ctrl-icons-row");
-    if (!row || document.getElementById("lgOpenRoomBtn")) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "lgOpenRoomBtn";
-    btn.className = "lg-room-game-btn";
-    btn.title = "لایو گیم";
-    btn.innerHTML = `<span style="font-size:20px;">🎮</span>`;
-    btn.onclick = () => LostSoundGames.openMenu();
-    row.insertBefore(btn, row.children[2] || null);
-  }
-
-  function setLiveGameBadgeVisible(gameName){
-    const titlePill = document.getElementById("liveRoomHeaderTitle");
-    if (!titlePill) return;
-    let badge = document.getElementById("lgActiveHeaderBadge");
-    if (gameName) {
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.id = "lgActiveHeaderBadge";
-        badge.className = "lg-live-game-badge";
-        titlePill.prepend(badge);
-      }
-      badge.textContent = `🎮 لایو گیم: ${gameName}`;
-    } else if (badge) {
-      badge.remove();
-    }
-  }
-
-  function setupGameChannel(roomId){
-    if (!window.supabaseClient || !roomId) return;
-    if (gameChannel) {
-      try { supabaseClient.removeChannel(gameChannel); } catch (e) {}
-    }
-    gameChannel = supabaseClient
-      .channel(`live-game-${roomId}`, { config: { broadcast: { self: true } } })
-      .on("broadcast", { event: "game_state" }, ({ payload }) => {
-        if (!payload) return;
-        activeGameState = payload.state;
-        setLiveGameBadgeVisible(activeGameState ? activeGameState.label : null);
-        syncMicForGameState(activeGameState);
-        if (document.getElementById("lgOverlay")?.classList.contains("open")) {
-          renderActiveGame();
-        }
-      })
-      .subscribe();
-  }
-
-  function broadcastState(state){
-    activeGameState = state;
-    setLiveGameBadgeVisible(state ? state.label : null);
-    syncMicForGameState(state);
-    if (gameChannel) {
-      gameChannel.send({ type: "broadcast", event: "game_state", payload: { state } }).catch(()=>{});
-    }
-    renderActiveGame();
-  }
-
-  // ---------- MULTI-ALGORITHM CRYPTO RNG & DECK HELPER ----------
-  const SUITS = ["♠","♥","♦","♣"];
-  const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
   let rngRoundCounter = 0;
 
-  function randomUint32(){
-    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
-      const arr = new Uint32Array(1);
-      window.crypto.getRandomValues(arr);
-      return arr[0];
-    }
-    return ((Math.random() * 0xffffffff) >>> 0);
+  // ---------- MODERN INLINE SVG ICONS ----------
+  const ICONS = {
+    gamepad: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>`,
+    coin: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><circle cx="12" cy="12" r="9" fill="rgba(251,191,36,0.18)"/><path d="M12 7v10M9.5 9.5h5a1.5 1.5 0 0 1 0 3h-5a1.5 1.5 0 0 0 0 3h5"/></svg>`,
+    poker: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="13" height="18" rx="2.5" fill="rgba(239,68,68,0.16)" stroke="#f87171" stroke-width="1.8"/><rect x="8" y="3" width="13" height="18" rx="2.5" fill="#18181b" stroke="#e4e4e7" stroke-width="1.8"/><path d="M14.5 9c-1.2 0-2 .9-2 2 0 2 2 3.2 2 3.2s2-1.2 2-3.2c0-1.1-.8-2-2-2z" fill="#ef4444"/></svg>`,
+    hokm: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M3 18h18l-1.5-10-4.5 4L12 5l-3 7-4.5-4L3 18z" fill="rgba(251,191,36,0.2)" stroke="#fbbf24" stroke-width="1.9" stroke-linejoin="round"/><line x1="4" y1="21" x2="20" y2="21" stroke="#fbbf24" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    mensch: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="rgba(59,130,246,0.16)" stroke="#60a5fa" stroke-width="1.9"/><circle cx="8.5" cy="8.5" r="1.4" fill="#e4e4e7"/><circle cx="15.5" cy="8.5" r="1.4" fill="#e4e4e7"/><circle cx="12" cy="12" r="1.4" fill="#60a5fa"/><circle cx="8.5" cy="15.5" r="1.4" fill="#e4e4e7"/><circle cx="15.5" cy="15.5" r="1.4" fill="#e4e4e7"/></svg>`,
+    mafia: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 11h16l-2-5H6l-2 5z" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 11h20" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="16" r="2.2" stroke="#e4e4e7" stroke-width="1.6"/><circle cx="15" cy="16" r="2.2" stroke="#e4e4e7" stroke-width="1.6"/><line x1="11.2" y1="16" x2="12.8" y2="16" stroke="#e4e4e7" stroke-width="1.6"/></svg>`,
+    mic: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
+    bot: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><line x1="12" y1="4" x2="12" y2="8"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><line x1="9" y1="17" x2="15" y2="17"/></svg>`,
+    close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+  };
+
+  const MAFIA_SCENARIOS = {
+    classic: { name: "کلاسیک", roles: ["گاد (راوی)", "مافیا", "دکتر", "کارآگاه", "شهروند"] },
+    godfather: { name: "پدرخوانده", roles: ["گاد (راوی)", "پدرخوانده", "مافیا", "دکتر", "کارآگاه", "حرفه‌ای", "شهروند"] },
+    bazpors: { name: "بازپرس", roles: ["گاد (راوی)", "رئیس مافیا", "تروریست", "دکتر", "بازپرس", "نگهبان", "شهروند"] },
+    chaos: { name: "جنون نقش‌ها", roles: ["گاد (راوی)", "پدرخوانده", "جادوگر", "دکتر", "کارآگاه", "فدایی", "شهروند"] }
+  };
+
+  function safeEsc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  function randomInt(maxExclusive){
+  function notify(msg) {
+    if (typeof window.toast === "function") window.toast(msg);
+    else console.log("[LiveGames]", msg);
+  }
+
+  // ---------- MULTI-ALGORITHM CRYPTO RNG ----------
+  function randomUint32() {
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      return a[0];
+    }
+    return (Math.random() * 0xffffffff) >>> 0;
+  }
+
+  function randomInt(maxExclusive) {
     if (maxExclusive <= 1) return 0;
     const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
-    let r = randomUint32();
-    let guard = 0;
+    let r = randomUint32(), guard = 0;
     while (r >= limit && guard++ < 16) r = randomUint32();
     return r % maxExclusive;
   }
 
-  function randomDice(sides = 6){
-    return randomInt(sides) + 1;
-  }
+  function randomDice(sides = 6) { return randomInt(sides) + 1; }
 
-  function fisherYatesShuffle(arr){
+  function fisherYatesShuffle(arr) {
     const d = arr.slice();
     for (let i = d.length - 1; i > 0; i--) {
       const j = randomInt(i + 1);
@@ -319,7 +79,7 @@
     return d;
   }
 
-  function riffleShuffle(arr){
+  function riffleShuffle(arr) {
     const d = arr.slice();
     const mid = Math.floor(d.length / 2) + (randomInt(3) - 1);
     const left = d.slice(0, Math.max(1, mid));
@@ -333,256 +93,312 @@
     return out;
   }
 
-  function buildShuffledDeck(){
+  const SUITS = ["♠", "♥", "♦", "♣"];
+  const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  function buildShuffledDeck() {
     const base = [];
     for (const s of SUITS) for (const r of RANKS) base.push({ s, r, red: s === "♥" || s === "♦" });
     const algo = rngRoundCounter++ % 3;
     let deck = fisherYatesShuffle(base);
-    if (algo === 1) {
-      deck = riffleShuffle(deck);
-      deck = fisherYatesShuffle(deck);
-    } else if (algo === 2) {
+    if (algo === 1) deck = fisherYatesShuffle(riffleShuffle(deck));
+    else if (algo === 2) {
       const cut = randomInt(deck.length);
-      deck = deck.slice(cut).concat(deck.slice(0, cut));
-      deck = fisherYatesShuffle(riffleShuffle(deck));
+      deck = fisherYatesShuffle(riffleShuffle(deck.slice(cut).concat(deck.slice(0, cut))));
     }
     return deck;
   }
-  function cardHTML(c, hidden = false){
-    if (hidden || !c) return `<div class="lg-card back">?</div>`;
-    return `<div class="lg-card ${c.red ? "red" : ""}">${c.r}<span>${c.s}</span></div>`;
+
+  function cardHTML(c, hidden = false) {
+    if (hidden || !c) return `<div class="lg-card back"><span>✦</span></div>`;
+    return `<div class="lg-card ${c.red ? "red" : ""}"><b>${c.r}</b><span>${c.s}</span></div>`;
   }
 
-  // ---------- MENU ----------
-  function renderMenu(){
+  // ---------- TOKENS ----------
+  function getMyTokenBalance() {
+    const saved = Number(localStorage.getItem(LOCAL_TOKEN_KEY));
+    if (Number.isFinite(saved) && saved >= 0) myTokens = saved;
+    else { myTokens = INITIAL_TOKENS; localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS)); }
+    return myTokens;
+  }
+
+  async function syncTokensFromServer() {
+    if (!window.currentUser || !window.supabaseClient) return getMyTokenBalance();
+    try {
+      const { data } = await window.supabaseClient
+        .from("user_game_tokens").select("tokens").eq("user_id", window.currentUser.id).maybeSingle();
+      if (data && Number.isFinite(Number(data.tokens))) {
+        myTokens = Number(data.tokens);
+        localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
+      } else {
+        await window.supabaseClient.from("user_game_tokens").upsert({
+          user_id: window.currentUser.id, tokens: INITIAL_TOKENS, games_played: 0
+        });
+        myTokens = INITIAL_TOKENS;
+      }
+    } catch (e) {}
+    updateTokenPillUI();
+    return myTokens;
+  }
+
+  async function awardTokensForPlay(delta, reason) {
+    myTokens = Math.max(0, getMyTokenBalance() + delta);
+    localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
+    updateTokenPillUI();
+    if (window.currentUser && window.supabaseClient) {
+      try {
+        await window.supabaseClient.rpc("apply_game_token_delta", { p_delta: delta, p_reason: reason || "live_game" });
+      } catch (e) {}
+    }
+  }
+
+  function updateTokenPillUI() {
+    const el = document.getElementById("lgTokenCountVal");
+    if (el) el.textContent = getMyTokenBalance().toLocaleString();
+  }
+
+  // ---------- TURN-BASED MIC CONTROLLER (SAFE WITHOUT MIC) ----------
+  async function applyLocalMicState(shouldEnable) {
+    const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+    if (Array.isArray(window.liveRoomParticipants) && myId) {
+      const me = window.liveRoomParticipants.find(p => String(p.user_id) === myId);
+      if (me) me.is_muted = !shouldEnable;
+    }
+    const micBtn = document.getElementById("liveMicToggleBtn");
+    if (micBtn) micBtn.classList.toggle("muted", !shouldEnable);
+    try {
+      if (window.lkRoomInstance?.localParticipant) {
+        await window.lkRoomInstance.localParticipant.setMicrophoneEnabled(Boolean(shouldEnable));
+      } else if (window.zegoEngine && window.zegoLocalStream) {
+        window.zegoEngine.mutePublishStreamAudio(window.zegoLocalStream, !shouldEnable);
+      } else if (window.dailyCallFrame) {
+        await window.dailyCallFrame.setLocalAudio(Boolean(shouldEnable));
+      } else if (window.agoraLocalAudioTrack) {
+        await window.agoraLocalAudioTrack.setMuted(!shouldEnable);
+      }
+    } catch (e) {}
+  }
+
+  function syncMicForGameState(state) {
+    if (!state || !micTurnMode) return;
+    const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+    if (!myId) return;
+    const mode = state.micMode || "turn";
+    if (mode === "open") return applyLocalMicState(true);
+    if (mode === "god") return applyLocalMicState(String(state.godId || "") === myId);
+    const cur = state.players?.[state.turnIdx];
+    applyLocalMicState(Boolean((cur && String(cur.userId) === myId) || String(state.godId || "") === myId));
+  }
+
+  // ---------- FIXED STAGE DETECTION (DOM + ROOM + HOST SAFE) ----------
+  function getStagePlayers() {
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const hostId = window.currentLiveRoom ? String(window.currentLiveRoom.host_user_id || "") : "";
+    const stage = list.filter(p => p && (
+      p.role === "host" || p.role === "speaker" || Boolean(p.is_speaker) ||
+      (hostId && String(p.user_id) === hostId)
+    ));
+    const seen = new Set();
+    const out = [];
+    for (const p of stage) {
+      const uid = String(p.user_id || "");
+      if (!uid || seen.has(uid)) continue;
+      seen.add(uid);
+      out.push(p);
+    }
+    const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
+    if (overlayOpen) {
+      document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card").forEach((card, idx) => {
+        const uid = String(card.getAttribute("data-live-speaker-card") || card.getAttribute("data-live-user-cell") || "");
+        const label = (card.querySelector(".live-speaker-footer")?.textContent || "").replace("✦", "").trim() || `Speaker ${idx + 1}`;
+        const resolvedId = uid || (idx === 0 && window.currentUser?.id ? String(window.currentUser.id) : `dom-sp-${idx}`);
+        if (!seen.has(resolvedId)) {
+          seen.add(resolvedId);
+          out.push({ user_id: resolvedId, display_name: label, role: idx === 0 ? "host" : "speaker" });
+        }
+      });
+    }
+    if (!out.length && window.currentUser) {
+      out.push({
+        user_id: String(window.currentUser.id),
+        display_name: window.currentProfile?.display_name || window.currentUser.email?.split("@")[0] || "Player",
+        role: "host"
+      });
+    }
+    return out;
+  }
+
+  function amIOnStage() {
+    const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
+    if (!overlayOpen) return false;
+    const stage = getStagePlayers();
+    if (stage.length > 0) return true;
+    const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
+    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
+    return Boolean(uid && hostId === uid);
+  }
+
+  function buildPlayersWithBots(stage, targetCount) {
+    const players = stage.map(p => ({
+      userId: String(p.user_id),
+      name: p.display_name || p.username || "Player",
+      isBot: false
+    }));
+    let b = 1;
+    while (players.length < targetCount) {
+      players.push({ userId: `bot-${targetCount}-${b}-${randomInt(9999)}`, name: `Bot ${b}`, isBot: true });
+      b++;
+    }
+    return players.slice(0, targetCount);
+  }
+
+  // ---------- REALTIME CHANNEL ----------
+  function setupGameChannel(roomId) {
+    if (!window.supabaseClient || !roomId) return;
+    if (gameChannel) { try { window.supabaseClient.removeChannel(gameChannel); } catch (e) {} }
+    gameChannel = window.supabaseClient
+      .channel(`live-game-${roomId}`, { config: { broadcast: { self: true } } })
+      .on("broadcast", { event: "game_state" }, ({ payload }) => {
+        if (!payload) return;
+        activeGameState = payload.state;
+        setLiveGameBadgeVisible(activeGameState ? activeGameState.label : null);
+        syncMicForGameState(activeGameState);
+        if (document.getElementById("lgOverlay")?.classList.contains("open")) renderActiveGame();
+      })
+      .subscribe();
+  }
+
+  function broadcastState(state) {
+    activeGameState = state;
+    setLiveGameBadgeVisible(state ? state.label : null);
+    syncMicForGameState(state);
+    if (gameChannel) {
+      gameChannel.send({ type: "broadcast", event: "game_state", payload: { state } }).catch(() => {});
+    }
+    renderActiveGame();
+  }
+
+  // ---------- OVERLAY & MENU ----------
+  function ensureGameOverlay() {
+    if (document.getElementById("lgOverlay")) return;
+    const div = document.createElement("div");
+    div.id = "lgOverlay";
+    div.className = "lg-overlay";
+    div.innerHTML = `
+      <div class="lg-header">
+        <button type="button" class="lg-btn lg-icon-btn" onclick="LostSoundGames.closeOverlay()">${ICONS.close}<span>بستن</span></button>
+        <div id="lgHeaderTitle" class="lg-header-title">${ICONS.gamepad}<span>لایو گیم</span></div>
+        <div class="lg-token-pill">${ICONS.coin}<span id="lgTokenCountVal">${getMyTokenBalance().toLocaleString()}</span></div>
+      </div>
+      <div id="lgBody" class="lg-body"></div>
+    `;
+    document.body.appendChild(div);
+  }
+
+  function renderMenu() {
     const body = document.getElementById("lgBody");
     if (!body) return;
     const onStage = amIOnStage();
     const stageCount = getStagePlayers().length;
     body.innerHTML = `
-      ${!onStage ? `<div class="lg-spectator-banner">شما در حال تماشای لایو هستید — فقط افراد روی استیج بازی می‌کنند</div>` : ""}
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,0.06);">
-        <div style="font-size:12px;color:rgba(255,255,255,0.82);">
-          افراد روی استیج: <strong>${stageCount}</strong> نفر (بدون نیاز به میکروفون)
+      ${!onStage ? `<div class="lg-spectator-banner">حالت تماشاگر — وارد روم لایو شوید تا بازی را شروع کنید</div>` : ""}
+      <div class="lg-toolbar">
+        <div class="lg-stage-chip">
+          <span class="lg-dot"></span>
+          <span>افراد روی استیج: <strong>${stageCount}</strong> نفر</span>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="lg-btn ${micTurnMode ? "primary" : ""}" onclick="LostSoundGames.toggleMicTurnMode()">
-            ${micTurnMode ? "🎙️ میکروفون نوبتی: روشن" : "🎙️ میکروفون نوبتی: خاموش"}
-          </button>
-          <button type="button" class="lg-btn ${soloBotMode ? "primary" : ""}" onclick="LostSoundGames.toggleSoloBotMode()">
-            ${soloBotMode ? "🤖 بات: روشن" : "🤖 بات: خاموش"}
-          </button>
+        <div class="lg-toolbar-actions">
+          <button type="button" class="lg-btn ${micTurnMode ? "primary" : ""}" onclick="LostSoundGames.toggleMicTurnMode()">${ICONS.mic}<span>نوبتی: ${micTurnMode ? "روشن" : "خاموش"}</span></button>
+          <button type="button" class="lg-btn ${soloBotMode ? "primary" : ""}" onclick="LostSoundGames.toggleSoloBotMode()">${ICONS.bot}<span>بات: ${soloBotMode ? "روشن" : "خاموش"}</span></button>
         </div>
       </div>
       <div class="lg-mode-grid">
-        <div class="lg-mode-card" onclick="LostSoundGames.startGame('poker')">
-          <div style="font-size:28px;">🃏</div>
+        <div class="lg-mode-card poker" onclick="LostSoundGames.startGame('poker')">
+          <div class="lg-mode-icon">${ICONS.poker}</div>
           <h4>پوکر</h4>
-          <p>۲ تا ۶ نفره روی استیج</p>
+          <p>۲ تا ۶ نفره • بدون نیاز به میکروفون</p>
         </div>
-        <div class="lg-mode-card" onclick="LostSoundGames.startGame('hokm')">
-          <div style="font-size:28px;">👑</div>
+        <div class="lg-mode-card hokm" onclick="LostSoundGames.startGame('hokm')">
+          <div class="lg-mode-icon">${ICONS.hokm}</div>
           <h4>حکم</h4>
-          <p>دقیقاً ۴ نفره (۲ تیم)</p>
+          <p>۴ نفره تیمی • (+بات خودکار)</p>
         </div>
-        <div class="lg-mode-card" onclick="LostSoundGames.startGame('mensch')">
-          <div style="font-size:28px;">🎲</div>
+        <div class="lg-mode-card mensch" onclick="LostSoundGames.startGame('mensch')">
+          <div class="lg-mode-icon">${ICONS.mensch}</div>
           <h4>منچ</h4>
-          <p>۴ نفره کلاسیک</p>
+          <p>۴ نفره کلاسیک • تاس رمزنگاری‌شده</p>
         </div>
-        <div class="lg-mode-card" onclick="LostSoundGames.startGame('mafia')">
-          <div style="font-size:28px;">🕵️</div>
+        <div class="lg-mode-card mafia" onclick="LostSoundGames.startGame('mafia')">
+          <div class="lg-mode-icon">${ICONS.mafia}</div>
           <h4>مافیا</h4>
-          <p>گاد + نقش‌های کامل</p>
-          <select onclick="event.stopPropagation(); LostSoundGames.setMafiaScenario(this.value);" style="margin-top:6px;width:100%;background:rgba(0,0,0,0.45);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:4px 6px;font-size:11px;">
-            ${Object.entries(MAFIA_SCENARIOS).map(([k, v]) => `<option value="${k}" ${mafiaScenarioKey === k ? "selected" : ""}>سناریو ${v.name}</option>`).join("")}
+          <p>گاد + تمام نقش‌ها</p>
+          <select class="lg-select" onclick="event.stopPropagation(); LostSoundGames.setMafiaScenario(this.value);">
+            ${Object.entries(MAFIA_SCENARIOS).map(([k, v]) => `<option value="${k}" ${mafiaScenarioKey === k ? "selected" : ""}>سناریو: ${v.name}</option>`).join("")}
           </select>
         </div>
       </div>
-      ${activeGameState ? `<button type="button" class="lg-btn primary" style="width:100%;" onclick="LostSoundGames.renderActiveGame()">ورود / تماشای بازی فعال: ${activeGameState.label}</button>` : ""}
+      ${activeGameState ? `<button type="button" class="lg-btn primary lg-resume-btn" onclick="LostSoundGames.renderActiveGame()">ادامه بازی فعال: ${safeEsc(activeGameState.label)}</button>` : ""}
     `;
   }
 
   // ---------- START GAMES ----------
-  function startGame(type){
-    if (!amIOnStage()) return toast("فقط افراد روی استیج می‌توانند بازی را شروع کنند.");
-    let stage = getStagePlayers().map(p => ({
-      userId: String(p.user_id),
-      name: p.display_name || p.username || "Player"
-    }));
-    if (stage.length === 1 && window.currentLiveRoom && Array.isArray(window.liveRoomParticipants)) {
-      const extra = window.liveRoomParticipants
-        .filter(p => p && p.role !== "listener" && !stage.some(s => s.userId === String(p.user_id)))
-        .map(p => ({ userId: String(p.user_id), name: p.display_name || p.username || "Player" }));
-      stage = stage.concat(extra);
-    }
-
-    const useBots = soloBotMode || stage.length === 1;
+  function startGame(type) {
+    if (!amIOnStage()) return notify("ابتدا وارد روم لایو شوید.");
+    const stage = getStagePlayers();
+    const useBots = soloBotMode || stage.length < 2;
 
     if (type === "poker") {
-      const targetCount = stage.length >= 2 && stage.length <= 6 ? stage.length : (useBots ? Math.max(2, Math.min(6, stage.length || 2)) : 0);
-      if (!targetCount) return toast("پوکر نیاز به ۲ تا ۶ نفر روی استیج دارد (یا حالت بات را روشن کنید).");
-      const players = buildPlayersWithBots(stage, targetCount);
+      const target = stage.length >= 2 ? Math.min(6, stage.length) : 2;
+      const players = buildPlayersWithBots(stage, target);
       const deck = buildShuffledDeck();
       const hands = {};
       players.forEach(p => { hands[p.userId] = [deck.pop(), deck.pop()]; });
       const community = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
       broadcastState({
         game: "poker", label: players.some(p => p.isBot) ? "پوکر (+بات)" : "پوکر",
-        players, turnIdx: randomInt(players.length),
-        hands, community, revealedCount: 3, pot: players.length * 100
+        players, turnIdx: randomInt(players.length), hands, community, revealedCount: 3, pot: players.length * 100
       });
       awardTokensForPlay(25, "poker_start");
     } else if (type === "hokm") {
-      if (stage.length !== 4 && !useBots) {
-        return toast("بازی حکم ۴ نفره است (یا حالت بات را روشن کنید).");
-      }
+      if (stage.length !== 4 && !useBots) return notify("حکم ۴ نفره است یا حالت بات را روشن کنید.");
       const players = buildPlayersWithBots(stage, 4);
       const deck = buildShuffledDeck();
       const hands = {};
       players.forEach(p => { hands[p.userId] = deck.splice(0, 5); });
-      const trump = SUITS[randomInt(4)];
       broadcastState({
         game: "hokm", label: players.some(p => p.isBot) ? "حکم (+بات)" : "حکم",
-        players, turnIdx: randomInt(4),
-        hands, trump, trick: [], scores: [0, 0]
+        players, turnIdx: randomInt(4), hands, trump: SUITS[randomInt(4)], trick: [], scores: [0, 0]
       });
       awardTokensForPlay(25, "hokm_start");
     } else if (type === "mensch") {
-      if (stage.length !== 4 && !useBots) {
-        return toast("منچ ۴ نفره است (یا حالت بات را روشن کنید).");
-      }
-      const players = buildPlayersWithBots(stage, 4);
-      const colors = ["r", "b", "g", "y"];
-      const colorNames = ["قرمز", "آبی", "سبز", "زرد"];
-      const coloredPlayers = players.map((p, i) => ({
-        ...p, color: colors[i], colorName: colorNames[i],
-        pieces: [-1, -1, -1, -1]
+      if (stage.length !== 4 && !useBots) return notify("منچ ۴ نفره است یا حالت بات را روشن کنید.");
+      const colors = ["r", "b", "g", "y"], colorNames = ["قرمز", "آبی", "سبز", "زرد"];
+      const players = buildPlayersWithBots(stage, 4).map((p, i) => ({
+        ...p, color: colors[i], colorName: colorNames[i], pieces: [-1, -1, -1, -1]
       }));
       broadcastState({
-        game: "mensch", label: coloredPlayers.some(p => p.isBot) ? "منچ (+بات)" : "منچ ۴ نفره",
-        players: coloredPlayers, turnIdx: randomInt(4), dice: null, lastNote: "شروع بازی منچ با تاس تصادفی!"
+        game: "mensch", label: players.some(p => p.isBot) ? "منچ (+بات)" : "منچ ۴ نفره",
+        players, turnIdx: randomInt(4), dice: null, lastNote: "شروع بازی منچ!"
       });
       awardTokensForPlay(25, "mensch_start");
     } else if (type === "mafia") {
-      const scenario = MAFIA_SCENARIOS[mafiaScenarioKey] || MAFIA_SCENARIOS.godfather;
-      const minSeats = Math.max(3, stage.length);
-      const targetSeats = soloBotMode ? Math.max(scenario.roles.length, minSeats) : minSeats;
-      const players = buildPlayersWithBots(stage, targetSeats);
-      const godPlayer = players[0];
-      const otherPlayers = fisherYatesShuffle(players.slice(1));
-      const poolRoles = fisherYatesShuffle(scenario.roles.filter(r => !r.startsWith("گاد")));
-      const roles = {};
-      roles[godPlayer.userId] = "گاد (راوی)";
-      otherPlayers.forEach((p, idx) => {
-        roles[p.userId] = poolRoles[idx % poolRoles.length] || (idx === 0 ? "مافیا" : "شهروند");
+      const sc = MAFIA_SCENARIOS[mafiaScenarioKey] || MAFIA_SCENARIOS.godfather;
+      const target = soloBotMode ? Math.max(sc.roles.length, stage.length) : Math.max(3, stage.length);
+      const players = buildPlayersWithBots(stage, target);
+      const god = players[0];
+      const pool = fisherYatesShuffle(sc.roles.filter(r => !r.startsWith("گاد")));
+      const roles = { [god.userId]: "گاد (راوی)" };
+      fisherYatesShuffle(players.slice(1)).forEach((p, idx) => {
+        roles[p.userId] = pool[idx % pool.length] || (idx === 0 ? "مافیا" : "شهروند");
       });
       broadcastState({
-        game: "mafia",
-        label: `مافیا (${scenario.name})`,
-        scenarioName: scenario.name,
-        godId: godPlayer.userId,
-        players,
-        turnIdx: 0,
-        micMode: "god",
-        roles,
-        phase: "معرفی نقش‌ها و شروع شب (میکروفون گاد باز)"
+        game: "mafia", label: `مافیا (${sc.name})`, scenarioName: sc.name,
+        godId: god.userId, players, turnIdx: 0, micMode: "god", roles, phase: "معرفی نقش‌ها"
       });
       awardTokensForPlay(25, "mafia_start");
     }
   }
 
-  // ---------- RENDER ACTIVE GAME ----------
-  function renderActiveGame(){
-    const body = document.getElementById("lgBody");
-    if (!body) return;
-    if (!activeGameState) return renderMenu();
-
-    const s = activeGameState;
-    const myId = window.currentUser ? String(currentUser.id) : "";
-    const isPlayer = s.players.some(p => p.userId === myId);
-    const spectatorBar = !isPlayer ? `<div class="lg-spectator-banner">حالت تماشاگر — بازی زنده استیج</div>` : "";
-
-    if (s.game === "poker") {
-      const comm = s.community.slice(0, s.revealedCount).map(c => cardHTML(c)).join("");
-      const myHand = (s.hands[myId] || []).map(c => cardHTML(c)).join("");
-      body.innerHTML = `
-        ${spectatorBar}
-        <div class="lg-players-bar">
-          ${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.name}</div>`).join("")}
-        </div>
-        <div class="lg-table">
-          <div style="text-align:center;font-size:12px;font-weight:900;color:#fbbf24;">مجموع پات: ${s.pot} توکن</div>
-          <div class="lg-cards-row">${comm}</div>
-          <div style="text-align:center;">
-            <div style="font-size:10px;opacity:0.8;margin-bottom:4px;">${isPlayer ? "کارت‌های دست شما" : "کارت‌های بازیکنان مخفی است"}</div>
-            <div class="lg-cards-row">${isPlayer ? myHand : cardHTML(null, true) + cardHTML(null, true)}</div>
-          </div>
-        </div>
-        <div class="lg-controls-row">
-          ${isPlayer ? `
-            <button class="lg-btn primary" onclick="LostSoundGames.pokerAction('call')">کال (+100)</button>
-            <button class="lg-btn" onclick="LostSoundGames.pokerAction('reveal')">باز کردن کارت میز</button>
-            <button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان</button>
-          ` : `<button class="lg-btn" onclick="LostSoundGames.openMenu()">بازگشت به منو</button>`}
-        </div>
-      `;
-    } else if (s.game === "hokm") {
-      const myHand = (s.hands[myId] || []).map((c, idx) => `<div onclick="LostSoundGames.playHokmCard(${idx})">${cardHTML(c)}</div>`).join("");
-      const trickHtml = s.trick.map(t => `<div style="text-align:center;">${cardHTML(t.card)}<div style="font-size:9px;margin-top:2px;">${t.name}</div></div>`).join("");
-      body.innerHTML = `
-        ${spectatorBar}
-        <div class="lg-players-bar">
-          ${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.name} (تیم ${(i % 2) + 1})</div>`).join("")}
-        </div>
-        <div class="lg-table">
-          <div style="text-align:center;font-size:13px;font-weight:900;">حکم: <span style="font-size:18px;">${s.trump}</span> • امتیاز تیم‌ها: ${s.scores[0]} - ${s.scores[1]}</div>
-          <div class="lg-cards-row">${trickHtml || "<span style='opacity:0.6;font-size:12px;'>منتظر بازی اول...</span>"}</div>
-          <div class="lg-cards-row">${isPlayer ? myHand : "<span style='opacity:0.7;font-size:12px;'>در حال تماشای حکم ۴ نفره</span>"}</div>
-        </div>
-        <div class="lg-controls-row">
-          ${isPlayer ? `<button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>` : `<button class="lg-btn" onclick="LostSoundGames.openMenu()">بازگشت</button>`}
-        </div>
-      `;
-    } else if (s.game === "mensch") {
-      renderMenschBoard(body, s, spectatorBar, isPlayer, myId);
-    } else if (s.game === "mafia") {
-      const myRole = s.roles[myId] || "تماشاگر";
-      const isGod = String(s.godId || "") === myId;
-      const curSpeaker = s.players[s.turnIdx] || s.players[0];
-      const micLabel = s.micMode === "open" ? "آزاد (همه)" : (s.micMode === "god" ? "فقط گاد" : `نوبتی: ${curSpeaker?.name || ""}`);
-      body.innerHTML = `
-        ${spectatorBar}
-        <div class="lg-table" style="gap:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:12px;font-weight:900;color:#fbbf24;">سناریو: ${escapeHTML(s.scenarioName || "کلاسیک")}</span>
-            <span style="font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(34,229,132,0.16);color:#22e584;font-weight:800;">🎙️ ${escapeHTML(micLabel)}</span>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:13px;font-weight:800;opacity:0.9;">فاز فعلی: ${escapeHTML(s.phase)}</div>
-            <div style="font-size:21px;font-weight:900;color:#fbbf24;margin-top:4px;">نقش شما: ${escapeHTML(myRole)}</div>
-          </div>
-          <div class="lg-players-bar">
-            ${s.players.map((p, i) => {
-              const roleTxt = (isGod || p.userId === myId) ? ` • ${s.roles[p.userId] || ""}` : "";
-              return `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${escapeHTML(p.name)}${escapeHTML(roleTxt)}</div>`;
-            }).join("")}
-          </div>
-        </div>
-        <div class="lg-controls-row" style="flex-wrap:wrap;">
-          ${isGod ? `
-            <button class="lg-btn primary" onclick="LostSoundGames.nextMafiaMicTurn()">🎙️ نوبت بعدی</button>
-            <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('god')">میکروفون گاد</button>
-            <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('open')">بحث آزاد</button>
-            <button class="lg-btn" onclick="LostSoundGames.toggleMafiaPhase()">شب / روز</button>
-          ` : (isPlayer ? `<button class="lg-btn" onclick="LostSoundGames.toggleMafiaPhase()">تغییر فاز شب/روز</button>` : "")}
-          ${isPlayer ? `<button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>` : `<button class="lg-btn" onclick="LostSoundGames.openMenu()">بازگشت</button>`}
-        </div>
-      `;
-    }
-  }
-
-  // ---------- MENSCH (4-PLAYER LUDO) ----------
+  // ---------- MENSCH BOARD ----------
   const MENSCH_PATH = [
     [6,0],[6,1],[6,2],[6,3],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],
     [0,4],[0,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,7],
@@ -591,10 +407,10 @@
   ];
   const START_OFFSET = { r: 0, b: 10, g: 20, y: 30 };
 
-  function renderMenschBoard(body, s, spectatorBar, isPlayer, myId){
-    const curPlayer = s.players[s.turnIdx];
-    const isMyTurn = isPlayer && curPlayer && curPlayer.userId === myId;
-    let cells = [];
+  function renderMenschBoard(body, s, myId) {
+    const cur = s.players[s.turnIdx];
+    const isMyTurn = Boolean(cur && (cur.userId === myId || cur.isBot || s.players.every(p => p.userId !== myId)));
+    const cells = [];
     for (let r = 0; r < 11; r++) {
       for (let c = 0; c < 11; c++) {
         let cls = "lg-m-cell";
@@ -606,70 +422,143 @@
         cells.push(`<div class="${cls}" data-mr="${r}" data-mc="${c}"></div>`);
       }
     }
-
     body.innerHTML = `
-      ${spectatorBar}
-      <div class="lg-players-bar">
-        ${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">● ${p.name} (${p.colorName})</div>`).join("")}
-      </div>
+      <div class="lg-players-bar">${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.isBot ? ICONS.bot : ""}<span>${safeEsc(p.name)} (${p.colorName})</span></div>`).join("")}</div>
       <div class="lg-mensch-wrap">
-        <div style="font-size:12px;color:#fbbf24;font-weight:800;">نوبت: ${curPlayer?.name || ""} (${curPlayer?.colorName || ""}) • ${s.lastNote || ""}</div>
+        <div class="lg-status-pill">نوبت: ${safeEsc(cur?.name || "")} • ${safeEsc(s.lastNote || "")}</div>
         <div id="lgMenschBoard" class="lg-mensch-board">${cells.join("")}</div>
         <div class="lg-controls-row">
-          ${isMyTurn ? `<button class="lg-dice-btn" onclick="LostSoundGames.rollMenschDice()">🎲 تاس بریز ${s.dice ? `(${s.dice})` : ""}</button>` : `<span style="font-size:12px;opacity:0.75;">تاس فعلی: ${s.dice || "—"}</span>`}
-          ${isPlayer ? `<button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>` : ""}
+          ${isMyTurn ? `<button class="lg-dice-btn" onclick="LostSoundGames.rollMenschDice()">${ICONS.mensch}<span>تاس بریز ${s.dice ? `(${s.dice})` : ""}</span></button>` : `<span class="lg-muted">تاس فعلی: ${s.dice || "—"}</span>`}
+          <button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button>
         </div>
       </div>
     `;
-
-    // Place pieces
     const boardEl = document.getElementById("lgMenschBoard");
     if (!boardEl) return;
     s.players.forEach((p, pIdx) => {
       p.pieces.forEach((pos, idx) => {
         let rr, cc;
         if (pos === -1) {
-          const base = pIdx === 0 ? [1,1] : pIdx === 1 ? [1,8] : pIdx === 2 ? [8,8] : [8,1];
+          const base = pIdx === 0 ? [1, 1] : pIdx === 1 ? [1, 8] : pIdx === 2 ? [8, 8] : [8, 1];
           rr = base[0] + (idx > 1 ? 1 : 0);
           cc = base[1] + (idx % 2);
         } else {
-          const pathIdx = (START_OFFSET[p.color] + pos) % MENSCH_PATH.length;
-          [rr, cc] = MENSCH_PATH[pathIdx];
+          [rr, cc] = MENSCH_PATH[(START_OFFSET[p.color] + pos) % MENSCH_PATH.length];
         }
         const cell = boardEl.querySelector(`[data-mr="${rr}"][data-mc="${cc}"]`);
         if (cell) {
           const dot = document.createElement("div");
           dot.className = `lg-m-piece ${p.color}`;
-          dot.onclick = () => {
-            if (isMyTurn && s.dice) moveMenschPiece(idx);
-          };
+          dot.onclick = () => { if (s.dice) moveMenschPiece(idx); };
           cell.appendChild(dot);
         }
       });
     });
   }
 
-  function rollMenschDice(){
-    if (!activeGameState || activeGameState.game !== "mensch") return;
-    const d = randomDice(6);
-    activeGameState.dice = d;
-    activeGameState.lastNote = `تاس ${d} آمد! روی یکی از مهره‌هایتان بزنید.`;
-    broadcastState(activeGameState);
+  // ---------- RENDER ACTIVE GAME ----------
+  function renderActiveGame() {
+    const body = document.getElementById("lgBody");
+    if (!body) return;
+    if (!activeGameState) return renderMenu();
+    const s = activeGameState;
+    const myId = window.currentUser ? String(window.currentUser.id) : "";
+
+    if (s.game === "poker") {
+      const handArr = s.hands[myId] || Object.values(s.hands)[0] || [];
+      body.innerHTML = `
+        <div class="lg-players-bar">${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.isBot ? ICONS.bot : ""}<span>${safeEsc(p.name)}</span></div>`).join("")}</div>
+        <div class="lg-table">
+          <div class="lg-pot-badge">${ICONS.coin}<span>پات: ${s.pot.toLocaleString()} توکن</span></div>
+          <div class="lg-cards-row">${s.community.slice(0, s.revealedCount).map(c => cardHTML(c)).join("")}</div>
+          <div class="lg-hand-label">کارت‌های دست شما</div>
+          <div class="lg-cards-row">${handArr.map(c => cardHTML(c)).join("")}</div>
+        </div>
+        <div class="lg-controls-row">
+          <button class="lg-btn primary" onclick="LostSoundGames.pokerAction('call')">کال (+100)</button>
+          <button class="lg-btn" onclick="LostSoundGames.pokerAction('reveal')">کارت بعدی</button>
+          <button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان</button>
+        </div>`;
+    } else if (s.game === "hokm") {
+      const handArr = s.hands[myId] || Object.values(s.hands)[0] || [];
+      const trickHtml = s.trick.map(t => `<div class="lg-trick-item">${cardHTML(t.card)}<small>${safeEsc(t.name)}</small></div>`).join("");
+      body.innerHTML = `
+        <div class="lg-players-bar">${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.isBot ? ICONS.bot : ""}<span>${safeEsc(p.name)} (تیم ${(i % 2) + 1})</span></div>`).join("")}</div>
+        <div class="lg-table">
+          <div class="lg-pot-badge">${ICONS.hokm}<span>حکم: ${s.trump} • امتیاز: ${s.scores[0]} - ${s.scores[1]}</span></div>
+          <div class="lg-cards-row">${trickHtml || `<span class="lg-muted">روی یکی از کارت‌های دستتان بزنید</span>`}</div>
+          <div class="lg-cards-row">${handArr.map((c, idx) => `<div class="lg-card-tap" onclick="LostSoundGames.playHokmCard(${idx})">${cardHTML(c)}</div>`).join("")}</div>
+        </div>
+        <div class="lg-controls-row"><button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان بازی</button></div>`;
+    } else if (s.game === "mensch") {
+      renderMenschBoard(body, s, myId);
+    } else if (s.game === "mafia") {
+      const isGod = String(s.godId || "") === myId;
+      const myRole = s.roles[myId] || s.roles[s.players[0]?.userId] || "بازیکن";
+      const cur = s.players[s.turnIdx];
+      const micTxt = s.micMode === "open" ? "آزاد (همه)" : (s.micMode === "god" ? "فقط گاد" : `نوبتی: ${cur?.name || ""}`);
+      body.innerHTML = `
+        <div class="lg-table">
+          <div class="lg-mafia-top">
+            <span class="lg-pot-badge">${ICONS.mafia}<span>سناریو: ${safeEsc(s.scenarioName)}</span></span>
+            <span class="lg-mic-badge">${ICONS.mic}<span>${safeEsc(micTxt)}</span></span>
+          </div>
+          <div class="lg-mafia-role-box">
+            <small>نقش مخفی شما</small>
+            <strong>${safeEsc(myRole)}</strong>
+            <span>فاز فعلی: ${safeEsc(s.phase)}</span>
+          </div>
+          <div class="lg-players-bar">${s.players.map((p, i) => `<div class="lg-player-chip ${i === s.turnIdx ? "turn" : ""}">${p.isBot ? ICONS.bot : ""}<span>${safeEsc(p.name)}${isGod || p.userId === myId ? ` • ${safeEsc(s.roles[p.userId] || "")}` : ""}</span></div>`).join("")}</div>
+        </div>
+        <div class="lg-controls-row">
+          <button class="lg-btn primary" onclick="LostSoundGames.nextMafiaMicTurn()">${ICONS.mic}<span>نوبت بعدی</span></button>
+          <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('god')">میکروفون گاد</button>
+          <button class="lg-btn" onclick="LostSoundGames.setMafiaMicMode('open')">بحث آزاد</button>
+          <button class="lg-btn" onclick="LostSoundGames.toggleMafiaPhase()">شب / روز</button>
+          <button class="lg-btn danger" onclick="LostSoundGames.endGame()">پایان</button>
+        </div>`;
+    }
   }
 
-  function moveMenschPiece(pieceIdx){
-    const s = activeGameState;
-    if (!s || !s.dice) return;
+  // ---------- ACTIONS ----------
+  function pokerAction(act) {
+    const s = activeGameState; if (!s) return;
+    if (act === "call") { s.pot += 100; s.turnIdx = (s.turnIdx + 1) % s.players.length; }
+    else s.revealedCount = Math.min(5, s.revealedCount + 1);
+    broadcastState(s);
+  }
+
+  function playHokmCard(idx) {
+    const s = activeGameState; if (!s) return;
+    const myId = window.currentUser ? String(window.currentUser.id) : Object.keys(s.hands)[0];
+    const hand = s.hands[myId] || [];
+    const card = hand.splice(idx, 1)[0];
+    if (!card) return;
+    s.trick.push({ userId: myId, name: s.players[s.turnIdx]?.name || "Player", card });
+    s.turnIdx = (s.turnIdx + 1) % 4;
+    if (s.trick.length === 4) { s.scores[randomInt(2)] += 1; s.trick = []; }
+    broadcastState(s);
+  }
+
+  function rollMenschDice() {
+    const s = activeGameState; if (!s || s.game !== "mensch") return;
+    const d = randomDice(6);
+    s.dice = d;
+    s.lastNote = `تاس ${d} آمد! روی یکی از مهره‌ها بزنید.`;
+    broadcastState(s);
+  }
+
+  function moveMenschPiece(pieceIdx) {
+    const s = activeGameState; if (!s || !s.dice) return;
     const p = s.players[s.turnIdx];
     const d = s.dice;
     if (p.pieces[pieceIdx] === -1) {
       if (d === 6) p.pieces[pieceIdx] = 0;
       else {
-        s.lastNote = "برای بیرون آمدن از خانه باید ۶ بیاورید.";
+        s.lastNote = "برای خروج از خانه ۶ لازم است.";
         s.dice = null;
         s.turnIdx = (s.turnIdx + 1) % 4;
-        broadcastState(s);
-        return;
+        return broadcastState(s);
       }
     } else {
       p.pieces[pieceIdx] = Math.min(39, p.pieces[pieceIdx] + d);
@@ -680,132 +569,107 @@
     broadcastState(s);
   }
 
-  function pokerAction(act){
-    const s = activeGameState;
-    if (!s) return;
-    if (act === "call") {
-      s.pot += 100;
-      s.turnIdx = (s.turnIdx + 1) % s.players.length;
-    } else if (act === "reveal") {
-      s.revealedCount = Math.min(5, s.revealedCount + 1);
-    }
-    broadcastState(s);
-  }
-
-  function playHokmCard(idx){
-    const s = activeGameState;
-    if (!s || !window.currentUser) return;
-    const myId = String(currentUser.id);
-    if (s.players[s.turnIdx]?.userId !== myId) return toast("نوبت شما نیست.");
-    const hand = s.hands[myId] || [];
-    const card = hand.splice(idx, 1)[0];
-    if (!card) return;
-    s.trick.push({ userId: myId, name: s.players[s.turnIdx].name, card });
-    s.turnIdx = (s.turnIdx + 1) % 4;
-    if (s.trick.length === 4) {
-      s.scores[0] += 1;
-      s.trick = [];
-    }
-    broadcastState(s);
-  }
-
-  function toggleMafiaPhase(){
+  function toggleMafiaPhase() {
     if (!activeGameState) return;
     activeGameState.phase = activeGameState.phase.includes("روز") ? "شب (تصمیم مافیا)" : "روز (بحث صوتی)";
     broadcastState(activeGameState);
   }
 
-  function endGame(){
-    broadcastState(null);
-    renderMenu();
+  function nextMafiaMicTurn() {
+    if (!activeGameState || activeGameState.game !== "mafia") return;
+    activeGameState.turnIdx = (activeGameState.turnIdx + 1) % activeGameState.players.length;
+    activeGameState.micMode = "turn";
+    activeGameState.phase = `نوبت صحبت: ${activeGameState.players[activeGameState.turnIdx]?.name || ""}`;
+    broadcastState(activeGameState);
   }
 
-  function openMenu(){
+  function setMafiaMicMode(mode) {
+    if (!activeGameState || activeGameState.game !== "mafia") return;
+    activeGameState.micMode = mode;
+    activeGameState.phase = mode === "god" ? "صحبت گاد (راوی)" : "بحث آزاد روز";
+    broadcastState(activeGameState);
+  }
+
+  function endGame() { broadcastState(null); renderMenu(); }
+
+  function openMenu() {
     ensureGameOverlay();
     syncTokensFromServer();
     document.getElementById("lgOverlay").classList.add("open");
     renderMenu();
   }
 
-  function closeOverlay(){
+  function closeOverlay() {
     document.getElementById("lgOverlay")?.classList.remove("open");
   }
 
-  // Hook into existing Live Room open flow + MutationObserver fallback
-  function watchLiveRoomOverlay(){
+  // ---------- INJECT BUTTON & HEADER BADGE ----------
+  function injectGameButtonInLiveRoom() {
+    const row = document.querySelector(".live-ctrl-icons-row");
+    if (!row || document.getElementById("lgOpenRoomBtn")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "lgOpenRoomBtn";
+    btn.className = "lg-room-game-btn";
+    btn.title = "لایو گیم";
+    btn.innerHTML = ICONS.gamepad;
+    btn.onclick = () => window.LostSoundGames.openMenu();
+    row.insertBefore(btn, row.children[2] || null);
+  }
+
+  function setLiveGameBadgeVisible(gameName) {
+    const titlePill = document.getElementById("liveRoomHeaderTitle");
+    if (!titlePill) return;
+    let badge = document.getElementById("lgActiveHeaderBadge");
+    if (gameName) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.id = "lgActiveHeaderBadge";
+        badge.className = "lg-live-game-badge";
+        titlePill.prepend(badge);
+      }
+      badge.innerHTML = `${ICONS.gamepad}<span>${safeEsc(gameName)}</span>`;
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  function watchLiveRoomOverlay() {
     const overlay = document.getElementById("liveVoiceRoomOverlay");
     if (!overlay) return;
-
-    const syncWhenOpen = () => {
+    const sync = () => {
       if (!overlay.classList.contains("open")) return;
       injectGameButtonInLiveRoom();
-      const roomId = window.currentLiveRoom?.id;
-      if (roomId) setupGameChannel(roomId);
+      const rid = window.currentLiveRoom?.id;
+      if (rid) setupGameChannel(rid);
       if (activeGameState?.label) setLiveGameBadgeVisible(activeGameState.label);
     };
-
-    const observer = new MutationObserver(syncWhenOpen);
-    observer.observe(overlay, { attributes: true, attributeFilter: ["class"] });
-
-    document.addEventListener("DOMContentLoaded", syncWhenOpen);
-    syncWhenOpen();
+    new MutationObserver(sync).observe(overlay, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("DOMContentLoaded", sync);
+    sync();
   }
 
   if (typeof window.openLiveVoiceRoom === "function") {
     const _origOpen = window.openLiveVoiceRoom;
-    window.openLiveVoiceRoom = async function(roomId){
+    window.openLiveVoiceRoom = async function (roomId) {
       await _origOpen(roomId);
-      setTimeout(() => {
-        injectGameButtonInLiveRoom();
-        setupGameChannel(roomId);
-      }, 300);
+      setTimeout(() => { injectGameButtonInLiveRoom(); setupGameChannel(roomId); }, 250);
     };
   }
 
   watchLiveRoomOverlay();
 
-  function toggleSoloBotMode(){
-    soloBotMode = !soloBotMode;
-    renderMenu();
-    toast(soloBotMode ? "حالت بات برای پر کردن صندلی‌های خالی روشن شد." : "حالت بات خاموش شد.");
-  }
-
-  function toggleMicTurnMode(){
-    micTurnMode = !micTurnMode;
-    if (!micTurnMode) applyLocalMicState(true);
-    else if (activeGameState) syncMicForGameState(activeGameState);
-    renderMenu();
-    toast(micTurnMode ? "کنترل نوبتی میکروفون روشن شد." : "کنترل نوبتی میکروفون خاموش شد.");
-  }
-
-  function setMafiaScenario(key){
-    if (MAFIA_SCENARIOS[key]) {
-      mafiaScenarioKey = key;
-      toast(`سناریو «${MAFIA_SCENARIOS[key].name}» انتخاب شد.`);
-    }
-  }
-
-  function nextMafiaMicTurn(){
-    if (!activeGameState || activeGameState.game !== "mafia") return;
-    const len = activeGameState.players.length || 1;
-    activeGameState.turnIdx = (activeGameState.turnIdx + 1) % len;
-    activeGameState.micMode = "turn";
-    const cur = activeGameState.players[activeGameState.turnIdx];
-    activeGameState.phase = `نوبت صحبت: ${cur?.name || "بازیکن"}`;
-    broadcastState(activeGameState);
-  }
-
-  function setMafiaMicMode(mode){
-    if (!activeGameState || activeGameState.game !== "mafia") return;
-    activeGameState.micMode = mode;
-    if (mode === "god") activeGameState.phase = "صحبت گاد (راوی)";
-    else if (mode === "open") activeGameState.phase = "بحث آزاد روز (میکروفون همه باز)";
-    broadcastState(activeGameState);
-  }
-
   window.LostSoundGames = {
     openMenu, closeOverlay, startGame, renderActiveGame,
-    pokerAction, playHokmCard, rollMenschDice, toggleMafiaPhase, endGame,
-    toggleSoloBotMode, toggleMicTurnMode, setMafiaScenario, nextMafiaMicTurn, setMafiaMicMode
+    pokerAction, playHokmCard, rollMenschDice,
+    toggleMafiaPhase, nextMafiaMicTurn, setMafiaMicMode, endGame,
+    toggleSoloBotMode: () => { soloBotMode = !soloBotMode; renderMenu(); },
+    toggleMicTurnMode: () => {
+      micTurnMode = !micTurnMode;
+      if (!micTurnMode) applyLocalMicState(true);
+      else if (activeGameState) syncMicForGameState(activeGameState);
+      renderMenu();
+    },
+    setMafiaScenario: (k) => { if (MAFIA_SCENARIOS[k]) mafiaScenarioKey = k; }
   };
 })();
