@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v14 (PRO MENSCH + PRO HOKM + MAFIA COMING SOON + FULL FA/EN i18n + FRESH CLOSE)
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v15 (HOST-AUTH SYNC + INVITE + SPECTATE + CHAT SUGGEST + TALLES STUDIO LOADER + MOBILE POKER + STEP MENSCH + CLEAR HOKM)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -35,6 +35,12 @@
   let injectRetryTimer = null;
   let musicWatchHooked = false;
   let lastBadgeLabel = null;
+  let hostStateSeq = 0;
+  let lastReceivedSeq = -1;
+  let lastReceivedMatchId = null;
+  let currentMatchId = null;
+  let spectateOnly = false;
+  let loaderTimer = null;
 
   function getLang() {
     const candidates = [
@@ -121,6 +127,131 @@
     const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
     if (!hostId) return true;
     return Boolean(uid && uid === hostId);
+  }
+
+  function findRealAvatar(userId) {
+    const idStr = String(userId || "");
+    if (!idStr) return "";
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const p = list.find(x => String(x.user_id) === idStr);
+    if (p?.avatar_url) return p.avatar_url;
+    if (p?.avatar_square_url) return p.avatar_square_url;
+    if (p?.profiles?.avatar_url) return p.profiles.avatar_url;
+    if (window.currentUser && String(window.currentUser.id) === idStr) {
+      const cp = window.currentProfile || {};
+      if (cp.avatar_square_url) return cp.avatar_square_url;
+      if (cp.avatar_url) return cp.avatar_url;
+      if (window.currentUser.user_metadata?.avatar_url) return window.currentUser.user_metadata.avatar_url;
+      if (window.currentUser.user_metadata?.picture) return window.currentUser.user_metadata.picture;
+    }
+    const card = document.querySelector(`[data-live-speaker-card="${idStr}"], [data-live-user-cell="${idStr}"]`);
+    return card?.querySelector("img")?.getAttribute("src") || "";
+  }
+
+  function isUserMuted(userId) {
+    const idStr = String(userId || "");
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const p = list.find(x => String(x.user_id) === idStr);
+    return Boolean(p?.is_muted);
+  }
+
+  function showTallesLoader(gameType, onDone) {
+    ensureGameOverlay();
+    document.getElementById("lgOverlay")?.classList.add("open");
+    if (loaderTimer) { clearInterval(loaderTimer); loaderTimer = null; }
+    document.getElementById("lgTallesLoader")?.remove();
+
+    const loader = document.createElement("div");
+    loader.id = "lgTallesLoader";
+    loader.className = "lg-loader-overlay";
+    loader.innerHTML = `
+      <div class="lg-loader-card">
+        <div class="lg-loader-studio">ساخته شده توسط talles studio</div>
+        <div class="lg-loader-game">${safeEsc(getGameTitle(gameType))}</div>
+        <div class="lg-loader-bar"><div id="lgLoaderFill" class="lg-loader-fill"></div></div>
+        <div id="lgLoaderPct" class="lg-loader-pct">0%</div>
+      </div>
+    `;
+    document.body.appendChild(loader);
+    let pct = 0;
+    loaderTimer = setInterval(() => {
+      pct = Math.min(100, pct + 10);
+      const fill = document.getElementById("lgLoaderFill");
+      const txt = document.getElementById("lgLoaderPct");
+      if (fill) fill.style.width = `${pct}%`;
+      if (txt) txt.textContent = `${pct}%`;
+      if (pct >= 100) {
+        clearInterval(loaderTimer);
+        loaderTimer = null;
+        setTimeout(() => {
+          loader.remove();
+          if (typeof onDone === "function") onDone();
+        }, 120);
+      }
+    }, 95);
+  }
+
+  function showStageInvitePopup(payload) {
+    if (!payload || isRoomHost()) return;
+    document.getElementById("lgInvitePopup")?.remove();
+    const popup = document.createElement("div");
+    popup.id = "lgInvitePopup";
+    popup.className = "lg-invite-popup";
+    popup.innerHTML = `
+      <div class="lg-invite-card" style="direction:${getLang() === "en" ? "ltr" : "rtl"};">
+        <div class="lg-invite-icon">${ICONS.gamepad}</div>
+        <div class="lg-invite-text">
+          <strong>${safeEsc(payload.hostName || tr("میزبان", "Host"))}</strong>
+          <span>${tr("دعوت به بازی", "invited you to play")} <b>${safeEsc(getGameTitle(payload.game))}</b></span>
+        </div>
+        <div class="lg-invite-actions">
+          <button type="button" class="lg-btn primary" id="lgInviteJoinBtn">${tr("ورود", "Join")}</button>
+          <button type="button" class="lg-btn danger" id="lgInviteCloseBtn">✕</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(popup);
+    popup.querySelector("#lgInviteCloseBtn").onclick = () => popup.remove();
+    popup.querySelector("#lgInviteJoinBtn").onclick = () => {
+      popup.remove();
+      spectateOnly = false;
+      showTallesLoader(payload.game, () => {
+        sendChannelEvent("game_sync_req", { userId: window.currentUser?.id ? String(window.currentUser.id) : "" });
+        if (activeGameState) {
+          ensureGameOverlay();
+          document.getElementById("lgOverlay")?.classList.add("open");
+          renderActiveGame();
+        }
+      });
+    };
+  }
+
+  function injectSuggestionIntoRoomChat(payload) {
+    if (!payload) return;
+    const chatBox = document.querySelector("#liveRoomChatList, .live-chat-messages, .live-room-chat-list, [data-live-chat]");
+    const host = isRoomHost();
+    const wrap = document.createElement("div");
+    wrap.className = "lg-chat-suggest-item";
+    wrap.innerHTML = `
+      <span>🎮 <b>${safeEsc(payload.fromName || tr("کاربر", "User"))}</b> ${tr("پیشنهاد بازی", "suggested")} <b>${safeEsc(getGameTitle(payload.game))}</b> ${tr("داد", "")}</span>
+      ${host ? `<button type="button" class="lg-btn primary lg-chat-start-btn" onclick="LostSoundGames.startGame('${safeEsc(payload.game)}')">${tr("شروع بازی", "Start Game")}</button>` : ""}
+    `;
+    if (chatBox) {
+      chatBox.appendChild(wrap);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    } else {
+      // Floating fallback toast inside room overlay if chat DOM container differs
+      const ov = document.getElementById("liveVoiceRoomOverlay") || document.body;
+      let stack = document.getElementById("lgSuggestFloatStack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "lgSuggestFloatStack";
+        stack.className = "lg-suggest-float-stack";
+        ov.appendChild(stack);
+      }
+      stack.appendChild(wrap);
+      setTimeout(() => wrap.remove(), 18000);
+    }
   }
 
   function randomUint32() {
@@ -451,6 +582,20 @@
     return out;
   }
 
+  function amOnStageStrict() {
+    const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
+    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
+    if (uid && hostId && uid === hostId) return true;
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const me = list.find(p => String(p.user_id) === uid);
+    if (me) return me.role === "host" || me.role === "speaker" || Boolean(me.is_speaker);
+    // Fallback check DOM speaker cards
+    if (uid && document.querySelector(`#liveRoomSpeakersGrid [data-live-speaker-card="${uid}"], #liveRoomSpeakersGrid [data-live-user-cell="${uid}"]`)) {
+      return true;
+    }
+    return false;
+  }
+
   function amIOnStage() {
     const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
     if (!overlayOpen) return false;
@@ -490,17 +635,54 @@
       .channel(`live-game-${roomId}`, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "game_state" }, ({ payload }) => {
         if (!payload) return;
-        activeGameState = payload.state;
-        setLiveGameBadgeVisible(activeGameState ? getGameTitle(activeGameState.game) : null);
+        const incoming = payload.state;
+        if (!incoming) {
+          activeGameState = null;
+          lastReceivedSeq = -1;
+          lastReceivedMatchId = null;
+          setLiveGameBadgeVisible(null);
+          if (document.getElementById("lgOverlay")?.classList.contains("open")) {
+            cleanupAllGames();
+            renderMenu();
+          }
+          return;
+        }
+        // Host-authoritative sequencing: ignore stale out-of-order states
+        if (incoming.matchId && incoming.matchId === lastReceivedMatchId && typeof incoming.seq === "number" && incoming.seq <= lastReceivedSeq) {
+          return;
+        }
+        lastReceivedMatchId = incoming.matchId || null;
+        lastReceivedSeq = typeof incoming.seq === "number" ? incoming.seq : lastReceivedSeq;
+        activeGameState = incoming;
+        setLiveGameBadgeVisible(getGameTitle(activeGameState.game));
         syncMicForGameState(activeGameState);
 
-        if (activeGameState) {
-          ensureGameOverlay();
-          document.getElementById("lgOverlay")?.classList.add("open");
+        // If user already has overlay open (joined or spectating), render live updates
+        if (document.getElementById("lgOverlay")?.classList.contains("open")) {
           renderActiveGame();
-        } else if (document.getElementById("lgOverlay")?.classList.contains("open")) {
-          cleanupAllGames();
-          renderMenu();
+        }
+      })
+      .on("broadcast", { event: "game_invite" }, ({ payload }) => {
+        if (payload && amOnStageStrict() && !isRoomHost()) {
+          showStageInvitePopup(payload);
+        }
+      })
+      .on("broadcast", { event: "game_sync_req" }, () => {
+        if (isRoomHost() && activeGameState) {
+          sendChannelEvent("game_state", { state: activeGameState });
+        }
+      })
+      .on("broadcast", { event: "game_suggest" }, ({ payload }) => {
+        if (payload) injectSuggestionIntoRoomChat(payload);
+      })
+      .on("broadcast", { event: "hokm_action_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundHokm?.handleRemoteAction) {
+          window.LostSoundHokm.handleRemoteAction(payload);
+        }
+      })
+      .on("broadcast", { event: "mensch_action_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundMensch?.handleRemoteAction) {
+          window.LostSoundMensch.handleRemoteAction(payload);
         }
       })
       .on("broadcast", { event: "poker_speaking" }, ({ payload }) => {
@@ -536,11 +718,20 @@
     gameChannel.__lsRoomId = roomId;
   }
 
+  function stampState(state) {
+    if (!state) return null;
+    if (!state.matchId) state.matchId = currentMatchId || `m-${Date.now()}-${randomInt(99999)}`;
+    currentMatchId = state.matchId;
+    state.seq = ++hostStateSeq;
+    return state;
+  }
+
   function broadcastState(state) {
-    activeGameState = state;
-    setLiveGameBadgeVisible(state ? getGameTitle(state.game) : null);
-    syncMicForGameState(state);
-    sendChannelEvent("game_state", { state });
+    const stamped = state ? stampState(state) : null;
+    activeGameState = stamped;
+    setLiveGameBadgeVisible(stamped ? getGameTitle(stamped.game) : null);
+    syncMicForGameState(stamped);
+    sendChannelEvent("game_state", { state: stamped });
     renderActiveGame();
   }
 
@@ -573,11 +764,25 @@
     const body = document.getElementById("lgBody");
     if (!body) return;
     const host = isRoomHost();
+    const onStage = amOnStageStrict();
     const stageCount = getStagePlayers().length;
     const scLabel = (v) => getLang() === "en" ? v.en : v.fa;
 
+    // Non-stage audience sees ONLY "Watch Live Game" when a stage game is active
+    if (!onStage && activeGameState) {
+      body.innerHTML = `
+        <div class="lg-spectate-only">
+          <div class="lg-spectate-icon">${ICONS.gamepad}</div>
+          <h3>${tr("بازی در حال اجراست:", "Game in progress:")} ${safeEsc(getGameTitle(activeGameState.game))}</h3>
+          <p>${tr("اعضای روی استیج در حال بازی هستند. می‌توانید این بازی را به‌صورت زنده تماشا کنید.", "Stage members are currently playing. You can watch this game live.")}</p>
+          <button type="button" class="lg-btn primary lg-spectate-btn" onclick="LostSoundGames.spectateActiveGame()">${tr("دیدن گیم", "Watch Game")}</button>
+        </div>
+      `;
+      return;
+    }
+
     body.innerHTML = `
-      ${!host ? `<div class="lg-spectator-banner">${tr("میزبان لایو بازی را شروع می‌کند و شما خودکار وارد می‌شوید", "The live host starts the game and you will join automatically")}</div>` : ""}
+      ${!host ? `<div class="lg-spectator-banner">${tr("اگر روی یکی از بازی‌ها بزنید، پیشنهاد بازی در چت روم برای میزبان ارسال می‌شود.", "Tap any game to send a game suggestion to the host in room chat.")}</div>` : ""}
       <div class="lg-toolbar">
         <div class="lg-stage-chip">
           <span class="lg-dot"></span>
@@ -620,53 +825,69 @@
       ensureGameOverlay();
       document.getElementById("lgOverlay")?.classList.add("open");
 
-      if (!amIOnStage()) return notify(tr("ابتدا وارد روم لایو شوید.", "Please enter a live room first."));
-      if (!isRoomHost()) {
-        if (activeGameState) { renderActiveGame(); return; }
-        return notify(tr("فقط میزبان لایو می‌تواند بازی را شروع کند.", "Only the live room host can start the game."));
-      }
-
-      const stage = getStagePlayers();
-      const useBots = soloBotMode || stage.length < 2;
-
-      if (type === "poker") {
-        if (!window.LostSoundPoker) return notify(tr("موتور پوکر در دسترس نیست.", "Poker engine unavailable."));
-        if (getMyTokenBalance() < 100) {
-          showOutOfTokensModal();
-          return;
-        }
-        window.LostSoundPoker.startFromStage(stage, useBots, (st) => {
-          activeGameState = st;
-          setLiveGameBadgeVisible(getGameTitle("poker"));
-          sendChannelEvent("game_state", { state: st });
-        });
-        return;
-      }
-
       if (type === "mafia") {
         notify(tr("بازی مافیا به زودی فعال می‌شود.", "Mafia game is coming soon!"));
         return;
       }
 
-      if (type === "hokm") {
-        if (!window.LostSoundHokm) return notify(tr("موتور حکم در دسترس نیست.", "Hokm engine unavailable."));
-        window.LostSoundHokm.startFromStage(stage, useBots, (st) => {
-          activeGameState = st;
-          setLiveGameBadgeVisible(getGameTitle("hokm"));
-          sendChannelEvent("game_state", { state: st });
-          refreshHeaderI18n();
-        });
-        awardTokensForPlay(25, "hokm_start");
-      } else if (type === "mensch") {
-        if (!window.LostSoundMensch) return notify(tr("موتور منچ در دسترس نیست.", "Mensch engine unavailable."));
-        window.LostSoundMensch.startFromStage(stage, useBots, (st) => {
-          activeGameState = st;
-          setLiveGameBadgeVisible(getGameTitle("mensch"));
-          sendChannelEvent("game_state", { state: st });
-          refreshHeaderI18n();
-        });
-        awardTokensForPlay(25, "mensch_start");
+      if (!amIOnStage()) return notify(tr("ابتدا وارد روم لایو شوید.", "Please enter a live room first."));
+      if (!isRoomHost()) {
+        if (activeGameState) { renderActiveGame(); return; }
+        const fromName = window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || tr("کاربر", "User");
+        const payload = { game: type, fromName, fromId: window.currentUser?.id ? String(window.currentUser.id) : "" };
+        sendChannelEvent("game_suggest", payload);
+        injectSuggestionIntoRoomChat(payload);
+        notify(tr("پیشنهاد بازی در چت روم برای میزبان ارسال شد.", "Game suggestion sent to host in room chat."));
+        return;
       }
+
+      if (type === "poker" && getMyTokenBalance() < 100) {
+        showOutOfTokensModal();
+        return;
+      }
+
+      const stage = getStagePlayers();
+      const useBots = soloBotMode || stage.length < 2;
+      currentMatchId = `m-${Date.now()}-${randomInt(99999)}`;
+      hostStateSeq = 0;
+
+      // Send invite popup to other members on stage
+      const hostName = window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || tr("میزبان", "Host");
+      sendChannelEvent("game_invite", { game: type, hostName, matchId: currentMatchId });
+
+      const launch = () => {
+        if (type === "poker") {
+          if (!window.LostSoundPoker) return notify(tr("موتور پوکر در دسترس نیست.", "Poker engine unavailable."));
+          window.LostSoundPoker.startFromStage(stage, useBots, (st) => {
+            const stamped = stampState(st);
+            activeGameState = stamped;
+            setLiveGameBadgeVisible(getGameTitle("poker"));
+            sendChannelEvent("game_state", { state: stamped });
+          });
+        } else if (type === "hokm") {
+          if (!window.LostSoundHokm) return notify(tr("موتور حکم در دسترس نیست.", "Hokm engine unavailable."));
+          window.LostSoundHokm.startFromStage(stage, useBots, (st) => {
+            const stamped = stampState(st);
+            activeGameState = stamped;
+            setLiveGameBadgeVisible(getGameTitle("hokm"));
+            sendChannelEvent("game_state", { state: stamped });
+            refreshHeaderI18n();
+          });
+          awardTokensForPlay(25, "hokm_start");
+        } else if (type === "mensch") {
+          if (!window.LostSoundMensch) return notify(tr("موتور منچ در دسترس نیست.", "Mensch engine unavailable."));
+          window.LostSoundMensch.startFromStage(stage, useBots, (st) => {
+            const stamped = stampState(st);
+            activeGameState = stamped;
+            setLiveGameBadgeVisible(getGameTitle("mensch"));
+            sendChannelEvent("game_state", { state: stamped });
+            refreshHeaderI18n();
+          });
+          awardTokensForPlay(25, "mensch_start");
+        }
+      };
+
+      showTallesLoader(type, launch);
     } catch (err) {
       console.error("[LiveGames] startGame error:", err);
       notify(tr("خطا در شروع بازی: ", "Error starting game: ") + (err?.message || ""));
@@ -1000,6 +1221,9 @@
     endGame,
     cleanupAllGames,
     refreshHeaderI18n,
+    findRealAvatar,
+    isUserMuted,
+    spectateActiveGame: () => { spectateOnly = true; if (activeGameState) { showTallesLoader(activeGameState.game, () => { sendChannelEvent('game_sync_req', { userId: window.currentUser?.id ? String(window.currentUser.id) : '' }); renderActiveGame(); }); } },
     showMafiaSoon: () => notify(tr('بازی مافیا به زودی فعال می‌شود.', 'Mafia game is coming soon!')),
     isRoomHost,
     tr,
@@ -1131,6 +1355,13 @@
     let newPos = oldPos === -1 ? 0 : oldPos + die;
     let capturedName = "";
 
+    st.lastMove = {
+      playerIdx,
+      pieceIdx,
+      fromPos: oldPos,
+      toPos: newPos,
+      ts: Date.now()
+    };
     p.pieces[pieceIdx] = newPos;
 
     // Capture check on outer ring (not safe cells)
@@ -1231,6 +1462,10 @@
 
   function rollDiceInternal(isBotCall = false) {
     if (!lastState || lastState.phase === "ended" || lastState.awaitingMove) return;
+    if (!amHost() && !isBotCall) {
+      window.LostSoundGames?.sendChannelEvent?.("mensch_action_req", { type: "roll", userId: getMyId() });
+      return;
+    }
     const cur = lastState.players[lastState.turnIdx];
     const myId = getMyId();
     if (!isBotCall && !cur.isBot && myId && String(cur.userId) !== myId && !amHost()) return;
@@ -1314,9 +1549,14 @@
       if (!p) return "";
       const active = st.phase !== "ended" && st.turnIdx === idx;
       const done = p.pieces.filter(x => x === 44).length;
+      const avUrl = !p.isBot ? (p.avatar || window.LostSoundGames?.findRealAvatar?.(p.userId) || "") : "";
+      const muted = !p.isBot && window.LostSoundGames?.isUserMuted?.(p.userId);
       return `
         <div class="lg-mn-pcard c-${p.color} ${active ? "active" : ""}">
-          <span class="lg-mn-pdot c-${p.color}"></span>
+          <div class="lg-mn-pav c-${p.color}">
+            ${avUrl ? `<img src="${esc(avUrl)}" alt="${esc(p.name)}" onerror="this.remove();">` : `<span>${esc((p.name || "P")[0].toUpperCase())}</span>`}
+            ${!p.isBot ? `<i class="lg-mini-mic ${muted ? "muted" : "on"}">${muted ? "🔇" : "🎙"}</i>` : ""}
+          </div>
           <div class="lg-mn-pmeta">
             <b>${esc(p.name)}</b>
             <small>${done}/4 ★</small>
@@ -1372,11 +1612,47 @@
         tok.className = `lg-mn-token c-${p.color}${isMovable ? " movable" : ""}`;
         tok.innerHTML = CROWN_SVG;
         if (isMovable) {
-          tok.onclick = () => pushState(applyMove(st, pIdx, idx));
+          tok.onclick = () => {
+            if (amHost()) pushState(applyMove(st, pIdx, idx));
+            else window.LostSoundGames?.sendChannelEvent?.("mensch_action_req", { type: "move", userId: getMyId(), playerIdx: pIdx, pieceIdx: idx });
+          };
         }
         cell.appendChild(tok);
       });
     });
+
+    // Step-by-step animation for the most recent move
+    if (st.lastMove && st.lastMove.ts && st.lastMove.ts !== window.__lgLastMnMoveTs) {
+      window.__lgLastMnMoveTs = st.lastMove.ts;
+      const { playerIdx, pieceIdx, fromPos, toPos } = st.lastMove;
+      const mp = st.players[playerIdx];
+      if (mp && fromPos >= -1 && toPos > fromPos && (toPos - fromPos) <= 12) {
+        const destCell = gridEl.querySelector(`[data-mr="${getCoord(mp.color, toPos, pieceIdx)[0]}"][data-mc="${getCoord(mp.color, toPos, pieceIdx)[1]}"]`);
+        const realTok = destCell?.querySelector(`.lg-mn-token.c-${mp.color}`);
+        if (realTok) realTok.style.visibility = "hidden";
+        const ghost = document.createElement("div");
+        ghost.className = `lg-mn-token c-${mp.color} lg-mn-hop`;
+        ghost.innerHTML = CROWN_SVG;
+        const steps = [];
+        if (fromPos === -1) steps.push(-1, 0);
+        else for (let s = fromPos; s <= toPos; s++) steps.push(s);
+        let stepIdx = 0;
+        const hop = () => {
+          const curPos = steps[stepIdx];
+          if (curPos === 44 || stepIdx >= steps.length) {
+            ghost.remove();
+            if (realTok) realTok.style.visibility = "visible";
+            return;
+          }
+          const [gr, gc] = getCoord(mp.color, curPos, pieceIdx);
+          const gcEl = gridEl.querySelector(`[data-mr="${gr}"][data-mc="${gc}"]`);
+          if (gcEl) gcEl.appendChild(ghost);
+          stepIdx++;
+          setTimeout(hop, 175);
+        };
+        hop();
+      }
+    }
 
     scheduleBot(st);
   }
@@ -1386,6 +1662,7 @@
     const players = stagePlayers.slice(0, 4).map((p, i) => ({
       userId: String(p.user_id || `p-${i}`),
       name: p.display_name || p.name || `Player ${i + 1}`,
+      avatar: p.avatar_url || p.avatar || window.LostSoundGames?.findRealAvatar?.(p.user_id) || '',
       isBot: false,
       color: colors[i],
       pieces: [-1, -1, -1, -1]
@@ -1425,6 +1702,15 @@
     },
     roll() {
       rollDiceInternal(false);
+    },
+    handleRemoteAction(payload) {
+      if (!amHost() || !lastState || !payload) return;
+      if (payload.type === "roll") rollDiceInternal(true);
+      else if (payload.type === "move") {
+        const cur = lastState.players[lastState.turnIdx];
+        if (!cur || String(cur.userId) !== String(payload.userId)) return;
+        pushState(applyMove(lastState, lastState.turnIdx, payload.pieceIdx));
+      }
     },
     restart() {
       if (!lastState || !amHost()) return;
@@ -1729,7 +2015,7 @@
   }
 
   function hokmCardHTML(c, extraCls = "") {
-    return `<div class="lg-hk-card ${c.red ? "red" : ""} ${extraCls}"><b>${c.r}</b><span>${c.s}</span></div>`;
+    return `<div class="lg-hk-card ${c.red ? "red" : ""} ${extraCls}"><div class="lg-hk-corner"><b>${c.r}</b><i>${c.s}</i></div><span class="lg-hk-big-suit">${c.s}</span></div>`;
   }
 
   function render(st) {
@@ -1749,10 +2035,15 @@
       const p = st.players[idx];
       const isH = idx === st.hakemIdx;
       const isAct = (st.phase === "playing" || st.phase === "pick_trump") && st.turnIdx === idx;
+      const avUrl = !p.isBot ? (p.avatar || window.LostSoundGames?.findRealAvatar?.(p.userId) || "") : "";
+      const muted = !p.isBot && window.LostSoundGames?.isUserMuted?.(p.userId);
       return `
         <div class="lg-hk-seat pos-${offset} ${isAct ? "active" : ""}">
           ${isH ? `<span class="lg-hk-hakem-tag">${tr("حاکم", "Hakem")}</span>` : ""}
-          <div class="lg-hk-av">${esc((p.name || "P")[0].toUpperCase())}</div>
+          <div class="lg-hk-av">
+            ${avUrl ? `<img src="${esc(avUrl)}" alt="${esc(p.name)}" onerror="this.remove();">` : `<span>${esc((p.name || "P")[0].toUpperCase())}</span>`}
+            ${!p.isBot ? `<i class="lg-mini-mic ${muted ? "muted" : "on"}">${muted ? "🔇" : "🎙"}</i>` : ""}
+          </div>
           <span class="lg-hk-name">${esc(p.name)}</span>
         </div>`;
     };
@@ -1830,6 +2121,7 @@
     const out = stagePlayers.slice(0, 4).map((p, i) => ({
       userId: String(p.user_id || `hk-p-${i}`),
       name: p.display_name || p.name || `Player ${i + 1}`,
+      avatar: p.avatar_url || p.avatar || window.LostSoundGames?.findRealAvatar?.(p.user_id) || '',
       isBot: false
     }));
     let b = 1;
@@ -1851,8 +2143,23 @@
       if (!st || st.game !== "hokm") return;
       render(st);
     },
-    pickTrump(suit) { setTrump(suit); },
-    play(pIdx, cardIdx) { playCard(pIdx, cardIdx); },
+    pickTrump(suit) {
+      if (amHost()) setTrump(suit);
+      else window.LostSoundGames?.sendChannelEvent?.("hokm_action_req", { type: "trump", userId: getMyId(), suit });
+    },
+    play(pIdx, cardIdx) {
+      if (amHost()) playCard(pIdx, cardIdx);
+      else window.LostSoundGames?.sendChannelEvent?.("hokm_action_req", { type: "play", userId: getMyId(), cardIdx });
+    },
+    handleRemoteAction(payload) {
+      if (!amHost() || !lastState || !payload) return;
+      if (payload.type === "trump") setTrump(payload.suit);
+      else if (payload.type === "play") {
+        const cur = lastState.players[lastState.turnIdx];
+        if (!cur || String(cur.userId) !== String(payload.userId)) return;
+        playCard(lastState.turnIdx, payload.cardIdx);
+      }
+    },
     nextRound() {
       if (!lastState || !amHost()) return;
       pushState(dealNewRound(lastState.players, lastState.hakemIdx, lastState.matchScores, lastState.roundNum + 1));
@@ -2181,18 +2488,8 @@
   }
 
   function applyResponsiveOrientation() {
-    const overlay = document.getElementById("lgOverlay");
-    if (!overlay) return;
-    if (isMobilePortrait()) {
-      overlay.classList.add("lg-landscape-mode");
-      try {
-        if (screen.orientation && typeof screen.orientation.lock === "function") {
-          screen.orientation.lock("landscape").catch(() => {});
-        }
-      } catch (e) {}
-    } else {
-      overlay.classList.remove("lg-landscape-mode");
-    }
+    // Keep upright responsive layout on mobile — never clip the table with rotate(90deg)
+    document.getElementById("lgOverlay")?.classList.remove("lg-landscape-mode");
   }
 
   function unlockPokerLandscape() {
