@@ -1,14 +1,19 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v10 (ANTI-FREEZE FIX)
-   - Fixes token init bug (defaults to 2,000 instead of 0 when localStorage is empty).
-   - Decouples poker table render from mic & orientation lock so it ALWAYS opens.
-   - Responsive PC (no rotation) & Mobile (smart fit) layout support.
-   - Music listening reward: +500 tokens per 60s of real music listening.
-   - Auto i18n (Persian / English) for game names & UI labels.
-   - All 4 games intact: Poker, Hokm, Mensch/Ludo, Mafia (4 scenarios).
-   - Host-only start & automation; stage players auto-join via Broadcast.
-   - Rock-solid 🎮 button injection (MutationObserver + delayed retry).
-   - Mic-less safe (LiveKit / ZegoCloud / Daily / Agora).
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v11
+   - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
+   - Music listening reward: +500 tokens per 60s real listening
+   - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
+   - Poker Casino v11:
+       * Stable DOM updates (no card re-render/flicker on check/raise/turn)
+       * Staggered dealer card deal + Web Audio API card sound effects
+       * Current user always seated front-center bottom + real profile avatars
+       * Real token payout (+winAmount) synced to localStorage & Supabase
+       * Blind Monte Carlo Win % calculator (never reads opponent hole cards)
+       * 120s (2 min) turn timer with visual progress bar
+       * Speech bubble action popups above avatars (CHECK/CALL/RAISE/ALL-IN/FOLD)
+       * Winner chip animation + bold WINNER badge on winner seat
+       * Manual "Next Hand / Ready" with 120s lobby timer (skips inactive players)
+       * Spectator "Request to Join" with Host Approve / Decline
    ========================================================================== */
 
 (function () {
@@ -29,8 +34,8 @@
   let rngRoundCounter = 0;
   let injectRetryTimer = null;
   let musicWatchHooked = false;
+  let lastBadgeLabel = null;
 
-  // ---------- i18n (FA / EN) ----------
   function getLang() {
     const candidates = [
       window.currentLang,
@@ -68,7 +73,6 @@
     return map[type] || tr("لایو گیم", "Live Games");
   }
 
-  // ---------- MODERN INLINE SVG ICONS ----------
   const ICONS = {
     gamepad: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>`,
     coin: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><circle cx="12" cy="12" r="9" fill="rgba(251,191,36,0.18)"/><path d="M12 7v10M9.5 9.5h5a1.5 1.5 0 0 1 0 3h-5a1.5 1.5 0 0 0 0 3h5"/></svg>`,
@@ -82,26 +86,10 @@
   };
 
   const MAFIA_SCENARIOS = {
-    classic: {
-      fa: "کلاسیک",
-      en: "Classic",
-      roles: ["گاد (راوی)", "مافیا", "دکتر", "کارآگاه", "شهروند"]
-    },
-    godfather: {
-      fa: "پدرخوانده",
-      en: "Godfather",
-      roles: ["گاد (راوی)", "پدرخوانده", "مافیا", "دکتر", "کارآگاه", "حرفه‌ای", "شهروند"]
-    },
-    bazpors: {
-      fa: "بازپرس",
-      en: "Interrogator",
-      roles: ["گاد (راوی)", "رئیس مافیا", "تروریست", "دکتر", "بازپرس", "نگهبان", "شهروند"]
-    },
-    chaos: {
-      fa: "جنون نقش‌ها",
-      en: "Chaos Roles",
-      roles: ["گاد (راوی)", "پدرخوانده", "جادوگر", "دکتر", "کارآگاه", "فدایی", "شهروند"]
-    }
+    classic: { fa: "کلاسیک", en: "Classic", roles: ["گاد (راوی)", "مافیا", "دکتر", "کارآگاه", "شهروند"] },
+    godfather: { fa: "پدرخوانده", en: "Godfather", roles: ["گاد (راوی)", "پدرخوانده", "مافیا", "دکتر", "کارآگاه", "حرفه‌ای", "شهروند"] },
+    bazpors: { fa: "بازپرس", en: "Interrogator", roles: ["گاد (راوی)", "رئیس مافیا", "تروریست", "دکتر", "بازپرس", "نگهبان", "شهروند"] },
+    chaos: { fa: "جنون نقش‌ها", en: "Chaos Roles", roles: ["گاد (راوی)", "پدرخوانده", "جادوگر", "دکتر", "کارآگاه", "فدایی", "شهروند"] }
   };
 
   function safeEsc(v) {
@@ -120,7 +108,6 @@
     return Boolean(uid && uid === hostId);
   }
 
-  // ---------- MULTI-ALGORITHM CRYPTO RNG ----------
   function randomUint32() {
     if (window.crypto && typeof window.crypto.getRandomValues === "function") {
       const a = new Uint32Array(1);
@@ -139,9 +126,7 @@
     return r % maxExclusive;
   }
 
-  function randomDice(sides = 6) {
-    return randomInt(sides) + 1;
-  }
+  function randomDice(sides = 6) { return randomInt(sides) + 1; }
 
   function fisherYatesShuffle(arr) {
     const d = arr.slice();
@@ -170,9 +155,7 @@
   const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
   function buildShuffledDeck() {
     const base = [];
-    for (const s of SUITS) {
-      for (const r of RANKS) base.push({ s, r, red: s === "♥" || s === "♦" });
-    }
+    for (const s of SUITS) for (const r of RANKS) base.push({ s, r, red: s === "♥" || s === "♦" });
     const algo = rngRoundCounter++ % 3;
     let deck = fisherYatesShuffle(base);
     if (algo === 1) deck = fisherYatesShuffle(riffleShuffle(deck));
@@ -188,7 +171,7 @@
     return `<div class="lg-card ${c.red ? "red" : ""}"><b>${c.r}</b><span>${c.s}</span></div>`;
   }
 
-  // ---------- TOKENS (FIXED: null -> 2000 instead of 0) ----------
+  // ---------- TOKENS ----------
   function getMyTokenBalance() {
     const raw = localStorage.getItem(LOCAL_TOKEN_KEY);
     if (raw === null || raw === "") {
@@ -197,12 +180,8 @@
       return myTokens;
     }
     const saved = Number(raw);
-    if (Number.isFinite(saved) && saved >= 0) {
-      myTokens = saved;
-    } else {
-      myTokens = INITIAL_TOKENS;
-      localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS));
-    }
+    if (Number.isFinite(saved) && saved >= 0) myTokens = saved;
+    else { myTokens = INITIAL_TOKENS; localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS)); }
     return myTokens;
   }
 
@@ -210,18 +189,13 @@
     if (!window.currentUser || !window.supabaseClient) return getMyTokenBalance();
     try {
       const { data } = await window.supabaseClient
-        .from("user_game_tokens")
-        .select("tokens")
-        .eq("user_id", window.currentUser.id)
-        .maybeSingle();
+        .from("user_game_tokens").select("tokens").eq("user_id", window.currentUser.id).maybeSingle();
       if (data && Number.isFinite(Number(data.tokens))) {
         myTokens = Number(data.tokens);
         localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
       } else {
         await window.supabaseClient.from("user_game_tokens").upsert({
-          user_id: window.currentUser.id,
-          tokens: INITIAL_TOKENS,
-          games_played: 0
+          user_id: window.currentUser.id, tokens: INITIAL_TOKENS, games_played: 0
         });
         myTokens = INITIAL_TOKENS;
         localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS));
@@ -233,14 +207,14 @@
 
   async function awardTokensForPlay(delta, reason) {
     const add = Number(delta) || 0;
+    if (add === 0) return;
     myTokens = Math.max(0, getMyTokenBalance() + add);
     localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
     updateTokenPillUI();
     if (window.currentUser && window.supabaseClient) {
       try {
         await window.supabaseClient.rpc("apply_game_token_delta", {
-          p_delta: add,
-          p_reason: reason || "live_game"
+          p_delta: add, p_reason: reason || "live_game"
         });
       } catch (e) {}
     }
@@ -251,7 +225,6 @@
     if (el) el.textContent = getMyTokenBalance().toLocaleString();
   }
 
-  // ---------- MUSIC LISTENING REWARD (+500 TOKENS / 60s LISTEN) ----------
   function hookMusicListenReward() {
     if (musicWatchHooked) return;
     if (typeof window.recordWatchActivity !== "function") return;
@@ -280,7 +253,6 @@
     };
   }
 
-  // ---------- TURN-BASED MIC CONTROLLER (SAFE WITHOUT MIC) ----------
   async function applyLocalMicState(shouldEnable) {
     const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
     if (Array.isArray(window.liveRoomParticipants) && myId) {
@@ -313,14 +285,11 @@
     applyLocalMicState(Boolean((cur && String(cur.userId) === myId) || String(state.godId || "") === myId));
   }
 
-  // ---------- STAGE DETECTION (DOM + ROOM + HOST SAFE) ----------
   function getStagePlayers() {
     const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
     const hostId = window.currentLiveRoom ? String(window.currentLiveRoom.host_user_id || "") : "";
     const stage = list.filter(p => p && (
-      p.role === "host" ||
-      p.role === "speaker" ||
-      Boolean(p.is_speaker) ||
+      p.role === "host" || p.role === "speaker" || Boolean(p.is_speaker) ||
       (hostId && String(p.user_id) === hostId)
     ));
     const seen = new Set();
@@ -336,10 +305,11 @@
       document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card").forEach((card, idx) => {
         const uid = String(card.getAttribute("data-live-speaker-card") || card.getAttribute("data-live-user-cell") || "");
         const label = (card.querySelector(".live-speaker-footer")?.textContent || "").replace("✦", "").trim() || `Speaker ${idx + 1}`;
+        const domImg = card.querySelector("img")?.getAttribute("src") || "";
         const resolvedId = uid || (idx === 0 && window.currentUser?.id ? String(window.currentUser.id) : `dom-sp-${idx}`);
         if (!seen.has(resolvedId)) {
           seen.add(resolvedId);
-          out.push({ user_id: resolvedId, display_name: label, role: idx === 0 ? "host" : "speaker" });
+          out.push({ user_id: resolvedId, display_name: label, avatar_url: domImg, role: idx === 0 ? "host" : "speaker" });
         }
       });
     }
@@ -347,6 +317,7 @@
       out.push({
         user_id: String(window.currentUser.id),
         display_name: window.currentProfile?.display_name || window.currentUser.email?.split("@")[0] || "Player",
+        avatar_url: window.currentProfile?.avatar_square_url || window.currentProfile?.avatar_url || "",
         role: "host"
       });
     }
@@ -377,7 +348,11 @@
     return players.slice(0, targetCount);
   }
 
-  // ---------- REALTIME CHANNEL ----------
+  function sendChannelEvent(event, payload) {
+    if (!gameChannel) return;
+    gameChannel.send({ type: "broadcast", event, payload }).catch(() => {});
+  }
+
   function setupGameChannel(roomId) {
     if (!window.supabaseClient || !roomId) return;
     if (gameChannel && gameChannel.__lsRoomId === roomId) return;
@@ -406,6 +381,30 @@
           window.LostSoundPoker.setRemoteSpeaking(payload.userId, payload.speaking);
         }
       })
+      .on("broadcast", { event: "poker_action_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundPoker?.handleRemoteAction) {
+          window.LostSoundPoker.handleRemoteAction(payload);
+        }
+      })
+      .on("broadcast", { event: "poker_ready_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundPoker?.handleRemoteReady) {
+          window.LostSoundPoker.handleRemoteReady(payload.userId);
+        }
+      })
+      .on("broadcast", { event: "poker_join_request" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundPoker?.handleJoinRequest) {
+          window.LostSoundPoker.handleJoinRequest(payload);
+        }
+      })
+      .on("broadcast", { event: "poker_join_response" }, ({ payload }) => {
+        if (!payload) return;
+        const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+        if (myId && String(payload.userId) === myId) {
+          notify(payload.approved
+            ? tr("درخواست شما تایید شد! در دست بعدی وارد میز می‌شوید.", "Request approved! You'll join on the next hand.")
+            : tr("درخواست ورود شما رد شد.", "Your join request was declined."));
+        }
+      })
       .subscribe();
     gameChannel.__lsRoomId = roomId;
   }
@@ -414,13 +413,10 @@
     activeGameState = state;
     setLiveGameBadgeVisible(state ? getGameTitle(state.game) : null);
     syncMicForGameState(state);
-    if (gameChannel) {
-      gameChannel.send({ type: "broadcast", event: "game_state", payload: { state } }).catch(() => {});
-    }
+    sendChannelEvent("game_state", { state });
     renderActiveGame();
   }
 
-  // ---------- OVERLAY & MENU ----------
   function ensureGameOverlay() {
     if (document.getElementById("lgOverlay")) return;
     const div = document.createElement("div");
@@ -439,6 +435,7 @@
 
   function renderMenu() {
     ensureGameOverlay();
+    window.LostSoundPoker?.cleanup?.();
     const overlay = document.getElementById("lgOverlay");
     if (overlay) {
       overlay.classList.remove("lg-landscape-mode");
@@ -494,7 +491,6 @@
     `;
   }
 
-  // ---------- START GAMES (HOST ONLY, SAFE TRY/CATCH) ----------
   function startGame(type) {
     try {
       ensureGameOverlay();
@@ -502,10 +498,7 @@
 
       if (!amIOnStage()) return notify(tr("ابتدا وارد روم لایو شوید.", "Please enter a live room first."));
       if (!isRoomHost()) {
-        if (activeGameState) {
-          renderActiveGame();
-          return;
-        }
+        if (activeGameState) { renderActiveGame(); return; }
         return notify(tr("فقط میزبان لایو می‌تواند بازی را شروع کند.", "Only the live room host can start the game."));
       }
 
@@ -513,16 +506,11 @@
       const useBots = soloBotMode || stage.length < 2;
 
       if (type === "poker") {
-        if (!window.LostSoundPoker) {
-          return notify(tr("موتور پوکر در دسترس نیست.", "Poker engine unavailable."));
-        }
-        awardTokensForPlay(25, "poker_v9_start");
+        if (!window.LostSoundPoker) return notify(tr("موتور پوکر در دسترس نیست.", "Poker engine unavailable."));
         window.LostSoundPoker.startFromStage(stage, useBots, (st) => {
           activeGameState = st;
           setLiveGameBadgeVisible(getGameTitle("poker"));
-          if (gameChannel) {
-            gameChannel.send({ type: "broadcast", event: "game_state", payload: { state: st } }).catch(() => {});
-          }
+          sendChannelEvent("game_state", { state: st });
         });
         return;
       }
@@ -533,32 +521,14 @@
         const deck = buildShuffledDeck();
         const hands = {};
         players.forEach(p => { hands[p.userId] = deck.splice(0, 5); });
-        broadcastState({
-          game: "hokm",
-          label: getGameTitle("hokm"),
-          players,
-          turnIdx: randomInt(4),
-          hands,
-          trump: SUITS[randomInt(4)],
-          trick: [],
-          scores: [0, 0]
-        });
+        broadcastState({ game: "hokm", label: getGameTitle("hokm"), players, turnIdx: randomInt(4), hands, trump: SUITS[randomInt(4)], trick: [], scores: [0, 0] });
         awardTokensForPlay(25, "hokm_start");
       } else if (type === "mensch") {
         if (stage.length !== 4 && !useBots) return notify(tr("منچ ۴ نفره است یا حالت بات را روشن کنید.", "Mensch requires 4 players or enable Bots."));
         const colors = ["r", "b", "g", "y"];
         const colorNames = getLang() === "en" ? ["Red", "Blue", "Green", "Yellow"] : ["قرمز", "آبی", "سبز", "زرد"];
-        const players = buildPlayersWithBots(stage, 4).map((p, i) => ({
-          ...p, color: colors[i], colorName: colorNames[i], pieces: [-1, -1, -1, -1]
-        }));
-        broadcastState({
-          game: "mensch",
-          label: getGameTitle("mensch"),
-          players,
-          turnIdx: randomInt(4),
-          dice: null,
-          lastNote: tr("شروع بازی منچ!", "Mensch started!")
-        });
+        const players = buildPlayersWithBots(stage, 4).map((p, i) => ({ ...p, color: colors[i], colorName: colorNames[i], pieces: [-1, -1, -1, -1] }));
+        broadcastState({ game: "mensch", label: getGameTitle("mensch"), players, turnIdx: randomInt(4), dice: null, lastNote: tr("شروع بازی منچ!", "Mensch started!") });
         awardTokensForPlay(25, "mensch_start");
       } else if (type === "mafia") {
         const sc = MAFIA_SCENARIOS[mafiaScenarioKey] || MAFIA_SCENARIOS.godfather;
@@ -571,15 +541,8 @@
           roles[p.userId] = pool[idx % pool.length] || (idx === 0 ? tr("مافیا", "Mafia") : tr("شهروند", "Citizen"));
         });
         broadcastState({
-          game: "mafia",
-          label: getGameTitle("mafia"),
-          scenarioName: getLang() === "en" ? sc.en : sc.fa,
-          godId: god.userId,
-          players,
-          turnIdx: 0,
-          micMode: "god",
-          roles,
-          phase: tr("معرفی نقش‌ها", "Role Reveal")
+          game: "mafia", label: getGameTitle("mafia"), scenarioName: getLang() === "en" ? sc.en : sc.fa,
+          godId: god.userId, players, turnIdx: 0, micMode: "god", roles, phase: tr("معرفی نقش‌ها", "Role Reveal")
         });
         awardTokensForPlay(25, "mafia_start");
       }
@@ -589,7 +552,6 @@
     }
   }
 
-  // ---------- MENSCH BOARD ----------
   const MENSCH_PATH = [
     [6,0],[6,1],[6,2],[6,3],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],
     [0,4],[0,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,7],
@@ -647,7 +609,6 @@
     });
   }
 
-  // ---------- RENDER ACTIVE GAME ----------
   function renderActiveGame() {
     try {
       const body = document.getElementById("lgBody");
@@ -706,7 +667,6 @@
     }
   }
 
-  // ---------- OTHER GAME ACTIONS ----------
   function playHokmCard(idx) {
     const s = activeGameState; if (!s) return;
     const myId = window.currentUser ? String(window.currentUser.id) : Object.keys(s.hands)[0];
@@ -791,7 +751,6 @@
     document.getElementById("lgOverlay")?.classList.remove("open");
   }
 
-  // ---------- ROCK-SOLID BUTTON INJECTION ----------
   function injectGameButtonInLiveRoom() {
     const row = document.querySelector(".live-ctrl-icons-row");
     if (!row || document.getElementById("lgOpenRoomBtn")) return;
@@ -805,7 +764,6 @@
     row.insertBefore(btn, row.children[2] || null);
   }
 
-  let lastBadgeLabel = null;
   function setLiveGameBadgeVisible(gameName) {
     const titlePill = document.getElementById("liveRoomHeaderTitle");
     if (!titlePill) return;
@@ -859,17 +817,10 @@
     if (!overlayObserver) {
       const waitOv = setInterval(() => {
         attachOverlayObserver();
-        if (overlayObserver) {
-          clearInterval(waitOv);
-          sync();
-        }
+        if (overlayObserver) { clearInterval(waitOv); sync(); }
       }, 1500);
     }
-    document.addEventListener("DOMContentLoaded", () => {
-      hookMusicListenReward();
-      sync();
-    });
-    // Retry hooking music watch activity in case index.html defines it later
+    document.addEventListener("DOMContentLoaded", () => { hookMusicListenReward(); sync(); });
     let hookTries = 0;
     const hookTimer = setInterval(() => {
       hookMusicListenReward();
@@ -887,9 +838,7 @@
   }
 
   window.addEventListener("ls-poker-speaking", (ev) => {
-    if (gameChannel && ev.detail) {
-      gameChannel.send({ type: "broadcast", event: "poker_speaking", payload: ev.detail }).catch(() => {});
-    }
+    if (ev.detail) sendChannelEvent("poker_speaking", ev.detail);
   });
 
   watchLiveRoomOverlay();
@@ -910,6 +859,7 @@
     getLang,
     getGameTitle,
     awardTokensForPlay,
+    sendChannelEvent,
     toggleSoloBotMode: () => { soloBotMode = !soloBotMode; renderMenu(); },
     toggleMicTurnMode: () => {
       micTurnMode = !micTurnMode;
@@ -923,12 +873,13 @@
 
 
 /* ==========================================================================
-   POKER CASINO ENGINE v9 (DESKTOP & MOBILE RESPONSIVE + SAFE START)
-   - Never blocks table rendering on mic permission or orientation lock.
-   - Only applies landscape rotation on narrow portrait phones (never on PC).
+   POKER CASINO ENGINE v11
    ========================================================================== */
 (function () {
   "use strict";
+
+  const TURN_SECONDS = 120;
+  const READY_SECONDS = 120;
 
   const BOT_AVATARS = [
     `<svg viewBox="0 0 64 64" class="lg-bot-svg"><rect width="64" height="64" rx="32" fill="#0f172a"/><circle cx="32" cy="24" r="11" fill="#e2c7a8"/><path d="M14 58c2-12 10-18 18-18s16 6 18 18" fill="#3b82f6"/><path d="M21 20c2-7 19-8 22 1-4-3-17-3-22-1z" fill="#111827"/></svg>`,
@@ -947,6 +898,9 @@
   let turnTimerId = null;
   let botTimerId = null;
   let lastPokerStateRef = null;
+  let renderedHandId = null;
+  let prevRevealedCount = 0;
+  let paidHandIds = new Set();
   let localRaiseAmount = 200;
   let pokerVoiceCtx = null;
   let pokerVoiceStream = null;
@@ -954,14 +908,72 @@
   let pokerSpeakingMap = {};
   let pokerLocalMuted = false;
   let pokerMicUnavailable = false;
+  let sfxCtx = null;
+  let lastWinPctKey = "";
+  let cachedWinPct = 0;
+  let pendingJoinRequests = [];
+  let approvedNextPlayers = [];
+  let animatedShowdownHandId = null;
+  let dealStepTimers = [];
+  let myJoinRequested = false;
 
   const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
   const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
+  const getMyId = () => (window.currentUser?.id ? String(window.currentUser.id) : "");
+
+  // ---------- WEB AUDIO CARD SFX (NO EXTERNAL MP3) ----------
+  function ensureSfxCtx() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+      return sfxCtx;
+    } catch (e) { return null; }
+  }
+
+  function playCardSound(kind = "deal") {
+    const ctx = ensureSfxCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = kind === "win" ? 0.28 : 0.085;
+      if (kind === "win") {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.08, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.24);
+        });
+        return;
+      }
+      // Crisp paper card flick using filtered noise burst
+      const bufSize = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(kind === "flip" ? 1900 : 1200, now);
+      filter.Q.setValueAtTime(1.6, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(kind === "flip" ? 0.16 : 0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start(now); src.stop(now + dur);
+    } catch (e) {}
+  }
 
   function isMobilePortrait() {
-    const isNarrow = window.innerWidth <= 768;
-    const isPortrait = window.innerHeight > window.innerWidth;
-    return isNarrow && isPortrait;
+    return window.innerWidth <= 768 && window.innerHeight > window.innerWidth;
   }
 
   function cryptoRandInt(max) {
@@ -998,29 +1010,44 @@
   }
 
   function findParticipantAvatar(userId) {
+    const idStr = String(userId || "");
+    if (!idStr) return "";
     const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const p = list.find(x => String(x.user_id) === String(userId));
+    const p = list.find(x => String(x.user_id) === idStr);
     if (p?.avatar_url) return p.avatar_url;
-    if (window.currentUser && String(window.currentUser.id) === String(userId)) {
-      return window.currentProfile?.avatar_square_url || window.currentProfile?.avatar_url || "";
+    if (p?.avatar_square_url) return p.avatar_square_url;
+    if (p?.profiles?.avatar_url) return p.profiles.avatar_url;
+    if (window.currentUser && String(window.currentUser.id) === idStr) {
+      const cp = window.currentProfile || {};
+      if (cp.avatar_square_url) return cp.avatar_square_url;
+      if (cp.avatar_url) return cp.avatar_url;
+      if (window.currentUser.user_metadata?.avatar_url) return window.currentUser.user_metadata.avatar_url;
+      if (window.currentUser.user_metadata?.picture) return window.currentUser.user_metadata.picture;
     }
-    return "";
+    const card = document.querySelector(`[data-live-speaker-card="${idStr}"], [data-live-user-cell="${idStr}"]`);
+    const domSrc = card?.querySelector("img")?.getAttribute("src");
+    return domSrc || "";
   }
 
   function avatarHTML(player) {
     if (player.isBot) return `<div class="lg-pk-avatar">${BOT_AVATARS[(player.botIdx || 0) % BOT_AVATARS.length]}</div>`;
     const url = player.avatar || findParticipantAvatar(player.userId);
-    if (url) return `<div class="lg-pk-avatar"><img src="${esc(url)}" alt="${esc(player.name)}" onerror="this.style.display='none'"></div>`;
+    if (url) {
+      return `<div class="lg-pk-avatar"><img src="${esc(url)}" alt="${esc(player.name)}" onerror="this.parentElement.classList.add('lg-pk-av-fb'); this.remove();"></div>`;
+    }
     const init = (player.name || "P")[0].toUpperCase();
     return `<div class="lg-pk-avatar lg-pk-av-fb">${esc(init)}</div>`;
   }
 
-  function pokerCardHTML(c, hidden, dealDelayMs) {
-    const delay = `style="animation-delay:${dealDelayMs || 0}ms"`;
-    if (hidden || !c) return `<div class="lg-pk-card back deal-anim" ${delay}><span>LS</span></div>`;
-    return `<div class="lg-pk-card ${c.red ? "red" : ""} deal-anim" ${delay}><b>${c.r}</b><span>${c.s}</span></div>`;
+  function makeCardEl(c, hidden, shouldAnimate) {
+    const div = document.createElement("div");
+    div.className = `lg-pk-card${hidden || !c ? " back" : (c.red ? " red" : "")}${shouldAnimate ? " deal-anim" : ""}`;
+    if (hidden || !c) div.innerHTML = `<span>LS</span>`;
+    else div.innerHTML = `<b>${c.r}</b><span>${c.s}</span>`;
+    return div;
   }
 
+  // ---------- 5-CARD EVALUATOR & BLIND MONTE CARLO WIN % ----------
   function evaluate5(cards) {
     const vals = cards.map(c => RANK_VAL[c.r]).sort((a, b) => b - a);
     const suits = cards.map(c => c.s);
@@ -1079,6 +1106,49 @@
     return best;
   }
 
+  function estimateWinPct(hole, visibleComm, oppCount) {
+    if (!hole || hole.length < 2) return 0;
+    const key = `${hole.map(c => c.r + c.s).join(",")}|${visibleComm.map(c => c.r + c.s).join(",")}|${oppCount}`;
+    if (key === lastWinPctKey) return cachedWinPct;
+
+    const known = new Set(hole.concat(visibleComm).map(c => c.r + c.s));
+    const remDeck = [];
+    for (const s of SUITS) for (const r of RANKS) {
+      if (!known.has(r + s)) remDeck.push({ s, r, red: s === "♥" || s === "♦" });
+    }
+
+    const trials = 140;
+    const numOpps = Math.max(1, Math.min(5, oppCount));
+    const needComm = Math.max(0, 5 - visibleComm.length);
+    let scoreSum = 0;
+
+    for (let t = 0; t < trials; t++) {
+      const d = remDeck.slice();
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = d[i]; d[i] = d[j]; d[j] = tmp;
+      }
+      const board = visibleComm.concat(d.slice(0, needComm));
+      let idx = needComm;
+      const myScore = evaluateBestHand(hole, board);
+      let beat = true, tied = 0;
+      for (let o = 0; o < numOpps; o++) {
+        const oppHole = [d[idx++], d[idx++]];
+        const oppScore = evaluateBestHand(oppHole, board);
+        const cmp = compareScore(myScore, oppScore);
+        if (cmp < 0) { beat = false; break; }
+        if (cmp === 0) tied++;
+      }
+      if (beat) scoreSum += 1 / (tied + 1);
+    }
+
+    const pct = Math.round((scoreSum / trials) * 100);
+    lastWinPctKey = key;
+    cachedWinPct = pct;
+    return pct;
+  }
+
+  // ---------- BLIND BOT AI ----------
   function computeBotDecision(state, botPlayer) {
     const hole = state.hands[botPlayer.userId] || [];
     const comm = state.community.slice(0, state.revealedCount);
@@ -1093,9 +1163,7 @@
     const isBluff = cryptoRandInt(100) < 18;
     const effective = Math.min(1, strength + (isBluff ? 0.36 : 0));
 
-    if (botPlayer.chips <= toCall && toCall > 0) {
-      return effective > 0.42 ? { action: "allin" } : { action: "fold" };
-    }
+    if (botPlayer.chips <= toCall && toCall > 0) return effective > 0.42 ? { action: "allin" } : { action: "fold" };
     if (toCall === 0) {
       if (effective > 0.68 && botPlayer.chips >= 200) {
         return { action: "raise", amount: Math.min(botPlayer.chips, 200 + cryptoRandInt(3) * 100) };
@@ -1112,6 +1180,8 @@
   function clearPokerTimers() {
     if (turnTimerId) { clearInterval(turnTimerId); turnTimerId = null; }
     if (botTimerId) { clearTimeout(botTimerId); botTimerId = null; }
+    dealStepTimers.forEach(t => clearTimeout(t));
+    dealStepTimers = [];
   }
 
   function applyResponsiveOrientation() {
@@ -1132,9 +1202,7 @@
   function unlockPokerLandscape() {
     document.getElementById("lgOverlay")?.classList.remove("lg-landscape-mode");
     try {
-      if (screen.orientation && typeof screen.orientation.unlock === "function") {
-        screen.orientation.unlock();
-      }
+      if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
     } catch (e) {}
   }
 
@@ -1148,7 +1216,7 @@
 
   async function startPokerVoiceMeter() {
     if (pokerMicUnavailable) return;
-    const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+    const myId = getMyId();
     if (!myId || pokerVoiceTimer) return;
     try {
       if (!navigator.mediaDevices?.getUserMedia) return;
@@ -1188,7 +1256,7 @@
 
   async function togglePokerMic() {
     pokerLocalMuted = !pokerLocalMuted;
-    const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+    const myId = getMyId();
     if (pokerLocalMuted && myId) setSpeakingIndicator(myId, false);
     try {
       if (window.lkRoomInstance?.localParticipant) {
@@ -1201,20 +1269,80 @@
         await window.agoraLocalAudioTrack.setMuted(pokerLocalMuted);
       }
     } catch (e) {}
-    if (lastPokerStateRef) renderPokerTable(lastPokerStateRef);
+    const btn = document.getElementById("lgPkMicBtn");
+    if (btn) {
+      btn.classList.toggle("muted", pokerLocalMuted);
+      btn.textContent = pokerLocalMuted ? "MIC OFF" : "MIC ON";
+    }
+  }
+
+  // ---------- SEAT ROTATION: CURRENT USER ALWAYS FRONT-CENTER BOTTOM ----------
+  function getRotatedSeatOrder(players, myId) {
+    const myIdx = players.findIndex(p => String(p.userId) === String(myId));
+    const slotsForCount = {
+      2: ["seat-bottom", "seat-top-opp"],
+      3: ["seat-bottom", "seat-tl", "seat-tr"],
+      4: ["seat-bottom", "seat-ml", "seat-tl", "seat-tr"],
+      5: ["seat-bottom", "seat-bl", "seat-tl", "seat-tr", "seat-br"],
+      6: ["seat-bottom", "seat-bl", "seat-tl", "seat-tr", "seat-br", "seat-mr"]
+    };
+    const slots = slotsForCount[players.length] || ["seat-bottom", "seat-tl", "seat-tr", "seat-ml", "seat-mr", "seat-bl"];
+    const map = {};
+    const start = myIdx >= 0 ? myIdx : 0;
+    for (let i = 0; i < players.length; i++) {
+      const pIdx = (start + i) % players.length;
+      map[players[pIdx].userId] = slots[i] || "seat-mr";
+    }
+    return map;
+  }
+
+  // ---------- CHIP FLY ANIMATION TO WINNER ----------
+  function playWinnerChipsAnimation(winnerId) {
+    const felt = document.getElementById("lgPkFelt");
+    const seat = felt?.querySelector(`.lg-pk-seat[data-uid="${String(winnerId).replace(/"/g, "")}"]`);
+    if (!felt || !seat) return;
+    const feltRect = felt.getBoundingClientRect();
+    const seatRect = seat.getBoundingClientRect();
+    const startX = feltRect.width / 2;
+    const startY = feltRect.height / 2;
+    const endX = (seatRect.left - feltRect.left) + seatRect.width / 2;
+    const endY = (seatRect.top - feltRect.top) + seatRect.height / 2;
+
+    for (let i = 0; i < 10; i++) {
+      const chip = document.createElement("div");
+      chip.className = "lg-pk-fly-chip";
+      chip.style.left = `${startX}px`;
+      chip.style.top = `${startY}px`;
+      chip.style.setProperty("--tx", `${endX - startX}px`);
+      chip.style.setProperty("--ty", `${endY - startY}px`);
+      chip.style.animationDelay = `${i * 55}ms`;
+      felt.appendChild(chip);
+      setTimeout(() => chip.remove(), 1100);
+    }
+  }
+
+  // ---------- STATE TRANSITIONS ----------
+  function finalizeWinner(state, winners, handName) {
+    const share = Math.floor(state.pot / Math.max(1, winners.length));
+    winners.forEach(w => { w.chips += share; });
+    state.pot = 0;
+    state.phase = "showdown";
+    state.readyIds = state.players.filter(p => p.isBot).map(p => p.userId);
+    state.readyDeadline = Date.now() + READY_SECONDS * 1000;
+    state.winnerBanner = {
+      winnerIds: winners.map(w => w.userId),
+      winnerName: winners.map(w => w.name).join(" & "),
+      handName: handName || tr("برنده", "Winner"),
+      amount: share
+    };
+    state.lastAction = `${state.winnerBanner.winnerName} • ${state.winnerBanner.handName} (+${fmtChips(share)})`;
+    return state;
   }
 
   function advancePokerTurn(state) {
     const alive = state.players.filter(p => !p.folded);
     if (alive.length === 1) {
-      const winner = alive[0];
-      const winAmt = state.pot;
-      winner.chips += winAmt;
-      state.pot = 0;
-      state.phase = "showdown";
-      state.lastAction = `${winner.name} ${tr("برنده شد!", "wins!")}`;
-      state.winnerBanner = { winnerId: winner.userId, winnerName: winner.name, handName: tr("انصراف رقبا", "Opponents folded"), amount: winAmt };
-      return state;
+      return finalizeWinner(state, [alive[0]], tr("انصراف رقبا", "Opponents folded"));
     }
 
     const activeBetters = alive.filter(p => !p.allIn);
@@ -1227,7 +1355,7 @@
         state.players.forEach(p => { p.roundBet = 0; p.acted = false; });
         const firstIdx = state.players.findIndex(p => !p.folded && !p.allIn);
         state.turnIdx = firstIdx >= 0 ? firstIdx : state.players.findIndex(p => !p.folded);
-        state.turnDeadline = Date.now() + 20000;
+        state.turnDeadline = Date.now() + TURN_SECONDS * 1000;
         state.lastAction = state.revealedCount === 3 ? tr("فلاپ باز شد", "Flop dealt") : (state.revealedCount === 4 ? tr("ترن باز شد", "Turn dealt") : tr("ریور باز شد", "River dealt"));
         return state;
       }
@@ -1239,18 +1367,7 @@
         if (!bestScore || compareScore(sc, bestScore) > 0) { bestScore = sc; winners = [p]; }
         else if (compareScore(sc, bestScore) === 0) winners.push(p);
       });
-      const share = Math.floor(state.pot / Math.max(1, winners.length));
-      winners.forEach(w => { w.chips += share; });
-      state.pot = 0;
-      state.phase = "showdown";
-      state.winnerBanner = {
-        winnerId: winners[0].userId,
-        winnerName: winners.map(w => w.name).join(" & "),
-        handName: bestScore?.name || tr("برنده", "Winner"),
-        amount: share
-      };
-      state.lastAction = `${state.winnerBanner.winnerName} • ${state.winnerBanner.handName}`;
-      return state;
+      return finalizeWinner(state, winners, bestScore?.name || tr("برنده", "Winner"));
     }
 
     let next = (state.turnIdx + 1) % state.players.length;
@@ -1259,7 +1376,7 @@
       next = (next + 1) % state.players.length;
     }
     state.turnIdx = next;
-    state.turnDeadline = Date.now() + 20000;
+    state.turnDeadline = Date.now() + TURN_SECONDS * 1000;
     return state;
   }
 
@@ -1267,19 +1384,23 @@
     const p = state.players[actorIdx];
     if (!p || p.folded) return state;
     const toCall = Math.max(0, state.currentBet - (p.roundBet || 0));
+    const now = Date.now();
 
     if (action === "fold") {
       p.folded = true; p.acted = true; p.badgeText = "FOLD";
+      p.bubbleText = "FOLD"; p.bubbleAt = now;
       state.lastAction = `${p.name} FOLD`;
     } else if (action === "check") {
       p.acted = true; p.badgeText = "CHECK";
+      p.bubbleText = "CHECK"; p.bubbleAt = now;
       state.lastAction = `${p.name} CHECK`;
     } else if (action === "call") {
       const pay = Math.min(p.chips, toCall);
       p.chips -= pay; p.roundBet = (p.roundBet || 0) + pay; state.pot += pay; p.acted = true;
       if (p.chips === 0) p.allIn = true;
       p.badgeText = p.allIn ? "ALL-IN" : "CALL";
-      state.lastAction = `${p.name} ${p.badgeText} (${fmtChips(pay)})`;
+      p.bubbleText = p.allIn ? "ALL-IN" : `CALL ${fmtChips(pay)}`; p.bubbleAt = now;
+      state.lastAction = `${p.name} ${p.bubbleText}`;
     } else if (action === "raise") {
       const extra = Math.max(100, Number(raiseAdd) || 200);
       const totalNeeded = Math.min(p.chips, toCall + extra);
@@ -1289,7 +1410,8 @@
       p.acted = true;
       if (p.chips === 0) p.allIn = true;
       p.badgeText = p.allIn ? "ALL-IN" : "RAISE";
-      state.lastAction = `${p.name} RAISE (${fmtChips(totalNeeded)})`;
+      p.bubbleText = p.allIn ? "ALL-IN" : `RAISE ${fmtChips(totalNeeded)}`; p.bubbleAt = now;
+      state.lastAction = `${p.name} ${p.bubbleText}`;
     } else if (action === "allin") {
       const pay = p.chips;
       p.chips = 0; p.roundBet = (p.roundBet || 0) + pay; state.pot += pay;
@@ -1298,6 +1420,7 @@
         state.players.forEach(pl => { if (!pl.folded && pl.userId !== p.userId) pl.acted = false; });
       }
       p.acted = true; p.allIn = true; p.badgeText = "ALL-IN";
+      p.bubbleText = "ALL-IN!"; p.bubbleAt = now;
       state.lastAction = `${p.name} ALL-IN!`;
     }
 
@@ -1307,18 +1430,79 @@
   function pushPokerState(nextState) {
     lastPokerStateRef = nextState;
     window.dispatchEvent(new CustomEvent("ls-poker-broadcast", { detail: nextState }));
-    renderPokerTable(nextState);
+    syncPokerDOM(nextState);
+  }
+
+  function checkReadyStartNextHand(state) {
+    if (!amHost() || !state || state.phase !== "showdown") return;
+    const realPlayers = state.players.filter(p => !p.isBot);
+    const readySet = new Set(state.readyIds || []);
+    const allRealReady = realPlayers.length > 0 && realPlayers.every(p => readySet.has(p.userId));
+    if (allRealReady) {
+      startNextHandFromReady(state);
+    }
+  }
+
+  function startNextHandFromReady(state) {
+    if (!amHost() || !state) return;
+    const readySet = new Set(state.readyIds || []);
+    const chipsMap = {};
+    state.players.forEach(p => { chipsMap[p.userId] = p.chips; });
+
+    // Only keep real players who clicked Ready (+ any newly approved spectators)
+    const keepingReal = state.players
+      .filter(p => !p.isBot && readySet.has(p.userId))
+      .map(p => ({ user_id: p.userId, display_name: p.name, avatar_url: p.avatar }));
+
+    approvedNextPlayers.forEach(ap => {
+      if (!keepingReal.some(x => x.user_id === ap.user_id)) {
+        keepingReal.push(ap);
+      }
+    });
+    approvedNextPlayers = [];
+
+    if (keepingReal.length === 0) {
+      // Fallback: if nobody clicked ready by timer end, keep host so table doesn't break
+      const host = state.players.find(p => !p.isBot);
+      if (host) keepingReal.push({ user_id: host.userId, display_name: host.name, avatar_url: host.avatar });
+    }
+
+    const hadBots = state.players.some(p => p.isBot);
+    const next = createPokerHand(keepingReal, hadBots || keepingReal.length < 2, chipsMap);
+    pushPokerState(next);
   }
 
   function schedulePokerAutomation(state) {
-    clearPokerTimers();
+    if (turnTimerId) { clearInterval(turnTimerId); turnTimerId = null; }
+    if (botTimerId) { clearTimeout(botTimerId); botTimerId = null; }
     if (!state || state.game !== "poker_v7") return;
 
     turnTimerId = setInterval(() => {
-      if (state.phase === "showdown") { clearInterval(turnTimerId); return; }
-      const rem = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
+      const now = Date.now();
+      if (state.phase === "showdown") {
+        const rem = Math.max(0, Math.ceil(((state.readyDeadline || now) - now) / 1000));
+        const el = document.getElementById("lgPkReadyTimer");
+        if (el) el.textContent = `${rem}s`;
+        const bar = document.getElementById("lgPkTimerFill");
+        if (bar) bar.style.width = `${Math.max(0, Math.min(100, (rem / READY_SECONDS) * 100))}%`;
+        const tVal = document.getElementById("lgPkTimerVal");
+        if (tVal) tVal.textContent = `${rem}s`;
+        if (rem <= 0 && amHost()) {
+          clearInterval(turnTimerId);
+          startNextHandFromReady(state);
+        }
+        return;
+      }
+
+      const rem = Math.max(0, Math.ceil(((state.turnDeadline || now) - now) / 1000));
+      const pct = Math.max(0, Math.min(100, (rem / TURN_SECONDS) * 100));
       const el = document.getElementById("lgPkTimerVal");
       if (el) el.textContent = `${rem}s`;
+      const bar = document.getElementById("lgPkTimerFill");
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle("low", rem <= 15);
+      }
       if (rem <= 0 && amHost()) {
         clearInterval(turnTimerId);
         const cur = state.players[state.turnIdx];
@@ -1334,107 +1518,307 @@
         botTimerId = setTimeout(() => {
           const dec = computeBotDecision(state, cur);
           pushPokerState(applyPokerActionToState(state, state.turnIdx, dec.action, dec.amount || 200));
-        }, 1150 + cryptoRandInt(900));
+        }, 1250 + cryptoRandInt(950));
       }
     }
   }
 
-  function renderPokerTable(state) {
-    const body = document.getElementById("lgBody");
-    if (!body || !state) return;
-    lastPokerStateRef = state;
-
-    const myId = window.currentUser ? String(window.currentUser.id) : (state.players[0]?.userId || "");
-    const curPlayer = state.players[state.turnIdx];
-    const isMyTurn = state.phase !== "showdown" && curPlayer && String(curPlayer.userId) === String(myId) && !curPlayer.folded;
-    const toCall = curPlayer ? Math.max(0, state.currentBet - (curPlayer.roundBet || 0)) : 0;
-    const remSec = Math.max(0, Math.ceil(((state.turnDeadline || Date.now()) - Date.now()) / 1000));
-
-    const myPlayer = state.players.find(p => String(p.userId) === String(myId)) || state.players[0];
-    const myHand = state.hands[myPlayer?.userId] || [];
-    const maxRaise = Math.max(200, Number(myPlayer?.chips || 2000));
-
-    const seatPositions = ["seat-tl", "seat-tr", "seat-bl", "seat-br", "seat-ml", "seat-mr"];
-    const seatsHTML = state.players.map((p, idx) => {
-      const isTurn = state.phase !== "showdown" && idx === state.turnIdx;
-      const isWin = state.winnerBanner && state.winnerBanner.winnerName.includes(p.name);
-      const isSpk = Boolean(pokerSpeakingMap[String(p.userId)]);
-      return `
-        <div data-uid="${esc(String(p.userId))}" class="lg-pk-seat ${seatPositions[idx % seatPositions.length]} ${isTurn ? "active-turn" : ""} ${p.folded ? "folded" : ""} ${isWin ? "winner-seat" : ""} ${isSpk ? "speaking-live" : ""}">
-          <div class="lg-pk-voice-badge"><span></span><span></span><span></span></div>
-          ${avatarHTML(p)}
-          <div class="lg-pk-seat-meta">
-            <div class="lg-pk-seat-name">${esc(p.name)}</div>
-            <div class="lg-pk-seat-chips">${fmtChips(p.chips)}</div>
-            <div class="lg-pk-seat-badge">${esc(p.badgeText || (p.folded ? "FOLD" : "READY"))}</div>
-          </div>
-          ${(p.roundBet || 0) > 0 ? `<div class="lg-pk-bet-chip"><span class="lg-chip-dot"></span>${fmtChips(p.roundBet)}</div>` : ""}
-        </div>`;
-    }).join("");
-
-    const commHTML = [0, 1, 2, 3, 4].map(i => {
-      const revealed = i < state.revealedCount;
-      return pokerCardHTML(revealed ? state.community[i] : null, !revealed, i * 110);
-    }).join("");
-
-    const winnerOverlayHTML = state.winnerBanner ? `
-      <div class="lg-pk-winner-banner">
-        <div class="lg-pk-win-title">${tr("برنده دست:", "Winner:")} ${esc(state.winnerBanner.winnerName)}</div>
-        <div class="lg-pk-win-sub">${esc(state.winnerBanner.handName)} • <strong>+${fmtChips(state.winnerBanner.amount)}</strong></div>
-        ${amHost() ? `<button type="button" class="lg-pk-btn raise" onclick="LostSoundPoker.dealNextHand()">${tr("دست بعدی", "Next Hand")}</button>` : `<small>${tr("منتظر میزبان...", "Waiting for host...")}</small>`}
-      </div>` : "";
+  // ---------- STABLE DOM BUILDER & DIFFERENTIAL UPDATER ----------
+  function buildPokerSkeleton(body, state) {
+    const myId = getMyId() || state.players[0]?.userId || "";
+    const seatMap = getRotatedSeatOrder(state.players, myId);
+    const seatsHTML = state.players.map(p => `
+      <div data-uid="${esc(p.userId)}" class="lg-pk-seat ${seatMap[p.userId] || "seat-mr"}">
+        <div class="lg-pk-bubble"></div>
+        <div class="lg-pk-winner-tag">WINNER</div>
+        <div class="lg-pk-voice-badge"><span></span><span></span><span></span></div>
+        ${avatarHTML(p)}
+        <div class="lg-pk-seat-meta">
+          <div class="lg-pk-seat-name">${esc(p.name)}</div>
+          <div class="lg-pk-seat-chips"></div>
+          <div class="lg-pk-seat-badge"></div>
+        </div>
+        <div class="lg-pk-bet-chip"><span class="lg-chip-dot"></span><b></b></div>
+      </div>`).join("");
 
     body.innerHTML = `
       <div class="lg-pk-wrap">
+        <div id="lgPkJoinHostToast"></div>
         <div class="lg-pk-topbar">
-          <span class="lg-pk-status">${esc(state.lastAction || tr("میز پوکر فعال", "Poker table active"))}</span>
-          <span class="lg-pk-timer">⏱ <b id="lgPkTimerVal">${remSec}s</b></span>
+          <span id="lgPkStatus" class="lg-pk-status"></span>
+          <div class="lg-pk-timer-wrap">
+            <div class="lg-pk-timer-track"><div id="lgPkTimerFill" class="lg-pk-timer-fill"></div></div>
+            <span class="lg-pk-timer">⏱ <b id="lgPkTimerVal">${TURN_SECONDS}s</b></span>
+          </div>
         </div>
 
-        <div class="lg-pk-felt">
+        <div id="lgPkFelt" class="lg-pk-felt">
           <div class="lg-pk-dealer">${MALE_DEALER_SVG}<span>DEALER</span></div>
-          <div class="lg-pk-pot-pill"><span class="lg-chip-dot"></span>POT: <b>${fmtChips(state.pot)}</b></div>
-          <div class="lg-pk-community">${commHTML}</div>
+          <div class="lg-pk-pot-pill"><span class="lg-chip-dot"></span>POT: <b id="lgPkPotVal">0</b></div>
+          <div id="lgPkCommunity" class="lg-pk-community"></div>
           ${seatsHTML}
-          ${winnerOverlayHTML}
+          <div id="lgPkShowdownBar" class="lg-pk-showdown-bar" style="display:none;"></div>
         </div>
 
         <div class="lg-pk-bottom-dock">
           <div class="lg-pk-my-area">
-            <div class="lg-pk-my-cards">
-              ${pokerCardHTML(myHand[0], false, 0)}
-              ${pokerCardHTML(myHand[1], false, 120)}
-            </div>
+            <div id="lgPkMyCards" class="lg-pk-my-cards"></div>
             <div class="lg-pk-my-info">
-              <span>${esc(myPlayer?.name || tr("شما", "You"))}</span>
-              <b>${fmtChips(myPlayer?.chips || 0)}</b>
+              <span id="lgPkMyName"></span>
+              <b id="lgPkMyChips"></b>
+              <span id="lgPkWinPct" class="lg-pk-win-pct"></span>
             </div>
           </div>
 
           <div class="lg-pk-action-stack">
             <div class="lg-pk-raise-bar">
               <span class="lg-pk-raise-lbl">${tr("مقدار ریس:", "Raise:")} <b id="lgPkRaiseVal">${fmtChips(localRaiseAmount)}</b></span>
-              <input id="lgPkRaiseSlider" type="range" min="100" max="${maxRaise}" step="100" value="${Math.min(localRaiseAmount, maxRaise)}" oninput="LostSoundPoker.setRaiseAmount(this.value)">
+              <input id="lgPkRaiseSlider" type="range" min="100" max="2000" step="100" value="200" oninput="LostSoundPoker.setRaiseAmount(this.value)">
               <div class="lg-pk-quick-bets">
-                <button type="button" onclick="LostSoundPoker.setRaisePreset(0.5, ${state.pot || 400})">1/2 POT</button>
-                <button type="button" onclick="LostSoundPoker.setRaisePreset(1, ${state.pot || 400})">POT</button>
+                <button type="button" id="lgPkHalfPotBtn">1/2 POT</button>
+                <button type="button" id="lgPkPotBtn">POT</button>
               </div>
             </div>
-
-            <div class="lg-pk-controls">
-              <button type="button" class="lg-pk-btn fold" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('fold')">FOLD</button>
-              ${toCall === 0
-                ? `<button type="button" class="lg-pk-btn call" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('check')">CHECK</button>`
-                : `<button type="button" class="lg-pk-btn call" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('call')">CALL ${fmtChips(toCall)}</button>`
-              }
-              <button type="button" class="lg-pk-btn raise" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('raise')">RAISE</button>
-              <button type="button" class="lg-pk-btn allin" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('allin')">ALL-IN</button>
-              <button type="button" class="lg-pk-btn mic ${pokerLocalMuted ? "muted" : ""}" onclick="LostSoundPoker.toggleMic()">${pokerLocalMuted ? "MIC OFF" : "MIC ON"}</button>
-              ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان", "End")}</button>` : `<button type="button" class="lg-btn" onclick="LostSoundGames.closeOverlay()">${tr("بستن", "Hide")}</button>`}
-            </div>
+            <div id="lgPkControls" class="lg-pk-controls"></div>
           </div>
         </div>
       </div>`;
+
+    // Initialize 5 face-down community cards & staggered deal SFX
+    const commEl = document.getElementById("lgPkCommunity");
+    if (commEl) {
+      commEl.innerHTML = "";
+      for (let i = 0; i < 5; i++) commEl.appendChild(makeCardEl(null, true, false));
+    }
+    const myCardsEl = document.getElementById("lgPkMyCards");
+    if (myCardsEl) {
+      myCardsEl.innerHTML = "";
+      myCardsEl.appendChild(makeCardEl(null, true, false));
+      myCardsEl.appendChild(makeCardEl(null, true, false));
+    }
+
+    // Staggered dealer reveal on brand-new hand
+    const myPlayer = state.players.find(p => String(p.userId) === String(myId));
+    const myHand = myPlayer ? (state.hands[myPlayer.userId] || []) : [];
+    dealStepTimers.forEach(t => clearTimeout(t));
+    dealStepTimers = [];
+    if (myHand.length === 2 && myCardsEl) {
+      dealStepTimers.push(setTimeout(() => {
+        playCardSound("deal");
+        myCardsEl.children[0]?.replaceWith(makeCardEl(myHand[0], false, true));
+      }, 220));
+      dealStepTimers.push(setTimeout(() => {
+        playCardSound("deal");
+        myCardsEl.children[1]?.replaceWith(makeCardEl(myHand[1], false, true));
+      }, 520));
+    }
+
+    // Staggered initial flop reveal (when hand starts with 3 revealed)
+    if (commEl && state.revealedCount > 0) {
+      for (let i = 0; i < state.revealedCount; i++) {
+        ((idx) => {
+          dealStepTimers.push(setTimeout(() => {
+            playCardSound("flip");
+            commEl.children[idx]?.replaceWith(makeCardEl(state.community[idx], false, true));
+          }, 760 + idx * 240));
+        })(i);
+      }
+    }
+    prevRevealedCount = state.revealedCount;
+    renderJoinRequestsToast();
+  }
+
+  function renderJoinRequestsToast() {
+    const hostEl = document.getElementById("lgPkJoinHostToast");
+    if (!hostEl) return;
+    if (!amHost() || pendingJoinRequests.length === 0) {
+      hostEl.innerHTML = "";
+      return;
+    }
+    const req = pendingJoinRequests[0];
+    hostEl.innerHTML = `
+      <div class="lg-pk-join-req">
+        <span>${safeEsc(req.name)} ${tr("درخواست ورود به بازی دارد", "wants to join the game")}</span>
+        <div class="lg-pk-join-req-btns">
+          <button type="button" class="ok" onclick="LostSoundPoker.respondJoin('${esc(req.userId)}', true)">✓</button>
+          <button type="button" class="no" onclick="LostSoundPoker.respondJoin('${esc(req.userId)}', false)">✕</button>
+        </div>
+      </div>`;
+  }
+
+  function syncPokerDOM(state) {
+    const body = document.getElementById("lgBody");
+    if (!body || !state) return;
+    lastPokerStateRef = state;
+
+    const isNewHand = renderedHandId !== state.handId || !document.getElementById("lgPkFelt");
+    if (isNewHand) {
+      renderedHandId = state.handId;
+      animatedShowdownHandId = null;
+      prevRevealedCount = 0;
+      buildPokerSkeleton(body, state);
+    } else if (state.revealedCount > prevRevealedCount) {
+      // Reveal ONLY newly opened community cards (never touch earlier cards!)
+      const commEl = document.getElementById("lgPkCommunity");
+      if (commEl) {
+        for (let i = prevRevealedCount; i < state.revealedCount; i++) {
+          playCardSound("flip");
+          commEl.children[i]?.replaceWith(makeCardEl(state.community[i], false, true));
+        }
+      }
+      prevRevealedCount = state.revealedCount;
+    }
+
+    const myId = getMyId() || state.players[0]?.userId || "";
+    const myPlayer = state.players.find(p => String(p.userId) === String(myId));
+    const amSeated = Boolean(myPlayer);
+    const curPlayer = state.players[state.turnIdx];
+    const isMyTurn = amSeated && state.phase !== "showdown" && curPlayer && String(curPlayer.userId) === String(myId) && !curPlayer.folded;
+    const toCall = curPlayer ? Math.max(0, state.currentBet - (curPlayer.roundBet || 0)) : 0;
+
+    // Update top status & pot
+    const statusEl = document.getElementById("lgPkStatus");
+    if (statusEl) statusEl.textContent = state.lastAction || "";
+    const potEl = document.getElementById("lgPkPotVal");
+    if (potEl) potEl.textContent = fmtChips(state.pot);
+
+    // Update seats in-place
+    const winnerIds = new Set(state.winnerBanner?.winnerIds || []);
+    const now = Date.now();
+    state.players.forEach((p, idx) => {
+      const seat = document.querySelector(`.lg-pk-seat[data-uid="${String(p.userId).replace(/"/g, "")}"]`);
+      if (!seat) return;
+      seat.classList.toggle("active-turn", state.phase !== "showdown" && idx === state.turnIdx);
+      seat.classList.toggle("folded", Boolean(p.folded));
+      seat.classList.toggle("winner-seat", winnerIds.has(p.userId));
+      seat.classList.toggle("speaking-live", Boolean(pokerSpeakingMap[String(p.userId)]));
+
+      const chipsEl = seat.querySelector(".lg-pk-seat-chips");
+      if (chipsEl) chipsEl.textContent = fmtChips(p.chips);
+      const badgeEl = seat.querySelector(".lg-pk-seat-badge");
+      if (badgeEl) badgeEl.textContent = p.badgeText || (p.folded ? "FOLD" : "READY");
+
+      const betWrap = seat.querySelector(".lg-pk-bet-chip");
+      if (betWrap) {
+        if ((p.roundBet || 0) > 0) {
+          betWrap.style.display = "inline-flex";
+          const b = betWrap.querySelector("b");
+          if (b) b.textContent = fmtChips(p.roundBet);
+        } else {
+          betWrap.style.display = "none";
+        }
+      }
+
+      // Speech bubble popup above avatar
+      const bubble = seat.querySelector(".lg-pk-bubble");
+      if (bubble) {
+        const fresh = p.bubbleText && p.bubbleAt && (now - p.bubbleAt) < 4200;
+        if (fresh) {
+          bubble.textContent = p.bubbleText;
+          bubble.classList.add("show");
+        } else {
+          bubble.classList.remove("show");
+        }
+      }
+    });
+
+    // Update player's info & blind Monte Carlo Win %
+    const myNameEl = document.getElementById("lgPkMyName");
+    if (myNameEl) myNameEl.textContent = amSeated ? myPlayer.name : tr("تماشاگر", "Spectator");
+    const myChipsEl = document.getElementById("lgPkMyChips");
+    if (myChipsEl) myChipsEl.textContent = amSeated ? fmtChips(myPlayer.chips) : "—";
+    const winPctEl = document.getElementById("lgPkWinPct");
+    if (winPctEl) {
+      if (amSeated && !myPlayer.folded) {
+        const oppCount = Math.max(1, state.players.filter(p => !p.folded && p.userId !== myPlayer.userId).length);
+        const pct = estimateWinPct(state.hands[myPlayer.userId] || [], state.community.slice(0, state.revealedCount), oppCount);
+        winPctEl.textContent = `${tr("شانس برد:", "Win:")} ${pct}%`;
+        winPctEl.style.display = "inline-block";
+      } else {
+        winPctEl.style.display = "none";
+      }
+    }
+
+    // Update raise slider bounds without resetting user drag unnecessarily
+    const maxRaise = Math.max(200, Number(myPlayer?.chips || 2000));
+    const slider = document.getElementById("lgPkRaiseSlider");
+    if (slider) {
+      slider.max = String(maxRaise);
+      if (localRaiseAmount > maxRaise) {
+        localRaiseAmount = maxRaise;
+        slider.value = String(maxRaise);
+      }
+    }
+    const rVal = document.getElementById("lgPkRaiseVal");
+    if (rVal) rVal.textContent = fmtChips(localRaiseAmount);
+    const halfBtn = document.getElementById("lgPkHalfPotBtn");
+    if (halfBtn) halfBtn.onclick = () => window.LostSoundPoker.setRaisePreset(0.5, state.pot || 400);
+    const potBtn = document.getElementById("lgPkPotBtn");
+    if (potBtn) potBtn.onclick = () => window.LostSoundPoker.setRaisePreset(1, state.pot || 400);
+
+    // Showdown bar + token payout + flying chips
+    const sdBar = document.getElementById("lgPkShowdownBar");
+    if (state.phase === "showdown" && state.winnerBanner) {
+      if (animatedShowdownHandId !== state.handId) {
+        animatedShowdownHandId = state.handId;
+        playCardSound("win");
+        state.winnerBanner.winnerIds.forEach(wid => playWinnerChipsAnimation(wid));
+
+        // Credit real game tokens to the current user if they won this hand
+        if (myId && state.winnerBanner.winnerIds.includes(myId) && !paidHandIds.has(state.handId)) {
+          paidHandIds.add(state.handId);
+          window.LostSoundGames?.awardTokensForPlay?.(state.winnerBanner.amount, "poker_win");
+          if (typeof window.toast === "function") {
+            window.toast(tr(`بردید! +${fmtChips(state.winnerBanner.amount)} سکه اضافه شد`, `You won! +${fmtChips(state.winnerBanner.amount)} coins added`));
+          }
+        }
+      }
+
+      if (sdBar) {
+        const readyIds = state.readyIds || [];
+        const amReady = myId && readyIds.includes(myId);
+        const rem = Math.max(0, Math.ceil(((state.readyDeadline || now) - now) / 1000));
+        sdBar.style.display = "flex";
+        sdBar.innerHTML = `
+          <div class="lg-pk-sd-info">
+            <strong>${tr("برنده:", "Winner:")} ${esc(state.winnerBanner.winnerName)}</strong>
+            <span>${esc(state.winnerBanner.handName)} • +${fmtChips(state.winnerBanner.amount)}</span>
+          </div>
+          <div class="lg-pk-sd-actions">
+            ${amSeated
+              ? (amReady
+                ? `<span class="lg-pk-ready-ok">✓ ${tr("آماده‌اید", "Ready")} (<b id="lgPkReadyTimer">${rem}s</b>)</span>`
+                : `<button type="button" class="lg-pk-btn raise" onclick="LostSoundPoker.markReady()">${tr("دست بعد / آماده‌ام", "Next Hand / Ready")} (<b id="lgPkReadyTimer">${rem}s</b>)</button>`)
+              : `<span class="lg-pk-ready-ok"><b id="lgPkReadyTimer">${rem}s</b></span>`
+            }
+          </div>`;
+      }
+    } else if (sdBar) {
+      sdBar.style.display = "none";
+    }
+
+    // Update controls
+    const ctrlEl = document.getElementById("lgPkControls");
+    if (ctrlEl) {
+      if (amSeated) {
+        ctrlEl.innerHTML = `
+          <button type="button" class="lg-pk-btn fold" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('fold')">FOLD</button>
+          ${toCall === 0
+            ? `<button type="button" class="lg-pk-btn call" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('check')">CHECK</button>`
+            : `<button type="button" class="lg-pk-btn call" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('call')">CALL ${fmtChips(toCall)}</button>`
+          }
+          <button type="button" class="lg-pk-btn raise" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('raise')">RAISE</button>
+          <button type="button" class="lg-pk-btn allin" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundPoker.act('allin')">ALL-IN</button>
+          <button type="button" id="lgPkMicBtn" class="lg-pk-btn mic ${pokerLocalMuted ? "muted" : ""}" onclick="LostSoundPoker.toggleMic()">${pokerLocalMuted ? "MIC OFF" : "MIC ON"}</button>
+          ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان", "End")}</button>` : `<button type="button" class="lg-btn" onclick="LostSoundGames.closeOverlay()">${tr("بستن", "Hide")}</button>`}
+        `;
+      } else {
+        ctrlEl.innerHTML = `
+          <button type="button" class="lg-pk-btn call" ${myJoinRequested ? "disabled" : ""} onclick="LostSoundPoker.requestJoin()">${myJoinRequested ? tr("درخواست ارسال شد", "Requested") : tr("درخواست بازی", "Request to Join")}</button>
+          <button type="button" class="lg-btn" onclick="LostSoundGames.closeOverlay()">${tr("بستن", "Hide")}</button>
+        `;
+      }
+    }
 
     schedulePokerAutomation(state);
   }
@@ -1447,14 +1831,16 @@
       return {
         userId: uid,
         name: p.display_name || p.name || `Player ${i + 1}`,
-        avatar: p.avatar_url || p.avatar || "",
+        avatar: p.avatar_url || p.avatar || findParticipantAvatar(uid),
         isBot: false,
         chips: chips > 0 ? chips : 2000,
         roundBet: 0,
         folded: false,
         allIn: false,
         acted: false,
-        badgeText: "DEAL"
+        badgeText: "DEAL",
+        bubbleText: "",
+        bubbleAt: 0
       };
     });
 
@@ -1475,7 +1861,9 @@
         folded: false,
         allIn: false,
         acted: false,
-        badgeText: "BOT"
+        badgeText: "BOT",
+        bubbleText: "",
+        bubbleAt: 0
       });
     }
 
@@ -1494,6 +1882,7 @@
 
     return {
       game: "poker_v7",
+      handId: `h-${Date.now()}-${cryptoRandInt(99999)}`,
       label: tr("پوکر", "Poker"),
       phase: "betting",
       players,
@@ -1503,8 +1892,10 @@
       currentBet: ante,
       pot,
       turnIdx: 0,
-      turnDeadline: Date.now() + 20000,
-      lastAction: tr("دست جدید پخش شد • ۲۰ ثانیه مهلت", "New hand dealt • 20s turn timer"),
+      turnDeadline: Date.now() + TURN_SECONDS * 1000,
+      readyIds: [],
+      readyDeadline: 0,
+      lastAction: tr("دست جدید پخش شد • ۲ دقیقه مهلت", "New hand dealt • 2 min timer"),
       winnerBanner: null
     };
   }
@@ -1518,9 +1909,9 @@
   window.LostSoundPoker = {
     startFromStage(stagePlayers, includeBots, broadcastFn) {
       window.__lsPokerBroadcastFn = broadcastFn || null;
+      renderedHandId = null;
       const st = createPokerHand(stagePlayers, includeBots, null);
       pushPokerState(st);
-      // Defer non-critical device calls so table renders immediately
       setTimeout(() => {
         try { applyResponsiveOrientation(); } catch (e) {}
         try { startPokerVoiceMeter(); } catch (e) {}
@@ -1528,7 +1919,7 @@
     },
     receiveRemoteState(st) {
       if (!st || st.game !== "poker_v7") return;
-      renderPokerTable(st);
+      syncPokerDOM(st);
       setTimeout(() => {
         try { applyResponsiveOrientation(); } catch (e) {}
         try { startPokerVoiceMeter(); } catch (e) {}
@@ -1552,19 +1943,81 @@
     setRemoteSpeaking: setSpeakingIndicator,
     act(action) {
       if (!lastPokerStateRef) return;
-      pushPokerState(applyPokerActionToState(lastPokerStateRef, lastPokerStateRef.turnIdx, action, localRaiseAmount));
+      ensureSfxCtx();
+      if (amHost()) {
+        pushPokerState(applyPokerActionToState(lastPokerStateRef, lastPokerStateRef.turnIdx, action, localRaiseAmount));
+      } else {
+        window.LostSoundGames?.sendChannelEvent?.("poker_action_req", {
+          userId: getMyId(), action, raiseAdd: localRaiseAmount
+        });
+      }
+    },
+    handleRemoteAction(payload) {
+      if (!amHost() || !lastPokerStateRef || lastPokerStateRef.phase === "showdown") return;
+      const cur = lastPokerStateRef.players[lastPokerStateRef.turnIdx];
+      if (!cur || String(cur.userId) !== String(payload.userId)) return;
+      pushPokerState(applyPokerActionToState(lastPokerStateRef, lastPokerStateRef.turnIdx, payload.action, payload.raiseAdd));
+    },
+    markReady() {
+      const myId = getMyId();
+      if (!myId || !lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
+      if (amHost()) {
+        this.handleRemoteReady(myId);
+      } else {
+        window.LostSoundGames?.sendChannelEvent?.("poker_ready_req", { userId: myId });
+      }
+    },
+    handleRemoteReady(userId) {
+      if (!amHost() || !lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
+      if (!Array.isArray(lastPokerStateRef.readyIds)) lastPokerStateRef.readyIds = [];
+      if (!lastPokerStateRef.readyIds.includes(String(userId))) {
+        lastPokerStateRef.readyIds.push(String(userId));
+      }
+      pushPokerState(lastPokerStateRef);
+      checkReadyStartNextHand(lastPokerStateRef);
+    },
+    requestJoin() {
+      const myId = getMyId();
+      if (!myId) return;
+      myJoinRequested = true;
+      window.LostSoundGames?.sendChannelEvent?.("poker_join_request", {
+        user_id: myId,
+        display_name: window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || "Player",
+        avatar_url: findParticipantAvatar(myId)
+      });
+      if (lastPokerStateRef) syncPokerDOM(lastPokerStateRef);
+    },
+    handleJoinRequest(req) {
+      if (!amHost() || !req?.user_id) return;
+      const uid = String(req.user_id);
+      if (pendingJoinRequests.some(x => String(x.userId) === uid)) return;
+      pendingJoinRequests.push({ userId: uid, name: req.display_name || "Player", avatar: req.avatar_url || "" });
+      renderJoinRequestsToast();
+    },
+    respondJoin(userId, approved) {
+      const idx = pendingJoinRequests.findIndex(x => String(x.userId) === String(userId));
+      if (idx === -1) return;
+      const req = pendingJoinRequests.splice(idx, 1)[0];
+      if (approved) {
+        approvedNextPlayers.push({ user_id: req.userId, display_name: req.name, avatar_url: req.avatar });
+        if (lastPokerStateRef?.readyIds && !lastPokerStateRef.readyIds.includes(req.userId)) {
+          lastPokerStateRef.readyIds.push(req.userId);
+        }
+      }
+      window.LostSoundGames?.sendChannelEvent?.("poker_join_response", { userId: req.userId, approved });
+      renderJoinRequestsToast();
     },
     dealNextHand() {
       if (!lastPokerStateRef || !amHost()) return;
-      const chipsMap = {};
-      lastPokerStateRef.players.forEach(p => { chipsMap[p.userId] = p.chips; });
-      const rawStage = lastPokerStateRef.players.filter(p => !p.isBot).map(p => ({ user_id: p.userId, display_name: p.name, avatar_url: p.avatar }));
-      pushPokerState(createPokerHand(rawStage, lastPokerStateRef.players.some(p => p.isBot), chipsMap));
+      startNextHandFromReady(lastPokerStateRef);
     },
     cleanup() {
       clearPokerTimers();
       stopPokerVoiceMeter();
       unlockPokerLandscape();
+      renderedHandId = null;
+      animatedShowdownHandId = null;
+      myJoinRequested = false;
     },
     clearTimers: clearPokerTimers
   };
