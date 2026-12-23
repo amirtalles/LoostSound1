@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v12 (UNIFIED TOKENS + READY FIX)
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v13 (AUDIO REWARD + OUT-OF-TOKENS MODAL)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -241,7 +241,113 @@
     if (el) el.textContent = getMyTokenBalance().toLocaleString();
   }
 
+  const AUDIO_TRACKER_MAP = new WeakMap();
+  let lastAudioListenCountMs = 0;
+
+  function addMusicListenSeconds(secDelta) {
+    if (!Number.isFinite(secDelta) || secDelta <= 0) return;
+    let accum = Number(localStorage.getItem(MUSIC_ACCUM_KEY) || "0");
+    if (!Number.isFinite(accum) || accum < 0) accum = 0;
+    accum += Number(secDelta);
+    if (accum >= MUSIC_REWARD_SECONDS) {
+      const earnedTracks = Math.floor(accum / MUSIC_REWARD_SECONDS);
+      accum = accum % MUSIC_REWARD_SECONDS;
+      const totalBonus = earnedTracks * MUSIC_REWARD_TOKENS;
+      awardTokensForPlay(totalBonus, "music_listen_reward");
+      notify(tr(
+        `+${totalBonus.toLocaleString()} توکن رایگان برای گوش دادن به موزیک گرفتید!`,
+        `+${totalBonus.toLocaleString()} free tokens earned for listening to music!`
+      ));
+    }
+    localStorage.setItem(MUSIC_ACCUM_KEY, String(Number(accum.toFixed(1))));
+  }
+
+  function attachAudioListeners() {
+    document.querySelectorAll("audio").forEach(audio => {
+      if (AUDIO_TRACKER_MAP.has(audio)) return;
+      const state = { lastTime: 0, trackPlayed: 0, lastSrc: "" };
+      AUDIO_TRACKER_MAP.set(audio, state);
+
+      audio.addEventListener("timeupdate", () => {
+        if (audio.paused) return;
+        const src = audio.currentSrc || audio.src || "";
+        if (src && src !== state.lastSrc) {
+          state.lastSrc = src;
+          state.lastTime = audio.currentTime || 0;
+          state.trackPlayed = 0;
+          return;
+        }
+        const cur = Number(audio.currentTime) || 0;
+        const delta = cur - state.lastTime;
+        state.lastTime = cur;
+        if (delta > 0 && delta <= 4) {
+          lastAudioListenCountMs = Date.now();
+          state.trackPlayed += delta;
+          addMusicListenSeconds(delta);
+        }
+      });
+
+      audio.addEventListener("ended", () => {
+        if (state.trackPlayed >= 15) {
+          awardTokensForPlay(MUSIC_REWARD_TOKENS, "music_track_ended_reward");
+          notify(tr(
+            `+${MUSIC_REWARD_TOKENS.toLocaleString()} توکن رایگان برای شنیدن کامل موزیک گرفتید!`,
+            `+${MUSIC_REWARD_TOKENS.toLocaleString()} free tokens earned for finishing the track!`
+          ));
+        }
+        state.trackPlayed = 0;
+        state.lastTime = 0;
+      });
+
+      audio.addEventListener("seeked", () => {
+        state.lastTime = Number(audio.currentTime) || 0;
+      });
+    });
+  }
+
+  function showOutOfTokensModal() {
+    ensureGameOverlay();
+    document.getElementById("lgOverlay")?.classList.add("open");
+    const existing = document.getElementById("lgOutOfTokensModal");
+    if (existing) existing.remove();
+    const modal = document.createElement("div");
+    modal.id = "lgOutOfTokensModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.78);backdrop-filter:blur(8px);";
+    modal.innerHTML = `
+      <div style="width:100%;max-width:380px;background:#18181b;border:1px solid rgba(251,191,36,0.45);border-radius:20px;padding:22px 18px;text-align:center;color:#f4f4f5;box-shadow:0 20px 50px rgba(0,0,0,0.6);direction:${getLang() === "en" ? "ltr" : "rtl"};">
+        <div style="font-size:36px;margin-bottom:8px;">🎵</div>
+        <h3 style="margin:0 0 8px;font-size:17px;font-weight:900;color:#fde68a;">${tr("توکن شما تمام شد!", "Out of Tokens!")}</h3>
+        <p style="margin:0 0 18px;font-size:13px;line-height:1.7;color:rgba(255,255,255,0.8);">
+          ${tr("برای ادامه بازی، موزیک گوش بده و به‌ازای هر ۶۰ ثانیه یا پایان هر ترک +۵۰۰ توکن رایگان بگیر. بدون خروج از روم لایو هم می‌توانی داخل روم بمانی و صحبت کنی.", "Listen to music to earn +500 free tokens per 60s or finished track. You can also stay inside the live room and talk.")}
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="lgGoMusicBtn" class="lg-btn primary" style="width:100%;padding:11px;font-size:13px;font-weight:800;">
+            ${tr("گوش دادن به موزیک (+۵۰۰ توکن)", "Listen to Music (+500 Tokens)")}
+          </button>
+          <button type="button" id="lgStayRoomBtn" class="lg-btn" style="width:100%;padding:10px;font-size:12px;">
+            ${tr("بستن میز و ماندن در روم لایو", "Close Table & Stay in Room")}
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector("#lgGoMusicBtn").onclick = () => {
+      modal.remove();
+      closeOverlay();
+      const playerBar = document.querySelector(".audio-player, #audioPlayer, [data-view='music'], .mini-player");
+      if (playerBar && typeof playerBar.scrollIntoView === "function") {
+        playerBar.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      notify(tr("یک موزیک پخش کن تا +۵۰۰ توکن رایگان بگیری!", "Play a track to earn +500 free tokens!"));
+    };
+    modal.querySelector("#lgStayRoomBtn").onclick = () => {
+      modal.remove();
+      closeOverlay();
+    };
+  }
+
   function hookMusicListenReward() {
+    attachAudioListeners();
     if (musicWatchHooked) return;
     if (typeof window.recordWatchActivity !== "function") return;
     musicWatchHooked = true;
@@ -249,20 +355,10 @@
     window.recordWatchActivity = function (secDelta, kind = "listen") {
       try {
         if (kind === "listen" && secDelta && secDelta > 0) {
-          let accum = Number(localStorage.getItem(MUSIC_ACCUM_KEY) || "0");
-          if (!Number.isFinite(accum) || accum < 0) accum = 0;
-          accum += Number(secDelta);
-          if (accum >= MUSIC_REWARD_SECONDS) {
-            const earnedTracks = Math.floor(accum / MUSIC_REWARD_SECONDS);
-            accum = accum % MUSIC_REWARD_SECONDS;
-            const totalBonus = earnedTracks * MUSIC_REWARD_TOKENS;
-            awardTokensForPlay(totalBonus, "music_listen_reward");
-            notify(tr(
-              `+${totalBonus.toLocaleString()} توکن برای گوش دادن به موزیک گرفتید`,
-              `+${totalBonus.toLocaleString()} tokens earned for listening to music!`
-            ));
+          // Avoid double-counting if direct <audio> timeupdate fired within last 3s
+          if (Date.now() - lastAudioListenCountMs > 3000) {
+            addMusicListenSeconds(Number(secDelta));
           }
-          localStorage.setItem(MUSIC_ACCUM_KEY, String(Number(accum.toFixed(1))));
         }
       } catch (e) {}
       return origRecordWatch.apply(this, arguments);
@@ -523,6 +619,10 @@
 
       if (type === "poker") {
         if (!window.LostSoundPoker) return notify(tr("موتور پوکر در دسترس نیست.", "Poker engine unavailable."));
+        if (getMyTokenBalance() < 100) {
+          showOutOfTokensModal();
+          return;
+        }
         window.LostSoundPoker.startFromStage(stage, useBots, (st) => {
           activeGameState = st;
           setLiveGameBadgeVisible(getGameTitle("poker"));
@@ -837,6 +937,9 @@
       }, 1500);
     }
     document.addEventListener("DOMContentLoaded", () => { hookMusicListenReward(); sync(); });
+    setInterval(() => {
+      try { attachAudioListeners(); } catch (e) {}
+    }, 3000);
     let hookTries = 0;
     const hookTimer = setInterval(() => {
       hookMusicListenReward();
@@ -876,6 +979,7 @@
     getGameTitle,
     getMyTokenBalance,
     setMyTokenBalance,
+    showOutOfTokensModal,
     awardTokensForPlay,
     sendChannelEvent,
     toggleSoloBotMode: () => { soloBotMode = !soloBotMode; renderMenu(); },
@@ -1477,6 +1581,11 @@
 
   function startNextHandFromReady(state) {
     if (!amHost() || !state) return;
+    const myBal = window.LostSoundGames?.getMyTokenBalance ? window.LostSoundGames.getMyTokenBalance() : 0;
+    if (myBal < 100) {
+      window.LostSoundGames?.showOutOfTokensModal?.();
+      return;
+    }
     const readySet = new Set(state.readyIds || []);
     const chipsMap = {};
     state.players.forEach(p => { chipsMap[p.userId] = p.chips; });
@@ -1995,6 +2104,11 @@
     },
     markReady() {
       if (!lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
+      const curBalance = window.LostSoundGames?.getMyTokenBalance ? window.LostSoundGames.getMyTokenBalance() : 0;
+      if (curBalance < 100) {
+        window.LostSoundGames?.showOutOfTokensModal?.();
+        return;
+      }
       const fallbackMe = lastPokerStateRef.players.find(p => !p.isBot);
       const myId = getMyId() || (fallbackMe ? String(fallbackMe.userId) : "");
       if (!myId) return;
