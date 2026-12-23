@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v13 (AUDIO REWARD + OUT-OF-TOKENS MODAL)
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v14 (PRO MENSCH + PRO HOKM + MAFIA COMING SOON + FULL FA/EN i18n + FRESH CLOSE)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -41,21 +41,36 @@
       window.currentLang,
       window.appLang,
       window.lsLang,
+      document.documentElement.getAttribute("lang"),
+      document.body?.getAttribute("data-lang"),
       localStorage.getItem("ls_lang"),
       localStorage.getItem("lang"),
       localStorage.getItem("app_lang"),
       localStorage.getItem("language"),
-      localStorage.getItem("i18nextLng"),
-      document.documentElement.getAttribute("lang")
+      localStorage.getItem("i18nextLng")
     ];
     for (const c of candidates) {
       if (!c) continue;
       const s = String(c).toLowerCase().trim();
-      if (s.startsWith("fa") || s.startsWith("per")) return "fa";
-      if (s.startsWith("en")) return "en";
+      if (s.startsWith("fa") || s.startsWith("per") || s.includes("farsi")) return "fa";
+      if (s.startsWith("en") || s.includes("eng")) return "en";
     }
     const dir = (document.documentElement.getAttribute("dir") || "").toLowerCase();
     return dir === "ltr" ? "en" : "fa";
+  }
+
+  function refreshHeaderI18n() {
+    const overlay = document.getElementById("lgOverlay");
+    if (overlay) {
+      overlay.style.direction = getLang() === "en" ? "ltr" : "rtl";
+    }
+    const closeBtn = overlay?.querySelector(".lg-icon-btn span");
+    if (closeBtn) closeBtn.textContent = tr("بستن", "Close");
+    const hdr = document.getElementById("lgHeaderTitle");
+    if (hdr) {
+      const label = activeGameState ? getGameTitle(activeGameState.game) : tr("لایو گیم", "Live Games");
+      hdr.innerHTML = `${ICONS.gamepad}<span>${safeEsc(label)}</span>`;
+    }
   }
 
   function tr(fa, en) {
@@ -484,7 +499,7 @@
           document.getElementById("lgOverlay")?.classList.add("open");
           renderActiveGame();
         } else if (document.getElementById("lgOverlay")?.classList.contains("open")) {
-          window.LostSoundPoker?.cleanup?.();
+          cleanupAllGames();
           renderMenu();
         }
       })
@@ -553,8 +568,7 @@
       overlay.classList.remove("lg-landscape-mode");
       overlay.style.direction = getLang() === "en" ? "ltr" : "rtl";
     }
-    const hdr = document.getElementById("lgHeaderTitle");
-    if (hdr) hdr.innerHTML = `${ICONS.gamepad}<span>${tr("لایو گیم", "Live Games")}</span>`;
+    refreshHeaderI18n();
 
     const body = document.getElementById("lgBody");
     if (!body) return;
@@ -578,25 +592,23 @@
         <div class="lg-mode-card poker" onclick="LostSoundGames.startGame('poker')">
           <div class="lg-mode-icon">${ICONS.poker}</div>
           <h4>${getGameTitle("poker")}</h4>
-          <p>${tr("۲ تا ۶ نفره • کازینو", "2–6 Players • Casino")}</p>
+          <p>${tr("۲ تا ۶ نفره • میز کازینو", "2–6 Players • Casino Table")}</p>
         </div>
         <div class="lg-mode-card hokm" onclick="LostSoundGames.startGame('hokm')">
           <div class="lg-mode-icon">${ICONS.hokm}</div>
           <h4>${getGameTitle("hokm")}</h4>
-          <p>${tr("۴ نفره تیمی • (+بات)", "4 Players • Teams (+Bots)")}</p>
+          <p>${tr("۴ نفره تیمی • کُت و حاکم", "4 Players • Teams & Kot")}</p>
         </div>
         <div class="lg-mode-card mensch" onclick="LostSoundGames.startGame('mensch')">
           <div class="lg-mode-icon">${ICONS.mensch}</div>
           <h4>${getGameTitle("mensch")}</h4>
-          <p>${tr("۴ نفره کلاسیک • تاس رمزنگاری", "4 Players • Crypto Dice")}</p>
+          <p>${tr("۲ تا ۴ نفره • تاس و خانه امن", "2–4 Players • Dice & Safe Zones")}</p>
         </div>
-        <div class="lg-mode-card mafia" onclick="LostSoundGames.startGame('mafia')">
+        <div class="lg-mode-card mafia mafia-soon" onclick="LostSoundGames.showMafiaSoon()">
+          <span class="lg-soon-badge">${tr("به زودی", "Coming Soon")}</span>
           <div class="lg-mode-icon">${ICONS.mafia}</div>
           <h4>${getGameTitle("mafia")}</h4>
-          <p>${tr("گاد + تمام نقش‌ها", "God + Full Roles")}</p>
-          <select class="lg-select" onclick="event.stopPropagation(); LostSoundGames.setMafiaScenario(this.value);">
-            ${Object.entries(MAFIA_SCENARIOS).map(([k, v]) => `<option value="${k}" ${mafiaScenarioKey === k ? "selected" : ""}>${tr("سناریو", "Scenario")}: ${scLabel(v)}</option>`).join("")}
-          </select>
+          <p>${tr("در حال آماده‌سازی • به زودی", "In development • Coming soon")}</p>
         </div>
       </div>
       ${activeGameState ? `<button type="button" class="lg-btn primary lg-resume-btn" onclick="LostSoundGames.renderActiveGame()">${tr("ادامه بازی فعال:", "Resume active game:")} ${safeEsc(getGameTitle(activeGameState.game))}</button>` : ""}
@@ -631,36 +643,29 @@
         return;
       }
 
+      if (type === "mafia") {
+        notify(tr("بازی مافیا به زودی فعال می‌شود.", "Mafia game is coming soon!"));
+        return;
+      }
+
       if (type === "hokm") {
-        if (stage.length !== 4 && !useBots) return notify(tr("حکم ۴ نفره است یا حالت بات را روشن کنید.", "Hokm requires 4 players or enable Bots."));
-        const players = buildPlayersWithBots(stage, 4);
-        const deck = buildShuffledDeck();
-        const hands = {};
-        players.forEach(p => { hands[p.userId] = deck.splice(0, 5); });
-        broadcastState({ game: "hokm", label: getGameTitle("hokm"), players, turnIdx: randomInt(4), hands, trump: SUITS[randomInt(4)], trick: [], scores: [0, 0] });
+        if (!window.LostSoundHokm) return notify(tr("موتور حکم در دسترس نیست.", "Hokm engine unavailable."));
+        window.LostSoundHokm.startFromStage(stage, useBots, (st) => {
+          activeGameState = st;
+          setLiveGameBadgeVisible(getGameTitle("hokm"));
+          sendChannelEvent("game_state", { state: st });
+          refreshHeaderI18n();
+        });
         awardTokensForPlay(25, "hokm_start");
       } else if (type === "mensch") {
-        if (stage.length !== 4 && !useBots) return notify(tr("منچ ۴ نفره است یا حالت بات را روشن کنید.", "Mensch requires 4 players or enable Bots."));
-        const colors = ["r", "b", "g", "y"];
-        const colorNames = getLang() === "en" ? ["Red", "Blue", "Green", "Yellow"] : ["قرمز", "آبی", "سبز", "زرد"];
-        const players = buildPlayersWithBots(stage, 4).map((p, i) => ({ ...p, color: colors[i], colorName: colorNames[i], pieces: [-1, -1, -1, -1] }));
-        broadcastState({ game: "mensch", label: getGameTitle("mensch"), players, turnIdx: randomInt(4), dice: null, lastNote: tr("شروع بازی منچ!", "Mensch started!") });
+        if (!window.LostSoundMensch) return notify(tr("موتور منچ در دسترس نیست.", "Mensch engine unavailable."));
+        window.LostSoundMensch.startFromStage(stage, useBots, (st) => {
+          activeGameState = st;
+          setLiveGameBadgeVisible(getGameTitle("mensch"));
+          sendChannelEvent("game_state", { state: st });
+          refreshHeaderI18n();
+        });
         awardTokensForPlay(25, "mensch_start");
-      } else if (type === "mafia") {
-        const sc = MAFIA_SCENARIOS[mafiaScenarioKey] || MAFIA_SCENARIOS.godfather;
-        const target = soloBotMode ? Math.max(sc.roles.length, stage.length) : Math.max(3, stage.length);
-        const players = buildPlayersWithBots(stage, target);
-        const god = players[0];
-        const pool = fisherYatesShuffle(sc.roles.filter(r => !r.startsWith("گاد")));
-        const roles = { [god.userId]: tr("گاد (راوی)", "God (Narrator)") };
-        fisherYatesShuffle(players.slice(1)).forEach((p, idx) => {
-          roles[p.userId] = pool[idx % pool.length] || (idx === 0 ? tr("مافیا", "Mafia") : tr("شهروند", "Citizen"));
-        });
-        broadcastState({
-          game: "mafia", label: getGameTitle("mafia"), scenarioName: getLang() === "en" ? sc.en : sc.fa,
-          godId: god.userId, players, turnIdx: 0, micMode: "god", roles, phase: tr("معرفی نقش‌ها", "Role Reveal")
-        });
-        awardTokensForPlay(25, "mafia_start");
       }
     } catch (err) {
       console.error("[LiveGames] startGame error:", err);
@@ -732,13 +737,22 @@
       if (!activeGameState) return renderMenu();
       const s = activeGameState;
 
+      refreshHeaderI18n();
       if (s.game === "poker_v7" && window.LostSoundPoker) {
         window.LostSoundPoker.receiveRemoteState(s);
         return;
       }
+      if (s.game === "hokm" && window.LostSoundHokm) {
+        window.LostSoundHokm.receiveRemoteState(s);
+        return;
+      }
+      if (s.game === "mensch" && window.LostSoundMensch) {
+        window.LostSoundMensch.receiveRemoteState(s);
+        return;
+      }
 
       const myId = window.currentUser ? String(window.currentUser.id) : "";
-      if (s.game === "hokm") {
+      if (s.game === "hokm_legacy") {
         const handArr = s.hands[myId] || Object.values(s.hands)[0] || [];
         const trickHtml = s.trick.map(t => `<div class="lg-trick-item">${cardHTML(t.card)}<small>${safeEsc(t.name)}</small></div>`).join("");
         body.innerHTML = `
@@ -847,8 +861,14 @@
     broadcastState(activeGameState);
   }
 
-  function endGame() {
+  function cleanupAllGames() {
     window.LostSoundPoker?.cleanup?.();
+    window.LostSoundHokm?.cleanup?.();
+    window.LostSoundMensch?.cleanup?.();
+  }
+
+  function endGame() {
+    cleanupAllGames();
     broadcastState(null);
     renderMenu();
   }
@@ -857,13 +877,18 @@
     ensureGameOverlay();
     syncTokensFromServer();
     hookMusicListenReward();
+    refreshHeaderI18n();
     document.getElementById("lgOverlay")?.classList.add("open");
     if (activeGameState) renderActiveGame();
     else renderMenu();
   }
 
   function closeOverlay() {
-    window.LostSoundPoker?.cleanup?.();
+    cleanupAllGames();
+    activeGameState = null;
+    setLiveGameBadgeVisible(null);
+    const body = document.getElementById("lgBody");
+    if (body) body.innerHTML = "";
     document.getElementById("lgOverlay")?.classList.remove("open");
   }
 
@@ -973,6 +998,9 @@
     nextMafiaMicTurn,
     setMafiaMicMode,
     endGame,
+    cleanupAllGames,
+    refreshHeaderI18n,
+    showMafiaSoon: () => notify(tr('بازی مافیا به زودی فعال می‌شود.', 'Mafia game is coming soon!')),
     isRoomHost,
     tr,
     getLang,
@@ -993,6 +1021,852 @@
   };
 })();
 
+
+
+
+
+/* ==========================================================================
+   MENSCH / LUDO ENGINE v14 (STANDARD PERSIAN RULES + MODERN BLUE BOARD)
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const OUTER_PATH = [
+    [4,0],[4,1],[4,2],[4,3],[4,4],
+    [3,4],[2,4],[1,4],[0,4],[0,5],
+    [0,6],[1,6],[2,6],[3,6],[4,6],
+    [4,7],[4,8],[4,9],[4,10],[5,10],
+    [6,10],[6,9],[6,8],[6,7],[6,6],
+    [7,6],[8,6],[9,6],[10,6],[10,5],
+    [10,4],[9,4],[8,4],[7,4],[6,4],
+    [6,3],[6,2],[6,1],[6,0],[5,0]
+  ];
+
+  const HOME_COLUMNS = {
+    g: [[5,1],[5,2],[5,3],[5,4]],
+    y: [[1,5],[2,5],[3,5],[4,5]],
+    b: [[5,9],[5,8],[5,7],[5,6]],
+    r: [[9,5],[8,5],[7,5],[6,5]]
+  };
+
+  const BASE_COORDS = {
+    g: [[1,1],[1,2],[2,1],[2,2]],
+    y: [[1,8],[1,9],[2,8],[2,9]],
+    r: [[8,1],[8,2],[9,1],[9,2]],
+    b: [[8,8],[8,9],[9,8],[9,9]]
+  };
+
+  const START_INDEX = { g: 0, y: 10, b: 20, r: 30 };
+  const SAFE_OUTER_INDICES = new Set([0, 10, 20, 30, 6, 16, 26, 36]);
+
+  const CROWN_SVG = `<svg viewBox="0 0 24 24" class="lg-mn-crown"><path d="M3 17h18l-1.5-9-4.5 4L12 5l-3 7-4.5-4L3 17z" fill="#fff"/></svg>`;
+  const DICE_PIPS = {
+    1: [[50,50]],
+    2: [[28,28],[72,72]],
+    3: [[28,28],[50,50],[72,72]],
+    4: [[28,28],[72,28],[28,72],[72,72]],
+    5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+    6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+  };
+
+  let lastState = null;
+  let botTimer = null;
+  let broadcastCb = null;
+
+  const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
+  const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
+  const getMyId = () => (window.currentUser?.id ? String(window.currentUser.id) : "");
+
+  function cryptoDie() {
+    if (window.crypto?.getRandomValues) {
+      const a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      return (a[0] % 6) + 1;
+    }
+    return Math.floor(Math.random() * 6) + 1;
+  }
+
+  function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function clearTimers() {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  }
+
+  function getCoord(color, pos, pieceIdx) {
+    if (pos === -1) return BASE_COORDS[color][pieceIdx];
+    if (pos >= 0 && pos <= 39) return OUTER_PATH[(START_INDEX[color] + pos) % 40];
+    if (pos >= 40 && pos <= 43) return HOME_COLUMNS[color][pos - 40];
+    return [5, 5];
+  }
+
+  function canMovePiece(player, pieceIdx, die) {
+    if (!die) return false;
+    const pos = player.pieces[pieceIdx];
+    if (pos === 44) return false;
+    if (pos === -1) return die === 6;
+    return (pos + die) <= 44;
+  }
+
+  function getMovableIndices(player, die) {
+    const out = [];
+    for (let i = 0; i < 4; i++) if (canMovePiece(player, i, die)) out.push(i);
+    return out;
+  }
+
+  function pushState(st) {
+    lastState = st;
+    if (typeof broadcastCb === "function") broadcastCb(st);
+    else window.LostSoundGames?.sendChannelEvent?.("game_state", { state: st });
+    render(st);
+  }
+
+  function applyMove(st, playerIdx, pieceIdx) {
+    const p = st.players[playerIdx];
+    const die = st.dice;
+    if (!p || !die || !canMovePiece(p, pieceIdx, die)) return st;
+
+    const oldPos = p.pieces[pieceIdx];
+    let newPos = oldPos === -1 ? 0 : oldPos + die;
+    let capturedName = "";
+
+    p.pieces[pieceIdx] = newPos;
+
+    // Capture check on outer ring (not safe cells)
+    if (newPos >= 0 && newPos <= 39) {
+      const globalIdx = (START_INDEX[p.color] + newPos) % 40;
+      if (!SAFE_OUTER_INDICES.has(globalIdx)) {
+        st.players.forEach(op => {
+          if (op.userId === p.userId) return;
+          op.pieces.forEach((opPos, opIdx) => {
+            if (opPos >= 0 && opPos <= 39) {
+              const opGlobal = (START_INDEX[op.color] + opPos) % 40;
+              if (opGlobal === globalIdx) {
+                op.pieces[opIdx] = -1;
+                capturedName = op.name;
+              }
+            }
+          });
+        });
+      }
+    }
+
+    // Check winner (all 4 pieces at 44)
+    const finishedCount = p.pieces.filter(x => x === 44).length;
+    if (finishedCount === 4) {
+      st.winner = { userId: p.userId, name: p.name, color: p.color };
+      st.phase = "ended";
+      st.dice = null;
+      st.awaitingMove = false;
+      st.lastNote = tr(`${p.name} برنده بازی منچ شد! 🎉`, `${p.name} won Mensch! 🎉`);
+      return st;
+    }
+
+    if (newPos === 44) {
+      st.lastNote = tr(`${p.name} یک مهره را به خانه پایان رساند!`, `${p.name} got a piece home!`);
+    } else if (capturedName) {
+      st.lastNote = tr(`${p.name} مهره ${capturedName} را زد!`, `${p.name} captured ${capturedName}!`);
+    } else if (oldPos === -1) {
+      st.lastNote = tr(`${p.name} با ۶ وارد زمین شد!`, `${p.name} entered the board with 6!`);
+    } else {
+      st.lastNote = tr(`${p.name} مهره را ${die} خانه حرکت داد.`, `${p.name} moved ${die} steps.`);
+    }
+
+    st.dice = null;
+    st.awaitingMove = false;
+
+    if (die === 6) {
+      st.lastNote += " " + tr("• جایزه: دوباره تاس بریز!", "• Bonus roll!");
+    } else {
+      st.turnIdx = (st.turnIdx + 1) % st.players.length;
+    }
+    return st;
+  }
+
+  function chooseBotPiece(st, botPlayer) {
+    const moves = getMovableIndices(botPlayer, st.dice);
+    if (!moves.length) return -1;
+    let best = moves[0], bestScore = -999;
+    moves.forEach(idx => {
+      const pos = botPlayer.pieces[idx];
+      const next = pos === -1 ? 0 : pos + st.dice;
+      let sc = next;
+      if (next === 44) sc += 200;
+      if (pos === -1) sc += 80;
+      if (next >= 0 && next <= 39) {
+        const gIdx = (START_INDEX[botPlayer.color] + next) % 40;
+        if (SAFE_OUTER_INDICES.has(gIdx)) sc += 30;
+        else {
+          st.players.forEach(op => {
+            if (op.userId === botPlayer.userId) return;
+            op.pieces.forEach(opPos => {
+              if (opPos >= 0 && opPos <= 39 && ((START_INDEX[op.color] + opPos) % 40) === gIdx) sc += 140;
+            });
+          });
+        }
+      }
+      if (sc > bestScore) { bestScore = sc; best = idx; }
+    });
+    return best;
+  }
+
+  function scheduleBot(st) {
+    clearTimers();
+    if (!amHost() || !st || st.phase === "ended") return;
+    const cur = st.players[st.turnIdx];
+    if (!cur || !cur.isBot) return;
+
+    if (!st.awaitingMove) {
+      botTimer = setTimeout(() => {
+        rollDiceInternal(true);
+      }, 900);
+    } else {
+      botTimer = setTimeout(() => {
+        const idx = chooseBotPiece(st, cur);
+        if (idx >= 0) pushState(applyMove(st, st.turnIdx, idx));
+      }, 950);
+    }
+  }
+
+  function rollDiceInternal(isBotCall = false) {
+    if (!lastState || lastState.phase === "ended" || lastState.awaitingMove) return;
+    const cur = lastState.players[lastState.turnIdx];
+    const myId = getMyId();
+    if (!isBotCall && !cur.isBot && myId && String(cur.userId) !== myId && !amHost()) return;
+
+    const die = cryptoDie();
+    lastState.dice = die;
+    const moves = getMovableIndices(cur, die);
+    if (moves.length === 0) {
+      lastState.lastNote = tr(`${cur.name} تاس ${die} آورد — حرکتی ندارد!`, `${cur.name} rolled ${die} — no moves!`);
+      lastState.awaitingMove = false;
+      if (die !== 6) {
+        lastState.turnIdx = (lastState.turnIdx + 1) % lastState.players.length;
+      } else {
+        lastState.lastNote += " " + tr("• جایزه ۶!", "• Bonus 6!");
+      }
+      pushState(lastState);
+    } else {
+      lastState.awaitingMove = true;
+      lastState.lastNote = tr(`${cur.name} تاس ${die} آورد! یکی از مهره‌های چشمک‌زن را بزن.`, `${cur.name} rolled ${die}! Tap a glowing piece.`);
+      pushState(lastState);
+    }
+  }
+
+  function renderDiceSVG(val) {
+    const pips = DICE_PIPS[val] || [];
+    if (!pips.length) return `<span class="lg-mn-die-q">?</span>`;
+    return `<svg viewBox="0 0 100 100" class="lg-mn-die-svg">${pips.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10.5" fill="#18181b"/>`).join("")}</svg>`;
+  }
+
+  function render(st) {
+    const body = document.getElementById("lgBody");
+    if (!body || !st) return;
+    lastState = st;
+    const cur = st.players[st.turnIdx];
+    const myId = getMyId();
+    const isMyTurn = Boolean(st.phase !== "ended" && cur && (String(cur.userId) === myId || (!myId && st.turnIdx === 0) || (cur.isBot && false)));
+    const canRoll = isMyTurn && !st.awaitingMove;
+    const movable = (isMyTurn && st.awaitingMove) ? new Set(getMovableIndices(cur, st.dice)) : new Set();
+
+    // Build 11x11 board HTML
+    const homeColLookup = {};
+    Object.entries(HOME_COLUMNS).forEach(([col, arr]) => {
+      arr.forEach(([r, c]) => { homeColLookup[`${r},${c}`] = col; });
+    });
+    const outerLookup = {};
+    OUTER_PATH.forEach(([r, c], idx) => { outerLookup[`${r},${c}`] = idx; });
+
+    let gridHTML = "";
+    for (let r = 0; r < 11; r++) {
+      for (let c = 0; c < 11; c++) {
+        const key = `${r},${c}`;
+        let cls = "lg-mn-cell";
+        let inner = "";
+        if (r < 4 && c < 4) cls += " base-g";
+        else if (r < 4 && c > 6) cls += " base-y";
+        else if (r > 6 && c < 4) cls += " base-r";
+        else if (r > 6 && c > 6) cls += " base-b";
+        else if (r === 5 && c === 5) {
+          cls += " center-finish";
+          inner = `<div class="lg-mn-center-tri"></div>`;
+        } else if (homeColLookup[key]) {
+          cls += ` col-${homeColLookup[key]}`;
+        } else if (outerLookup[key] !== undefined) {
+          const idx = outerLookup[key];
+          cls += " track";
+          if (idx === START_INDEX.g) cls += " start-g";
+          if (idx === START_INDEX.y) cls += " start-y";
+          if (idx === START_INDEX.b) cls += " start-b";
+          if (idx === START_INDEX.r) cls += " start-r";
+          if (SAFE_OUTER_INDICES.has(idx)) {
+            cls += " safe-star";
+            inner = `<span class="lg-mn-star">★</span>`;
+          }
+        }
+        gridHTML += `<div class="${cls}" data-mr="${r}" data-mc="${c}">${inner}</div>`;
+      }
+    }
+
+    const playerCard = (idx) => {
+      const p = st.players[idx];
+      if (!p) return "";
+      const active = st.phase !== "ended" && st.turnIdx === idx;
+      const done = p.pieces.filter(x => x === 44).length;
+      return `
+        <div class="lg-mn-pcard c-${p.color} ${active ? "active" : ""}">
+          <span class="lg-mn-pdot c-${p.color}"></span>
+          <div class="lg-mn-pmeta">
+            <b>${esc(p.name)}</b>
+            <small>${done}/4 ★</small>
+          </div>
+        </div>`;
+    };
+
+    body.innerHTML = `
+      <div class="lg-mn-wrap">
+        <div class="lg-mn-top-row">
+          ${playerCard(0)}
+          <button type="button" class="lg-mn-dice-box ${canRoll ? "can-roll" : ""}" ${!canRoll ? "disabled" : ""} onclick="LostSoundMensch.roll()">
+            ${renderDiceSVG(st.dice)}
+          </button>
+          ${playerCard(1)}
+        </div>
+
+        <div class="lg-mn-note">${esc(st.lastNote || "")}</div>
+
+        <div class="lg-mn-board-frame">
+          <div id="lgMnGrid" class="lg-mn-grid">${gridHTML}</div>
+          ${st.winner ? `
+            <div class="lg-mn-win-overlay">
+              <div class="lg-mn-win-trophy">👑</div>
+              <h3>${esc(st.winner.name)}</h3>
+              <p>${tr("برنده بازی منچ شد!", "Won the Mensch match!")}</p>
+              <button type="button" class="lg-btn primary" onclick="LostSoundMensch.restart()">${tr("بازی دوباره", "Play Again")}</button>
+            </div>` : ""}
+        </div>
+
+        <div class="lg-mn-bot-row">
+          ${playerCard(3)}
+          <div class="lg-mn-actions">
+            ${canRoll ? `<button type="button" class="lg-btn primary" onclick="LostSoundMensch.roll()">${tr("تاس بریز", "Roll Dice")}</button>` : `<span class="lg-mn-turn-pill">${st.phase === "ended" ? tr("پایان", "Ended") : `${tr("نوبت:", "Turn:")} ${esc(cur?.name || "")}`}</span>`}
+            ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان بازی", "End")}</button>` : ""}
+          </div>
+          ${playerCard(2)}
+        </div>
+      </div>`;
+
+    // Place pieces
+    const gridEl = document.getElementById("lgMnGrid");
+    if (!gridEl) return;
+    st.players.forEach((p, pIdx) => {
+      p.pieces.forEach((pos, idx) => {
+        if (pos === 44) return;
+        const [rr, cc] = getCoord(p.color, pos, idx);
+        const cell = gridEl.querySelector(`[data-mr="${rr}"][data-mc="${cc}"]`);
+        if (!cell) return;
+        const tok = document.createElement("button");
+        tok.type = "button";
+        const isMovable = st.turnIdx === pIdx && movable.has(idx);
+        tok.className = `lg-mn-token c-${p.color}${isMovable ? " movable" : ""}`;
+        tok.innerHTML = CROWN_SVG;
+        if (isMovable) {
+          tok.onclick = () => pushState(applyMove(st, pIdx, idx));
+        }
+        cell.appendChild(tok);
+      });
+    });
+
+    scheduleBot(st);
+  }
+
+  function buildInitialState(stagePlayers, includeBots) {
+    const colors = ["g", "y", "b", "r"];
+    const players = stagePlayers.slice(0, 4).map((p, i) => ({
+      userId: String(p.user_id || `p-${i}`),
+      name: p.display_name || p.name || `Player ${i + 1}`,
+      isBot: false,
+      color: colors[i],
+      pieces: [-1, -1, -1, -1]
+    }));
+    let b = 1;
+    while (players.length < 4 && (includeBots || players.length < 2)) {
+      const idx = players.length;
+      players.push({
+        userId: `mn-bot-${b}`,
+        name: `Bot ${b}`,
+        isBot: true,
+        color: colors[idx],
+        pieces: [-1, -1, -1, -1]
+      });
+      b++;
+    }
+    return {
+      game: "mensch",
+      phase: "playing",
+      players,
+      turnIdx: 0,
+      dice: null,
+      awaitingMove: false,
+      winner: null,
+      lastNote: tr("برای ورود مهره به زمین باید ۶ بیاورید!", "Roll a 6 to bring a piece onto the board!")
+    };
+  }
+
+  window.LostSoundMensch = {
+    startFromStage(stagePlayers, includeBots, cb) {
+      broadcastCb = cb || null;
+      pushState(buildInitialState(stagePlayers, includeBots));
+    },
+    receiveRemoteState(st) {
+      if (!st || st.game !== "mensch") return;
+      render(st);
+    },
+    roll() {
+      rollDiceInternal(false);
+    },
+    restart() {
+      if (!lastState || !amHost()) return;
+      const raw = lastState.players.filter(p => !p.isBot).map(p => ({ user_id: p.userId, display_name: p.name }));
+      pushState(buildInitialState(raw, lastState.players.some(p => p.isBot)));
+    },
+    cleanup() {
+      clearTimers();
+      lastState = null;
+    }
+  };
+})();
+
+
+
+/* ==========================================================================
+   HOKM ENGINE v14 (STANDARD 4-PLAYER TEAMS, KOT & HAKEM-KOTI, EMERALD GOLD)
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const SUITS = ["♠", "♥", "♦", "♣"];
+  const SUIT_NAMES = {
+    "♠": { fa: "پیک", en: "Spades" },
+    "♥": { fa: "دل", en: "Hearts" },
+    "♦": { fa: "خشت", en: "Diamonds" },
+    "♣": { fa: "گشنیز", en: "Clubs" }
+  };
+  const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  const RVAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "J": 11, "Q": 12, "K": 13, "A": 14 };
+
+  let lastState = null;
+  let botTimer = null;
+  let trickPauseTimer = null;
+  let broadcastCb = null;
+
+  const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
+  const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
+  const getMyId = () => (window.currentUser?.id ? String(window.currentUser.id) : "");
+
+  function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function clearTimers() {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    if (trickPauseTimer) { clearTimeout(trickPauseTimer); trickPauseTimer = null; }
+  }
+
+  function shuffledDeck() {
+    const d = [];
+    for (const s of SUITS) for (const r of RANKS) d.push({ s, r, red: s === "♥" || s === "♦" });
+    for (let i = d.length - 1; i > 0; i--) {
+      let j = Math.floor(Math.random() * (i + 1));
+      if (window.crypto?.getRandomValues) {
+        const a = new Uint32Array(1);
+        window.crypto.getRandomValues(a);
+        j = a[0] % (i + 1);
+      }
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  }
+
+  function sortHand(hand, trump) {
+    const suitOrder = { "♠": 0, "♥": 1, "♣": 2, "♦": 3 };
+    return hand.slice().sort((a, b) => {
+      const aT = a.s === trump ? -1 : suitOrder[a.s];
+      const bT = b.s === trump ? -1 : suitOrder[b.s];
+      if (aT !== bT) return aT - bT;
+      return RVAL[b.r] - RVAL[a.r];
+    });
+  }
+
+  function suitLabel(s) {
+    if (!SUIT_NAMES[s]) return s || "";
+    return tr(SUIT_NAMES[s].fa, SUIT_NAMES[s].en) + " " + s;
+  }
+
+  function isLegalCard(hand, card, trick, leadSuit) {
+    if (!trick.length || !leadSuit) return true;
+    const hasLead = hand.some(c => c.s === leadSuit);
+    if (!hasLead) return true;
+    return card.s === leadSuit;
+  }
+
+  function determineTrickWinner(trick, trump, leadSuit) {
+    let best = trick[0];
+    for (let i = 1; i < trick.length; i++) {
+      const t = trick[i];
+      const bestIsTrump = best.card.s === trump;
+      const tIsTrump = t.card.s === trump;
+      if (tIsTrump && !bestIsTrump) best = t;
+      else if (tIsTrump && bestIsTrump && RVAL[t.card.r] > RVAL[best.card.r]) best = t;
+      else if (!tIsTrump && !bestIsTrump && t.card.s === leadSuit && best.card.s === leadSuit && RVAL[t.card.r] > RVAL[best.card.r]) best = t;
+    }
+    return best;
+  }
+
+  function pickBotTrump(fiveCards) {
+    const scores = { "♠": 0, "♥": 0, "♦": 0, "♣": 0 };
+    fiveCards.forEach(c => { scores[c.s] += RVAL[c.r] + 5; });
+    return SUITS.reduce((best, s) => (scores[s] > scores[best] ? s : best), "♠");
+  }
+
+  function pickBotCard(st, pIdx) {
+    const p = st.players[pIdx];
+    const hand = st.hands[p.userId] || [];
+    const legal = hand.map((c, idx) => ({ c, idx })).filter(x => isLegalCard(hand, x.c, st.trick, st.leadSuit));
+    if (!legal.length) return 0;
+
+    if (st.trick.length === 0) {
+      // Lead highest non-trump ace/high card or highest card
+      const sorted = legal.slice().sort((a, b) => {
+        const aT = a.c.s === st.trump ? 1 : 0;
+        const bT = b.c.s === st.trump ? 1 : 0;
+        if (aT !== bT) return aT - bT;
+        return RVAL[b.c.r] - RVAL[a.c.r];
+      });
+      return sorted[0].idx;
+    }
+
+    const curWinner = determineTrickWinner(st.trick, st.trump, st.leadSuit);
+    const partnerWinning = (curWinner.seatIdx % 2) === (pIdx % 2);
+    if (partnerWinning) {
+      // Discard lowest non-trump card
+      const low = legal.slice().sort((a, b) => {
+        const aT = a.c.s === st.trump ? 1 : 0;
+        const bT = b.c.s === st.trump ? 1 : 0;
+        if (aT !== bT) return aT - bT;
+        return RVAL[a.c.r] - RVAL[b.c.r];
+      });
+      return low[0].idx;
+    }
+
+    // Try to win with lowest winning card
+    const winning = legal.filter(x => {
+      const testTrick = st.trick.concat([{ seatIdx: pIdx, card: x.c }]);
+      return determineTrickWinner(testTrick, st.trump, st.leadSuit).seatIdx === pIdx;
+    });
+    if (winning.length) {
+      winning.sort((a, b) => RVAL[a.c.r] - RVAL[b.c.r]);
+      return winning[0].idx;
+    }
+    legal.sort((a, b) => RVAL[a.c.r] - RVAL[b.c.r]);
+    return legal[0].idx;
+  }
+
+  function pushState(st) {
+    lastState = st;
+    if (typeof broadcastCb === "function") broadcastCb(st);
+    else window.LostSoundGames?.sendChannelEvent?.("game_state", { state: st });
+    render(st);
+  }
+
+  function dealNewRound(players, hakemIdx, matchScores, roundNum) {
+    const deck = shuffledDeck();
+    const hands = {};
+    // Deal 5 cards to Hakem first for trump selection
+    players.forEach(p => { hands[p.userId] = []; });
+    for (let i = 0; i < 5; i++) hands[players[hakemIdx].userId].push(deck.pop());
+    return {
+      game: "hokm",
+      phase: "pick_trump",
+      roundNum: roundNum || 1,
+      players,
+      hakemIdx,
+      turnIdx: hakemIdx,
+      trump: null,
+      deck,
+      hands,
+      leadSuit: null,
+      trick: [],
+      tricksWon: [0, 0],
+      matchScores: matchScores || [0, 0],
+      lastNote: tr(`حاکم (${players[hakemIdx].name}) در حال انتخاب حکم است...`, `Hakem (${players[hakemIdx].name}) is picking trump...`),
+      roundWinnerBanner: null,
+      matchWinner: null
+    };
+  }
+
+  function setTrump(suit) {
+    if (!lastState || lastState.phase !== "pick_trump") return;
+    if (!SUITS.includes(suit)) return;
+    const st = lastState;
+    st.trump = suit;
+    // Deal remaining cards so every player has 13 cards
+    st.players.forEach(p => {
+      while (st.hands[p.userId].length < 13 && st.deck.length > 0) {
+        st.hands[p.userId].push(st.deck.pop());
+      }
+      st.hands[p.userId] = sortHand(st.hands[p.userId], suit);
+    });
+    st.deck = [];
+    st.phase = "playing";
+    st.turnIdx = st.hakemIdx;
+    st.leadSuit = null;
+    st.trick = [];
+    st.lastNote = tr(`حکم اعلام شد: ${suitLabel(suit)}`, `Trump declared: ${suitLabel(suit)}`);
+    pushState(st);
+  }
+
+  function playCard(pIdx, cardIdx) {
+    if (!lastState || lastState.phase !== "playing" || lastState.trick.length >= 4) return;
+    const st = lastState;
+    if (st.turnIdx !== pIdx) return;
+    const p = st.players[pIdx];
+    const hand = st.hands[p.userId] || [];
+    const card = hand[cardIdx];
+    if (!card) return;
+    if (!isLegalCard(hand, card, st.trick, st.leadSuit)) {
+      if (typeof window.toast === "function") {
+        window.toast(tr("باید از خال زمینه بازی کنید!", "You must follow the lead suit!"));
+      }
+      return;
+    }
+
+    hand.splice(cardIdx, 1);
+    if (st.trick.length === 0) st.leadSuit = card.s;
+    st.trick.push({ seatIdx: pIdx, userId: p.userId, name: p.name, card });
+
+    if (st.trick.length < 4) {
+      st.turnIdx = (st.turnIdx + 1) % 4;
+      pushState(st);
+      return;
+    }
+
+    // All 4 cards played — resolve trick
+    const winObj = determineTrickWinner(st.trick, st.trump, st.leadSuit);
+    const winTeam = winObj.seatIdx % 2;
+    st.tricksWon[winTeam] += 1;
+    st.phase = "trick_pause";
+    st.lastNote = tr(`${winObj.name} این دست را برد!`, `${winObj.name} won this trick!`);
+    pushState(st);
+
+    if (amHost()) {
+      clearTimers();
+      trickPauseTimer = setTimeout(() => {
+        if (!lastState) return;
+        const s = lastState;
+        s.trick = [];
+        s.leadSuit = null;
+        if (s.tricksWon[0] >= 7 || s.tricksWon[1] >= 7) {
+          const rWinTeam = s.tricksWon[0] >= 7 ? 0 : 1;
+          const loserTricks = s.tricksWon[1 - rWinTeam];
+          const hakemTeam = s.hakemIdx % 2;
+          let pts = 1;
+          let reason = tr("برد دور (+۱ امتیاز)", "Round Win (+1 pt)");
+          if (loserTricks === 0) {
+            if (rWinTeam !== hakemTeam) {
+              pts = 3;
+              reason = tr("حاکم کُتی! (+۳ امتیاز)", "Hakem Koti! (+3 pts)");
+            } else {
+              pts = 2;
+              reason = tr("کُت! (+۲ امتیاز)", "Kot! (+2 pts)");
+            }
+          }
+          s.matchScores[rWinTeam] += pts;
+          if (rWinTeam !== hakemTeam) {
+            s.hakemIdx = (s.hakemIdx + 1) % 4;
+          }
+          const winLabel = rWinTeam === 0 ? tr("تیم ما", "Our Team") : tr("تیم حریف", "Opponents");
+          if (s.matchScores[rWinTeam] >= 7) {
+            s.phase = "match_end";
+            s.matchWinner = winLabel;
+            s.lastNote = tr(`${winLabel} برنده کل بازی حکم شد! 🏆`, `${winLabel} won the Hokm match! 🏆`);
+          } else {
+            s.phase = "round_end";
+            s.roundWinnerBanner = `${winLabel} • ${reason}`;
+            s.lastNote = s.roundWinnerBanner;
+          }
+          pushState(s);
+        } else {
+          s.phase = "playing";
+          s.turnIdx = winObj.seatIdx;
+          pushState(s);
+        }
+      }, 1250);
+    }
+  }
+
+  function scheduleBot(st) {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    if (!amHost() || !st) return;
+    if (st.phase === "pick_trump") {
+      const hakem = st.players[st.hakemIdx];
+      if (hakem?.isBot) {
+        botTimer = setTimeout(() => {
+          setTrump(pickBotTrump(st.hands[hakem.userId] || []));
+        }, 1100);
+      }
+      return;
+    }
+    if (st.phase === "playing") {
+      const cur = st.players[st.turnIdx];
+      if (cur?.isBot) {
+        botTimer = setTimeout(() => {
+          playCard(st.turnIdx, pickBotCard(st, st.turnIdx));
+        }, 950);
+      }
+    }
+  }
+
+  function hokmCardHTML(c, extraCls = "") {
+    return `<div class="lg-hk-card ${c.red ? "red" : ""} ${extraCls}"><b>${c.r}</b><span>${c.s}</span></div>`;
+  }
+
+  function render(st) {
+    const body = document.getElementById("lgBody");
+    if (!body || !st) return;
+    lastState = st;
+
+    const myId = getMyId();
+    const myIdxRaw = st.players.findIndex(p => String(p.userId) === myId);
+    const myIdx = myIdxRaw >= 0 ? myIdxRaw : 0;
+    const isMyTurn = st.phase === "playing" && st.turnIdx === myIdx;
+    const amHakem = st.hakemIdx === myIdx;
+    const myHand = st.hands[st.players[myIdx].userId] || [];
+
+    const seatAt = (offset) => {
+      const idx = (myIdx + offset) % 4;
+      const p = st.players[idx];
+      const isH = idx === st.hakemIdx;
+      const isAct = (st.phase === "playing" || st.phase === "pick_trump") && st.turnIdx === idx;
+      return `
+        <div class="lg-hk-seat pos-${offset} ${isAct ? "active" : ""}">
+          ${isH ? `<span class="lg-hk-hakem-tag">${tr("حاکم", "Hakem")}</span>` : ""}
+          <div class="lg-hk-av">${esc((p.name || "P")[0].toUpperCase())}</div>
+          <span class="lg-hk-name">${esc(p.name)}</span>
+        </div>`;
+    };
+
+    const trickHTML = st.trick.map(t => {
+      const rel = (t.seatIdx - myIdx + 4) % 4;
+      return `<div class="lg-hk-played pos-${rel}">${hokmCardHTML(t.card, "glow")}</div>`;
+    }).join("");
+
+    const trumpPickerHTML = (st.phase === "pick_trump" && amHakem) ? `
+      <div class="lg-hk-trump-modal">
+        <h4>${tr("خال حکم را انتخاب کنید", "Choose the Trump Suit")}</h4>
+        <div class="lg-hk-trump-btns">
+          ${SUITS.map(s => `<button type="button" class="lg-hk-suit-btn ${s === "♥" || s === "♦" ? "red" : ""}" onclick="LostSoundHokm.pickTrump('${s}')"><span>${s}</span><small>${tr(SUIT_NAMES[s].fa, SUIT_NAMES[s].en)}</small></button>`).join("")}
+        </div>
+      </div>` : "";
+
+    const roundEndHTML = (st.phase === "round_end") ? `
+      <div class="lg-hk-modal">
+        <h3>${esc(st.roundWinnerBanner || "")}</h3>
+        <p>${tr("امتیاز بازی:", "Match Score:")} ${st.matchScores[0]} - ${st.matchScores[1]}</p>
+        ${amHost() ? `<button type="button" class="lg-btn primary" onclick="LostSoundHokm.nextRound()">${tr("دور بعدی", "Next Round")}</button>` : `<small>${tr("منتظر میزبان...", "Waiting for host...")}</small>`}
+      </div>` : "";
+
+    const matchEndHTML = (st.phase === "match_end") ? `
+      <div class="lg-hk-modal">
+        <h3>🏆 ${esc(st.matchWinner || "")}</h3>
+        <p>${tr("برنده نهایی بازی حکم شد!", "Won the Hokm match!")} (${st.matchScores[0]} - ${st.matchScores[1]})</p>
+        ${amHost() ? `<button type="button" class="lg-btn primary" onclick="LostSoundHokm.restart()">${tr("بازی جدید", "New Match")}</button>` : ""}
+      </div>` : "";
+
+    const fanHTML = myHand.map((c, idx) => {
+      const legal = isMyTurn && isLegalCard(myHand, c, st.trick, st.leadSuit);
+      const cls = isMyTurn ? (legal ? "playable" : "dimmed") : "";
+      return `<button type="button" class="lg-hk-fan-btn ${cls}" ${!isMyTurn ? "disabled" : ""} onclick="LostSoundHokm.play(${myIdx}, ${idx})">${hokmCardHTML(c)}</button>`;
+    }).join("");
+
+    body.innerHTML = `
+      <div class="lg-hk-wrap">
+        <div class="lg-hk-scoreboard">
+          <div class="lg-hk-team"><span>${tr("تیم ما", "Our Team")}</span><b>${st.matchScores[0]}</b><small>${tr("دست:", "Tricks:")} ${st.tricksWon[0]}/7</small></div>
+          <div class="lg-hk-mid-score">
+            <div class="lg-hk-round">${tr("دور", "Round")} ${st.roundNum} • ${tr("تا ۷ امتیاز", "to 7 pts")}</div>
+            <div class="lg-hk-trump-pill">${st.trump ? `${tr("حکم:", "Trump:")} <b>${suitLabel(st.trump)}</b>` : tr("در حال تعیین حکم", "Picking trump...")}</div>
+          </div>
+          <div class="lg-hk-team"><span>${tr("تیم حریف", "Opponents")}</span><b>${st.matchScores[1]}</b><small>${tr("دست:", "Tricks:")} ${st.tricksWon[1]}/7</small></div>
+        </div>
+
+        <div class="lg-hk-table">
+          <div class="lg-hk-ornament"></div>
+          ${seatAt(2)}
+          ${seatAt(1)}
+          ${seatAt(3)}
+          <div class="lg-hk-center">${trickHTML}</div>
+          ${seatAt(0)}
+          ${trumpPickerHTML}
+          ${roundEndHTML}
+          ${matchEndHTML}
+        </div>
+
+        <div class="lg-hk-turn-row">
+          <span class="lg-hk-turn-pill ${isMyTurn ? "mine" : ""}">
+            ${isMyTurn ? tr("نوبت توست — یک کارت بازی کن", "Your turn — play a card") : esc(st.lastNote || "")}
+          </span>
+          ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان", "End")}</button>` : ""}
+        </div>
+
+        <div class="lg-hk-hand">${fanHTML}</div>
+      </div>`;
+
+    scheduleBot(st);
+  }
+
+  function buildPlayers(stagePlayers) {
+    const out = stagePlayers.slice(0, 4).map((p, i) => ({
+      userId: String(p.user_id || `hk-p-${i}`),
+      name: p.display_name || p.name || `Player ${i + 1}`,
+      isBot: false
+    }));
+    let b = 1;
+    while (out.length < 4) {
+      out.push({ userId: `hk-bot-${b}`, name: `Bot ${b}`, isBot: true });
+      b++;
+    }
+    return out;
+  }
+
+  window.LostSoundHokm = {
+    startFromStage(stagePlayers, includeBots, cb) {
+      broadcastCb = cb || null;
+      const players = buildPlayers(stagePlayers);
+      const hakemIdx = Math.floor(Math.random() * 4);
+      pushState(dealNewRound(players, hakemIdx, [0, 0], 1));
+    },
+    receiveRemoteState(st) {
+      if (!st || st.game !== "hokm") return;
+      render(st);
+    },
+    pickTrump(suit) { setTrump(suit); },
+    play(pIdx, cardIdx) { playCard(pIdx, cardIdx); },
+    nextRound() {
+      if (!lastState || !amHost()) return;
+      pushState(dealNewRound(lastState.players, lastState.hakemIdx, lastState.matchScores, lastState.roundNum + 1));
+    },
+    restart() {
+      if (!lastState || !amHost()) return;
+      pushState(dealNewRound(lastState.players, Math.floor(Math.random() * 4), [0, 0], 1));
+    },
+    cleanup() {
+      clearTimers();
+      lastState = null;
+    }
+  };
+})();
 
 /* ==========================================================================
    POKER CASINO ENGINE v11
