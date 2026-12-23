@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v11
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v12 (UNIFIED TOKENS + READY FIX)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -215,6 +215,22 @@
       try {
         await window.supabaseClient.rpc("apply_game_token_delta", {
           p_delta: add, p_reason: reason || "live_game"
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function setMyTokenBalance(nextVal, reason) {
+    const target = Math.max(0, Math.round(Number(nextVal) || 0));
+    const current = getMyTokenBalance();
+    const delta = target - current;
+    myTokens = target;
+    localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
+    updateTokenPillUI();
+    if (delta !== 0 && window.currentUser && window.supabaseClient) {
+      try {
+        await window.supabaseClient.rpc("apply_game_token_delta", {
+          p_delta: delta, p_reason: reason || "live_game_sync"
         });
       } catch (e) {}
     }
@@ -858,6 +874,8 @@
     tr,
     getLang,
     getGameTitle,
+    getMyTokenBalance,
+    setMyTokenBalance,
     awardTokensForPlay,
     sendChannelEvent,
     toggleSoloBotMode: () => { soloBotMode = !soloBotMode; renderMenu(); },
@@ -879,7 +897,7 @@
   "use strict";
 
   const TURN_SECONDS = 120;
-  const READY_SECONDS = 120;
+  const READY_SECONDS = 60;
 
   const BOT_AVATARS = [
     `<svg viewBox="0 0 64 64" class="lg-bot-svg"><rect width="64" height="64" rx="32" fill="#0f172a"/><circle cx="32" cy="24" r="11" fill="#e2c7a8"/><path d="M14 58c2-12 10-18 18-18s16 6 18 18" fill="#3b82f6"/><path d="M21 20c2-7 19-8 22 1-4-3-17-3-22-1z" fill="#111827"/></svg>`,
@@ -1427,8 +1445,22 @@
     return advancePokerTurn(state);
   }
 
+  function syncMyChipsToUnifiedWallet(state) {
+    if (!state || !Array.isArray(state.players)) return;
+    const myId = getMyId();
+    const me = state.players.find(p => !p.isBot && myId && String(p.userId) === myId)
+      || state.players.find(p => !p.isBot);
+    if (me && window.LostSoundGames?.setMyTokenBalance) {
+      const curWallet = window.LostSoundGames.getMyTokenBalance();
+      if (curWallet !== me.chips) {
+        window.LostSoundGames.setMyTokenBalance(me.chips, "poker_sync");
+      }
+    }
+  }
+
   function pushPokerState(nextState) {
     lastPokerStateRef = nextState;
+    syncMyChipsToUnifiedWallet(nextState);
     window.dispatchEvent(new CustomEvent("ls-poker-broadcast", { detail: nextState }));
     syncPokerDOM(nextState);
   }
@@ -1764,10 +1796,10 @@
         playCardSound("win");
         state.winnerBanner.winnerIds.forEach(wid => playWinnerChipsAnimation(wid));
 
-        // Credit real game tokens to the current user if they won this hand
+        // Notify user if they won this hand (wallet already synced via syncMyChipsToUnifiedWallet)
         if (myId && state.winnerBanner.winnerIds.includes(myId) && !paidHandIds.has(state.handId)) {
           paidHandIds.add(state.handId);
-          window.LostSoundGames?.awardTokensForPlay?.(state.winnerBanner.amount, "poker_win");
+          syncMyChipsToUnifiedWallet(state);
           if (typeof window.toast === "function") {
             window.toast(tr(`بردید! +${fmtChips(state.winnerBanner.amount)} سکه اضافه شد`, `You won! +${fmtChips(state.winnerBanner.amount)} coins added`));
           }
@@ -1776,7 +1808,8 @@
 
       if (sdBar) {
         const readyIds = state.readyIds || [];
-        const amReady = myId && readyIds.includes(myId);
+        const mySeatId = myPlayer ? String(myPlayer.userId) : myId;
+        const amReady = mySeatId && readyIds.includes(mySeatId);
         const rem = Math.max(0, Math.ceil(((state.readyDeadline || now) - now) / 1000));
         sdBar.style.display = "flex";
         sdBar.innerHTML = `
@@ -1827,13 +1860,15 @@
     const deck = shuffleDeckCrypto();
     const players = stagePlayers.map((p, i) => {
       const uid = String(p.user_id || p.userId || `p-${i}`);
-      const chips = existingChipsMap?.[uid] ?? 2000;
+      const realWallet = (window.LostSoundGames?.getMyTokenBalance ? window.LostSoundGames.getMyTokenBalance() : 2000);
+      const isMe = (getMyId() && String(getMyId()) === uid) || (!getMyId() && i === 0);
+      const chips = isMe ? realWallet : (existingChipsMap?.[uid] ?? 2000);
       return {
         userId: uid,
         name: p.display_name || p.name || `Player ${i + 1}`,
         avatar: p.avatar_url || p.avatar || findParticipantAvatar(uid),
         isBot: false,
-        chips: chips > 0 ? chips : 2000,
+        chips: Math.max(0, chips),
         roundBet: 0,
         folded: false,
         allIn: false,
@@ -1959,8 +1994,10 @@
       pushPokerState(applyPokerActionToState(lastPokerStateRef, lastPokerStateRef.turnIdx, payload.action, payload.raiseAdd));
     },
     markReady() {
-      const myId = getMyId();
-      if (!myId || !lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
+      if (!lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
+      const fallbackMe = lastPokerStateRef.players.find(p => !p.isBot);
+      const myId = getMyId() || (fallbackMe ? String(fallbackMe.userId) : "");
+      if (!myId) return;
       if (amHost()) {
         this.handleRemoteReady(myId);
       } else {
@@ -1970,8 +2007,14 @@
     handleRemoteReady(userId) {
       if (!amHost() || !lastPokerStateRef || lastPokerStateRef.phase !== "showdown") return;
       if (!Array.isArray(lastPokerStateRef.readyIds)) lastPokerStateRef.readyIds = [];
-      if (!lastPokerStateRef.readyIds.includes(String(userId))) {
-        lastPokerStateRef.readyIds.push(String(userId));
+      const uid = String(userId);
+      if (!lastPokerStateRef.readyIds.includes(uid)) {
+        lastPokerStateRef.readyIds.push(uid);
+      }
+      const realPlayers = lastPokerStateRef.players.filter(p => !p.isBot);
+      if (realPlayers.length <= 1 || realPlayers.every(p => lastPokerStateRef.readyIds.includes(String(p.userId)))) {
+        startNextHandFromReady(lastPokerStateRef);
+        return;
       }
       pushPokerState(lastPokerStateRef);
       checkReadyStartNextHand(lastPokerStateRef);
