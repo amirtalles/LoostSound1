@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v15 (HOST-AUTH SYNC + INVITE + SPECTATE + CHAT SUGGEST + TALLES STUDIO LOADER + MOBILE POKER + STEP MENSCH + CLEAR HOKM)
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v16 (KHATAM THEME + CHESS + BACKGAMMON + LEAVE CONFIRM + FIXED INVITE/HOST + HOKM ACE DEAL + ROLLING DICE + RESPONSIVE)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -89,6 +89,8 @@
       poker_v7: tr("پوکر", "Poker"),
       hokm: tr("حکم", "Hokm"),
       mensch: tr("منچ", "Mensch (Ludo)"),
+      chess: tr("شطرنج", "Chess"),
+      backgammon: tr("تخته نرد", "Backgammon"),
       mafia: tr("مافیا", "Mafia")
     };
     return map[type] || tr("لایو گیم", "Live Games");
@@ -103,6 +105,8 @@
     mafia: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 11h16l-2-5H6l-2 5z" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 11h20" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="16" r="2.2" stroke="#e4e4e7" stroke-width="1.6"/><circle cx="15" cy="16" r="2.2" stroke="#e4e4e7" stroke-width="1.6"/><line x1="11.2" y1="16" x2="12.8" y2="16" stroke="#e4e4e7" stroke-width="1.6"/></svg>`,
     mic: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
     bot: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><line x1="12" y1="4" x2="12" y2="8"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><line x1="9" y1="17" x2="15" y2="17"/></svg>`,
+    chess: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 20h6M8 17h8l-1-5 2-2-2-3-3 1-2-3-2 3-1 3 2 1-1 5z" fill="rgba(251,191,36,0.22)" stroke="#fde68a" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+    backgammon: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="rgba(180,83,9,0.28)" stroke="#f59e0b" stroke-width="1.7"/><line x1="12" y1="4" x2="12" y2="20" stroke="#fde68a" stroke-width="1.5"/><path d="M6 4l1.5 6L9 4M15 4l1.5 6L18 4M6 20l1.5-6L9 20M15 20l1.5-6L18 20" fill="rgba(253,230,138,0.55)"/></svg>`,
     close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
   };
 
@@ -124,9 +128,58 @@
 
   function isRoomHost() {
     const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
-    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
-    if (!hostId) return true;
-    return Boolean(uid && uid === hostId);
+    const room = window.currentLiveRoom || {};
+    const hostId = String(room.host_user_id || room.host_id || room.created_by || room.owner_id || "");
+    if (!uid) return false;
+    if (!hostId) {
+      // Only treat as host in completely offline/standalone mode without a room object
+      return !room.id;
+    }
+    return uid === hostId;
+  }
+
+  function showConfirmLeaveModal(onConfirm) {
+    document.getElementById("lgConfirmLeave")?.remove();
+    const m = document.createElement("div");
+    m.id = "lgConfirmLeave";
+    m.className = "lg-confirm-overlay";
+    m.innerHTML = `
+      <div class="lg-confirm-card" style="direction:${getLang() === "en" ? "ltr" : "rtl"};">
+        <div class="lg-confirm-icon">⚠️</div>
+        <h3>${tr("خروج از بازی", "Leave Game")}</h3>
+        <p>${tr("آیا مطمئن هستید بازی را ترک می‌کنید؟", "Are you sure you want to leave the game?")}</p>
+        <div class="lg-confirm-btns">
+          <button type="button" class="lg-btn danger" id="lgConfirmYes">${tr("بله", "Yes")}</button>
+          <button type="button" class="lg-btn primary" id="lgConfirmNo">${tr("خیر", "No")}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+    m.querySelector("#lgConfirmNo").onclick = () => m.remove();
+    m.querySelector("#lgConfirmYes").onclick = () => {
+      m.remove();
+      if (typeof onConfirm === "function") onConfirm();
+    };
+  }
+
+  function openRoomTextChat() {
+    const ov = document.getElementById("lgOverlay");
+    if (ov) ov.classList.remove("open");
+    const chatInput = document.querySelector("#liveRoomChatInput, .live-chat-input, [data-live-chat-input]");
+    if (chatInput) {
+      try { chatInput.focus(); chatInput.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    } else {
+      notify(tr("چت متنی روم لایو فعال است.", "Live room text chat is active."));
+    }
+  }
+
+  function toggleRoomVoiceChat() {
+    const micBtn = document.getElementById("liveMicToggleBtn");
+    if (micBtn) {
+      micBtn.click();
+      return;
+    }
+    window.LostSoundPoker?.toggleMic?.();
   }
 
   function findRealAvatar(userId) {
@@ -584,12 +637,15 @@
 
   function amOnStageStrict() {
     const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
-    const hostId = window.currentLiveRoom?.host_user_id ? String(window.currentLiveRoom.host_user_id) : "";
+    const room = window.currentLiveRoom || {};
+    const hostId = String(room.host_user_id || room.host_id || room.created_by || "");
     if (uid && hostId && uid === hostId) return true;
     const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
     const me = list.find(p => String(p.user_id) === uid);
-    if (me) return me.role === "host" || me.role === "speaker" || Boolean(me.is_speaker);
-    // Fallback check DOM speaker cards
+    if (me && (me.role === "host" || me.role === "speaker" || Boolean(me.is_speaker) || Boolean(me.on_stage))) {
+      return true;
+    }
+    // Always fall back to DOM speaker grid cards even if participant record has a different field name
     if (uid && document.querySelector(`#liveRoomSpeakersGrid [data-live-speaker-card="${uid}"], #liveRoomSpeakersGrid [data-live-user-cell="${uid}"]`)) {
       return true;
     }
@@ -663,7 +719,10 @@
         }
       })
       .on("broadcast", { event: "game_invite" }, ({ payload }) => {
-        if (payload && amOnStageStrict() && !isRoomHost()) {
+        if (!payload) return;
+        const myId = window.currentUser?.id ? String(window.currentUser.id) : "";
+        if (payload.hostId && myId && String(payload.hostId) === myId) return;
+        if (amOnStageStrict() || !payload.stageOnly) {
           showStageInvitePopup(payload);
         }
       })
@@ -714,7 +773,23 @@
             : tr("درخواست ورود شما رد شد.", "Your join request was declined."));
         }
       })
-      .subscribe();
+      .on("broadcast", { event: "chess_action_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundChess?.handleRemoteAction) {
+          window.LostSoundChess.handleRemoteAction(payload);
+        }
+      })
+      .on("broadcast", { event: "backgammon_action_req" }, ({ payload }) => {
+        if (payload && isRoomHost() && window.LostSoundBackgammon?.handleRemoteAction) {
+          window.LostSoundBackgammon.handleRemoteAction(payload);
+        }
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED" && !isRoomHost()) {
+          setTimeout(() => {
+            sendChannelEvent("game_sync_req", { userId: window.currentUser?.id ? String(window.currentUser.id) : "" });
+          }, 250);
+        }
+      });
     gameChannel.__lsRoomId = roomId;
   }
 
@@ -809,6 +884,16 @@
           <h4>${getGameTitle("mensch")}</h4>
           <p>${tr("۲ تا ۴ نفره • تاس و خانه امن", "2–4 Players • Dice & Safe Zones")}</p>
         </div>
+        <div class="lg-mode-card chess" onclick="LostSoundGames.startGame('chess')">
+          <div class="lg-mode-icon">${ICONS.chess}</div>
+          <h4>${getGameTitle("chess")}</h4>
+          <p>${tr("۲ نفره • قوانین کامل و کیش/مات", "2 Players • Full Rules & Timer")}</p>
+        </div>
+        <div class="lg-mode-card backgammon" onclick="LostSoundGames.startGame('backgammon')">
+          <div class="lg-mode-icon">${ICONS.backgammon}</div>
+          <h4>${getGameTitle("backgammon")}</h4>
+          <p>${tr("۲ نفره • تاس جفت و دابل ×۲", "2 Players • Dice & Doubling Cube")}</p>
+        </div>
         <div class="lg-mode-card mafia mafia-soon" onclick="LostSoundGames.showMafiaSoon()">
           <span class="lg-soon-badge">${tr("به زودی", "Coming Soon")}</span>
           <div class="lg-mode-icon">${ICONS.mafia}</div>
@@ -851,9 +936,17 @@
       currentMatchId = `m-${Date.now()}-${randomInt(99999)}`;
       hostStateSeq = 0;
 
-      // Send invite popup to other members on stage
+      // Send invite popup to other members on stage with explicit hostId + reliable resend
       const hostName = window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || tr("میزبان", "Host");
-      sendChannelEvent("game_invite", { game: type, hostName, matchId: currentMatchId });
+      const invitePayload = {
+        game: type,
+        hostName,
+        hostId: window.currentUser?.id ? String(window.currentUser.id) : "",
+        matchId: currentMatchId,
+        stageOnly: true
+      };
+      sendChannelEvent("game_invite", invitePayload);
+      setTimeout(() => sendChannelEvent("game_invite", invitePayload), 950);
 
       const launch = () => {
         if (type === "poker") {
@@ -884,6 +977,26 @@
             refreshHeaderI18n();
           });
           awardTokensForPlay(25, "mensch_start");
+        } else if (type === "chess") {
+          if (!window.LostSoundChess) return notify(tr("موتور شطرنج در دسترس نیست.", "Chess engine unavailable."));
+          window.LostSoundChess.startFromStage(stage, useBots, (st) => {
+            const stamped = stampState(st);
+            activeGameState = stamped;
+            setLiveGameBadgeVisible(getGameTitle("chess"));
+            sendChannelEvent("game_state", { state: stamped });
+            refreshHeaderI18n();
+          });
+          awardTokensForPlay(25, "chess_start");
+        } else if (type === "backgammon") {
+          if (!window.LostSoundBackgammon) return notify(tr("موتور تخته نرد در دسترس نیست.", "Backgammon engine unavailable."));
+          window.LostSoundBackgammon.startFromStage(stage, useBots, (st) => {
+            const stamped = stampState(st);
+            activeGameState = stamped;
+            setLiveGameBadgeVisible(getGameTitle("backgammon"));
+            sendChannelEvent("game_state", { state: stamped });
+            refreshHeaderI18n();
+          });
+          awardTokensForPlay(25, "backgammon_start");
         }
       };
 
@@ -969,6 +1082,14 @@
       }
       if (s.game === "mensch" && window.LostSoundMensch) {
         window.LostSoundMensch.receiveRemoteState(s);
+        return;
+      }
+      if (s.game === "chess" && window.LostSoundChess) {
+        window.LostSoundChess.receiveRemoteState(s);
+        return;
+      }
+      if (s.game === "backgammon" && window.LostSoundBackgammon) {
+        window.LostSoundBackgammon.receiveRemoteState(s);
         return;
       }
 
@@ -1086,12 +1207,22 @@
     window.LostSoundPoker?.cleanup?.();
     window.LostSoundHokm?.cleanup?.();
     window.LostSoundMensch?.cleanup?.();
+    window.LostSoundChess?.cleanup?.();
+    window.LostSoundBackgammon?.cleanup?.();
   }
 
-  function endGame() {
+  function forceEndGame() {
     cleanupAllGames();
     broadcastState(null);
     renderMenu();
+  }
+
+  function endGame() {
+    if (activeGameState) {
+      showConfirmLeaveModal(forceEndGame);
+    } else {
+      forceEndGame();
+    }
   }
 
   function openMenu() {
@@ -1104,13 +1235,21 @@
     else renderMenu();
   }
 
-  function closeOverlay() {
+  function forceCloseOverlay() {
     cleanupAllGames();
     activeGameState = null;
     setLiveGameBadgeVisible(null);
     const body = document.getElementById("lgBody");
     if (body) body.innerHTML = "";
     document.getElementById("lgOverlay")?.classList.remove("open");
+  }
+
+  function closeOverlay() {
+    if (activeGameState) {
+      showConfirmLeaveModal(forceCloseOverlay);
+    } else {
+      forceCloseOverlay();
+    }
   }
 
   function injectGameButtonInLiveRoom() {
@@ -1223,6 +1362,9 @@
     refreshHeaderI18n,
     findRealAvatar,
     isUserMuted,
+    openRoomTextChat,
+    toggleRoomVoiceChat,
+    showConfirmLeaveModal,
     spectateActiveGame: () => { spectateOnly = true; if (activeGameState) { showTallesLoader(activeGameState.game, () => { sendChannelEvent('game_sync_req', { userId: window.currentUser?.id ? String(window.currentUser.id) : '' }); renderActiveGame(); }); } },
     showMafiaSoon: () => notify(tr('بازی مافیا به زودی فعال می‌شود.', 'Mafia game is coming soon!')),
     isRoomHost,
@@ -1471,6 +1613,25 @@
     if (!isBotCall && !cur.isBot && myId && String(cur.userId) !== myId && !amHost()) return;
 
     const die = cryptoDie();
+    lastState.diceRolling = true;
+    pushState(lastState);
+    setTimeout(() => {
+      if (!lastState) return;
+      lastState.diceRolling = false;
+      lastState.dice = die;
+      const movesAfter = getMovableIndices(cur, die);
+      if (movesAfter.length === 0) {
+        lastState.lastNote = tr(`${cur.name} تاس ${die} آورد — حرکتی ندارد!`, `${cur.name} rolled ${die} — no moves!`);
+        lastState.awaitingMove = false;
+        if (die !== 6) lastState.turnIdx = (lastState.turnIdx + 1) % lastState.players.length;
+        else lastState.lastNote += " " + tr("• جایزه ۶!", "• Bonus 6!");
+      } else {
+        lastState.awaitingMove = true;
+        lastState.lastNote = tr(`${cur.name} تاس ${die} آورد! یکی از مهره‌های درخشان را بزن.`, `${cur.name} rolled ${die}! Tap a glowing piece.`);
+      }
+      pushState(lastState);
+    }, 520);
+    return;
     lastState.dice = die;
     const moves = getMovableIndices(cur, die);
     if (moves.length === 0) {
@@ -1568,7 +1729,7 @@
       <div class="lg-mn-wrap">
         <div class="lg-mn-top-row">
           ${playerCard(0)}
-          <button type="button" class="lg-mn-dice-box ${canRoll ? "can-roll" : ""}" ${!canRoll ? "disabled" : ""} onclick="LostSoundMensch.roll()">
+          <button type="button" class="lg-mn-dice-box ${canRoll ? "can-roll" : ""} ${st.diceRolling ? "rolling" : ""}" ${!canRoll ? "disabled" : ""} onclick="LostSoundMensch.roll()">
             ${renderDiceSVG(st.dice)}
           </button>
           ${playerCard(1)}
@@ -1590,8 +1751,10 @@
         <div class="lg-mn-bot-row">
           ${playerCard(3)}
           <div class="lg-mn-actions">
-            ${canRoll ? `<button type="button" class="lg-btn primary" onclick="LostSoundMensch.roll()">${tr("تاس بریز", "Roll Dice")}</button>` : `<span class="lg-mn-turn-pill">${st.phase === "ended" ? tr("پایان", "Ended") : `${tr("نوبت:", "Turn:")} ${esc(cur?.name || "")}`}</span>`}
-            ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان بازی", "End")}</button>` : ""}
+            ${canRoll ? `<button type="button" class="lg-btn lg-gold-btn" onclick="LostSoundMensch.roll()">🎲 ${tr("تاس بریز", "ROLL DICE")}</button>` : `<span class="lg-mn-turn-pill">${st.phase === "ended" ? tr("پایان", "Ended") : `${tr("نوبت:", "Turn:")} ${esc(cur?.name || "")}`}</span>`}
+            <button type="button" class="lg-btn lg-voice-btn" onclick="LostSoundGames.toggleRoomVoiceChat()" title="Voice">🎙</button>
+            <button type="button" class="lg-btn lg-chat-btn" onclick="LostSoundGames.openRoomTextChat()" title="Chat">💬</button>
+            ${amHost() ? `<button type="button" class="lg-btn danger" onclick="LostSoundGames.endGame()">${tr("پایان", "End")}</button>` : ""}
           </div>
           ${playerCard(2)}
         </div>
@@ -1758,6 +1921,7 @@
   function clearTimers() {
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (trickPauseTimer) { clearTimeout(trickPauseTimer); trickPauseTimer = null; }
+    if (typeof aceDealTimer !== 'undefined' && aceDealTimer) { clearInterval(aceDealTimer); aceDealTimer = null; }
   }
 
   function shuffledDeck() {
@@ -2048,10 +2212,21 @@
         </div>`;
     };
 
-    const trickHTML = st.trick.map(t => {
-      const rel = (t.seatIdx - myIdx + 4) % 4;
-      return `<div class="lg-hk-played pos-${rel}">${hokmCardHTML(t.card, "glow")}</div>`;
-    }).join("");
+    let trickHTML = "";
+    if (st.phase === "ace_deal" && Array.isArray(st.aceCards)) {
+      trickHTML = [0, 1, 2, 3].map(sIdx => {
+        const arr = st.aceCards[sIdx] || [];
+        const top = arr[arr.length - 1];
+        if (!top) return "";
+        const rel = (sIdx - myIdx + 4) % 4;
+        return `<div class="lg-hk-played pos-${rel}">${hokmCardHTML(top, top.r === "A" ? "glow" : "")}</div>`;
+      }).join("");
+    } else {
+      trickHTML = st.trick.map(t => {
+        const rel = (t.seatIdx - myIdx + 4) % 4;
+        return `<div class="lg-hk-played pos-${rel}">${hokmCardHTML(t.card, "glow")}</div>`;
+      }).join("");
+    }
 
     const trumpPickerHTML = (st.phase === "pick_trump" && amHakem) ? `
       <div class="lg-hk-trump-modal">
@@ -2132,12 +2307,71 @@
     return out;
   }
 
+  let aceDealTimer = null;
+
+  function runAceFindingDeal(players, cb) {
+    if (aceDealTimer) { clearInterval(aceDealTimer); aceDealTimer = null; }
+    const deck = shuffledDeck();
+    const dealt = [[], [], [], []];
+    let step = 0;
+
+    const st = {
+      game: "hokm",
+      phase: "ace_deal",
+      roundNum: 1,
+      players,
+      hakemIdx: -1,
+      turnIdx: 0,
+      trump: null,
+      deck: [],
+      hands: {},
+      aceCards: dealt,
+      leadSuit: null,
+      trick: [],
+      tricksWon: [0, 0],
+      matchScores: [0, 0],
+      lastNote: tr("در حال پخش کارت‌ها برای تعیین حاکم (اولین تک/آس)...", "Dealing one by one to find Hakem (first Ace)..."),
+      roundWinnerBanner: null,
+      matchWinner: null
+    };
+    players.forEach(p => { st.hands[p.userId] = []; });
+    pushState(st);
+
+    aceDealTimer = setInterval(() => {
+      const seat = step % 4;
+      const card = deck.pop();
+      if (!card) {
+        clearInterval(aceDealTimer); aceDealTimer = null;
+        pushState(dealNewRound(players, 0, [0, 0], 1));
+        return;
+      }
+      dealt[seat].push(card);
+      st.aceCards = dealt;
+      st.turnIdx = seat;
+      if (card.r === "A") {
+        clearInterval(aceDealTimer); aceDealTimer = null;
+        st.hakemIdx = seat;
+        st.lastNote = tr(`تک افتاد! ${players[seat].name} حاکم شد — در حال پخش ۵ کارت اول...`, `Ace! ${players[seat].name} is Hakem — dealing first 5 cards...`);
+        pushState(st);
+        setTimeout(() => {
+          pushState(dealNewRound(players, seat, [0, 0], 1));
+        }, 1150);
+        return;
+      }
+      step++;
+      pushState(st);
+    }, 340);
+  }
+
   window.LostSoundHokm = {
     startFromStage(stagePlayers, includeBots, cb) {
       broadcastCb = cb || null;
       const players = buildPlayers(stagePlayers);
-      const hakemIdx = Math.floor(Math.random() * 4);
-      pushState(dealNewRound(players, hakemIdx, [0, 0], 1));
+      if (amHost()) {
+        runAceFindingDeal(players, cb);
+      } else {
+        pushState(dealNewRound(players, 0, [0, 0], 1));
+      }
     },
     receiveRemoteState(st) {
       if (!st || st.game !== "hokm") return;
@@ -3355,4 +3589,781 @@
       window.__lsPokerBroadcastFn(ev.detail);
     }
   });
+})();
+
+
+
+/* ==========================================================================
+   CHESS ENGINE v16 (FULL RULES: CHECK/CHECKMATE, CASTLING, EN PASSANT,
+                     PROMOTION, TIMERS, RESIGN/DRAW/UNDO, WALNUT-KHATAM)
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const PIECE_UNICODE = {
+    wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+    bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+  };
+
+  let lastState = null;
+  let selectedSq = null;
+  let legalTargets = [];
+  let timerId = null;
+  let broadcastCb = null;
+
+  const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
+  const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
+  const getMyId = () => (window.currentUser?.id ? String(window.currentUser.id) : "");
+
+  function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function initialBoard() {
+    return [
+      ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+      ["bP","bP","bP","bP","bP","bP","bP","bP"],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ["wP","wP","wP","wP","wP","wP","wP","wP"],
+      ["wR","wN","wB","wQ","wK","wB","wN","wR"]
+    ];
+  }
+
+  function cloneBoard(b) { return b.map(r => r.slice()); }
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  function colorOf(p) { return p ? p[0] : null; }
+
+  function findKing(board, color) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (board[r][c] === color + "K") return [r, c];
+      }
+    }
+    return null;
+  }
+
+  function isSquareAttacked(board, trR, trC, byColor) {
+    // Pawns
+    const pDir = byColor === "w" ? 1 : -1;
+    for (const dc of [-1, 1]) {
+      const r = trR + pDir, c = trC + dc;
+      if (inBounds(r, c) && board[r][c] === byColor + "P") return true;
+    }
+    // Knights
+    const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for (const [dr, dc] of kJumps) {
+      const r = trR + dr, c = trC + dc;
+      if (inBounds(r, c) && board[r][c] === byColor + "N") return true;
+    }
+    // King
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const r = trR + dr, c = trC + dc;
+        if (inBounds(r, c) && board[r][c] === byColor + "K") return true;
+      }
+    }
+    // Sliders: R/Q
+    const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (const [dr, dc] of ortho) {
+      let r = trR + dr, c = trC + dc;
+      while (inBounds(r, c)) {
+        const pc = board[r][c];
+        if (pc) {
+          if (colorOf(pc) === byColor && (pc[1] === "R" || pc[1] === "Q")) return true;
+          break;
+        }
+        r += dr; c += dc;
+      }
+    }
+    // Sliders: B/Q
+    const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+    for (const [dr, dc] of diag) {
+      let r = trR + dr, c = trC + dc;
+      while (inBounds(r, c)) {
+        const pc = board[r][c];
+        if (pc) {
+          if (colorOf(pc) === byColor && (pc[1] === "B" || pc[1] === "Q")) return true;
+          break;
+        }
+        r += dr; c += dc;
+      }
+    }
+    return false;
+  }
+
+  function isInCheck(board, color) {
+    const k = findKing(board, color);
+    if (!k) return false;
+    return isSquareAttacked(board, k[0], k[1], color === "w" ? "b" : "w");
+  }
+
+  function pseudoMoves(st, r, c) {
+    const board = st.board;
+    const p = board[r][c];
+    if (!p) return [];
+    const col = p[0], type = p[1], opp = col === "w" ? "b" : "w";
+    const out = [];
+
+    if (type === "P") {
+      const dir = col === "w" ? -1 : 1;
+      const startRow = col === "w" ? 6 : 1;
+      if (inBounds(r + dir, c) && !board[r + dir][c]) {
+        out.push([r + dir, c]);
+        if (r === startRow && !board[r + 2 * dir][c]) out.push([r + 2 * dir, c]);
+      }
+      for (const dc of [-1, 1]) {
+        const nr = r + dir, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        if (board[nr][nc] && colorOf(board[nr][nc]) === opp) out.push([nr, nc]);
+        if (st.enPassant && st.enPassant[0] === nr && st.enPassant[1] === nc) out.push([nr, nc, "ep"]);
+      }
+    } else if (type === "N") {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && colorOf(board[nr][nc]) !== col) out.push([nr, nc]);
+      }
+    } else if (type === "B" || type === "R" || type === "Q") {
+      const dirs = [];
+      if (type === "B" || type === "Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      if (type === "R" || type === "Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (!board[nr][nc]) out.push([nr, nc]);
+          else { if (colorOf(board[nr][nc]) === opp) out.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+    } else if (type === "K") {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && colorOf(board[nr][nc]) !== col) out.push([nr, nc]);
+        }
+      }
+      // Castling
+      if (!isInCheck(board, col)) {
+        const row = col === "w" ? 7 : 0;
+        if (r === row && c === 4) {
+          if (st.castle[col + "K"] && !board[row][5] && !board[row][6] && !isSquareAttacked(board, row, 5, opp) && !isSquareAttacked(board, row, 6, opp)) {
+            out.push([row, 6, "ck"]);
+          }
+          if (st.castle[col + "Q"] && !board[row][3] && !board[row][2] && !board[row][1] && !isSquareAttacked(board, row, 3, opp) && !isSquareAttacked(board, row, 2, opp)) {
+            out.push([row, 2, "cq"]);
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function applyMoveToBoard(st, fr, fc, trR, trC, flag) {
+    const b = cloneBoard(st.board);
+    const p = b[fr][fc];
+    b[fr][fc] = null;
+    if (flag === "ep") b[fr][trC] = null;
+    if (flag === "ck") { b[trR][5] = b[trR][7]; b[trR][7] = null; }
+    if (flag === "cq") { b[trR][3] = b[trR][0]; b[trR][0] = null; }
+    if (p && p[1] === "P" && (trR === 0 || trR === 7)) b[trR][trC] = p[0] + "Q";
+    else b[trR][trC] = p;
+    return b;
+  }
+
+  function getLegalMoves(st, r, c) {
+    const p = st.board[r][c];
+    if (!p) return [];
+    const col = p[0];
+    return pseudoMoves(st, r, c).filter(([nr, nc, flag]) => {
+      const nb = applyMoveToBoard(st, r, c, nr, nc, flag);
+      return !isInCheck(nb, col);
+    });
+  }
+
+  function hasAnyLegalMove(st, col) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (colorOf(st.board[r][c]) === col && getLegalMoves(st, r, c).length > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  function pushState(st) {
+    lastState = st;
+    if (typeof broadcastCb === "function") broadcastCb(st);
+    else window.LostSoundGames?.sendChannelEvent?.("game_state", { state: st });
+    render(st);
+  }
+
+  function doMove(fr, fc, trR, trC) {
+    if (!lastState || lastState.phase === "ended") return;
+    const moves = getLegalMoves(lastState, fr, fc);
+    const hit = moves.find(m => m[0] === trR && m[1] === trC);
+    if (!hit) return;
+
+    const historySnap = {
+      board: cloneBoard(lastState.board),
+      turn: lastState.turn,
+      castle: { ...lastState.castle },
+      enPassant: lastState.enPassant ? lastState.enPassant.slice() : null,
+      lastMove: lastState.lastMove
+    };
+    lastState.history = (lastState.history || []).slice(-10);
+    lastState.history.push(historySnap);
+
+    const movedPiece = lastState.board[fr][fc];
+    lastState.board = applyMoveToBoard(lastState, fr, fc, trR, trC, hit[2]);
+    lastState.enPassant = (movedPiece[1] === "P" && Math.abs(trR - fr) === 2) ? [(fr + trR) / 2, fc] : null;
+    if (movedPiece === "wK") { lastState.castle.wK = false; lastState.castle.wQ = false; }
+    if (movedPiece === "bK") { lastState.castle.bK = false; lastState.castle.bQ = false; }
+    if (fr === 7 && fc === 0) lastState.castle.wQ = false;
+    if (fr === 7 && fc === 7) lastState.castle.wK = false;
+    if (fr === 0 && fc === 0) lastState.castle.bQ = false;
+    if (fr === 0 && fc === 7) lastState.castle.bK = false;
+
+    lastState.lastMove = [fr, fc, trR, trC];
+    const nextCol = lastState.turn === "w" ? "b" : "w";
+    lastState.turn = nextCol;
+    selectedSq = null;
+    legalTargets = [];
+
+    const check = isInCheck(lastState.board, nextCol);
+    const anyMove = hasAnyLegalMove(lastState, nextCol);
+    if (!anyMove) {
+      lastState.phase = "ended";
+      if (check) {
+        const wName = nextCol === "b" ? lastState.players[0].name : lastState.players[1].name;
+        lastState.winnerText = tr(`کیش و مات! ${wName} برنده شد 👑`, `Checkmate! ${wName} wins 👑`);
+      } else {
+        lastState.winnerText = tr("پات! بازی مساوی شد.", "Stalemate! Draw.");
+      }
+      lastState.lastNote = lastState.winnerText;
+    } else if (check) {
+      lastState.lastNote = tr("کیش!", "Check!");
+    } else {
+      lastState.lastNote = nextCol === "w" ? tr("نوبت سفید", "White's turn") : tr("نوبت سیاه", "Black's turn");
+    }
+
+    pushState(lastState);
+    if (lastState.phase !== "ended" && amHost() && lastState.players[nextCol === "w" ? 0 : 1].isBot) {
+      setTimeout(runBotMove, 650);
+    }
+  }
+
+  function runBotMove() {
+    if (!lastState || lastState.phase === "ended") return;
+    const col = lastState.turn;
+    const all = [];
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (colorOf(lastState.board[r][c]) === col) {
+          getLegalMoves(lastState, r, c).forEach(m => {
+            const cap = lastState.board[m[0]][m[1]];
+            all.push({ fr: r, fc: c, tr: m[0], tc: m[1], score: cap ? 10 : Math.random() });
+          });
+        }
+      }
+    }
+    if (!all.length) return;
+    all.sort((a, b) => b.score - a.score);
+    const pick = all[0];
+    doMove(pick.fr, pick.fc, pick.tr, pick.tc);
+  }
+
+  function startClock() {
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(() => {
+      if (!lastState || lastState.phase === "ended") return;
+      const k = lastState.turn === "w" ? 0 : 1;
+      lastState.clocks[k] = Math.max(0, (lastState.clocks[k] || 0) - 1);
+      const el = document.getElementById(`lgChClock${k}`);
+      if (el) el.textContent = fmtClock(lastState.clocks[k]);
+    }, 1000);
+  }
+
+  function render(st) {
+    const body = document.getElementById("lgBody");
+    if (!body || !st) return;
+    lastState = st;
+
+    const pW = st.players[0], pB = st.players[1];
+    const lm = st.lastMove || [];
+    const targetSet = new Set(legalTargets.map(m => `${m[0]},${m[1]}`));
+
+    let sqHTML = "";
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const dark = (r + c) % 2 === 1;
+        const pc = st.board[r][c];
+        const isSel = selectedSq && selectedSq[0] === r && selectedSq[1] === c;
+        const isLast = (lm[0] === r && lm[1] === c) || (lm[2] === r && lm[3] === c);
+        const isTarget = targetSet.has(`${r},${c}`);
+        sqHTML += `<button type="button" class="lg-ch-sq ${dark ? "dark" : "light"} ${isSel ? "sel" : ""} ${isLast ? "last" : ""} ${isTarget ? "target" : ""}" onclick="LostSoundChess.tap(${r},${c})">${pc ? `<span class="lg-ch-pc ${pc[0]}">${PIECE_UNICODE[pc]}</span>` : (isTarget ? `<span class="lg-ch-dot"></span>` : "")}</button>`;
+      }
+    }
+
+    const pCard = (p, idx, active) => {
+      const avUrl = !p.isBot ? (p.avatar || window.LostSoundGames?.findRealAvatar?.(p.userId) || "") : "";
+      return `
+        <div class="lg-kh-pcard ${active ? "active" : ""}">
+          <div class="lg-kh-pav">${avUrl ? `<img src="${esc(avUrl)}" onerror="this.remove();">` : esc((p.name || "P")[0].toUpperCase())}</div>
+          <div class="lg-kh-pinfo"><b>${esc(p.name)}</b><small>${idx === 0 ? "♔" : "♚"} <span id="lgChClock${idx}">${fmtClock(st.clocks[idx])}</span></small></div>
+        </div>`;
+    };
+
+    body.innerHTML = `
+      <div class="lg-kh-shell">
+        <div class="lg-kh-top">${pCard(pB, 1, st.turn === "b" && st.phase !== "ended")}</div>
+        <div class="lg-kh-note">${esc(st.lastNote || "")}</div>
+        <div class="lg-kh-frame">
+          <div class="lg-ch-grid">${sqHTML}</div>
+          ${st.phase === "ended" ? `<div class="lg-kh-win"><h3>${esc(st.winnerText || "")}</h3><button type="button" class="lg-btn lg-gold-btn" onclick="LostSoundChess.restart()">${tr("بازی دوباره", "Play Again")}</button></div>` : ""}
+        </div>
+        <div class="lg-kh-top">${pCard(pW, 0, st.turn === "w" && st.phase !== "ended")}</div>
+        <div class="lg-kh-bottom">
+          <button type="button" class="lg-btn danger" onclick="LostSoundChess.resign()">${tr("تسلیم", "Resign")}</button>
+          <button type="button" class="lg-btn lg-gold-btn" onclick="LostSoundChess.offerDraw()">${tr("مساوی", "Draw")}</button>
+          <button type="button" class="lg-btn" onclick="LostSoundChess.undo()">${tr("بازگشت", "Undo")}</button>
+          <button type="button" class="lg-btn lg-voice-btn" onclick="LostSoundGames.toggleRoomVoiceChat()">🎙</button>
+          <button type="button" class="lg-btn lg-chat-btn" onclick="LostSoundGames.openRoomTextChat()">💬</button>
+        </div>
+      </div>`;
+
+    startClock();
+  }
+
+  function buildInitial(stagePlayers, includeBots) {
+    const p0 = stagePlayers[0] || { user_id: "ch-w", display_name: "White" };
+    const p1 = stagePlayers[1] || { user_id: "ch-bot-1", display_name: "Bot", isBot: true };
+    return {
+      game: "chess",
+      phase: "playing",
+      board: initialBoard(),
+      turn: "w",
+      castle: { wK: true, wQ: true, bK: true, bQ: true },
+      enPassant: null,
+      lastMove: null,
+      history: [],
+      clocks: [300, 300],
+      players: [
+        { userId: String(p0.user_id), name: p0.display_name || "White", avatar: p0.avatar_url || "", isBot: false },
+        { userId: String(p1.user_id), name: p1.display_name || "Black", avatar: p1.avatar_url || "", isBot: Boolean(p1.isBot || (!stagePlayers[1] && includeBots)) }
+      ],
+      lastNote: tr("نوبت سفید", "White's turn"),
+      winnerText: ""
+    };
+  }
+
+  window.LostSoundChess = {
+    startFromStage(stagePlayers, includeBots, cb) {
+      broadcastCb = cb || null;
+      selectedSq = null; legalTargets = [];
+      pushState(buildInitial(stagePlayers, includeBots));
+    },
+    receiveRemoteState(st) {
+      if (!st || st.game !== "chess") return;
+      render(st);
+    },
+    tap(r, c) {
+      if (!lastState || lastState.phase === "ended") return;
+      const curCol = lastState.turn;
+      const pc = lastState.board[r][c];
+      if (selectedSq && legalTargets.some(m => m[0] === r && m[1] === c)) {
+        if (amHost()) doMove(selectedSq[0], selectedSq[1], r, c);
+        else window.LostSoundGames?.sendChannelEvent?.("chess_action_req", { type: "move", fr: selectedSq[0], fc: selectedSq[1], tr: r, tc: c });
+        return;
+      }
+      if (pc && colorOf(pc) === curCol) {
+        selectedSq = [r, c];
+        legalTargets = getLegalMoves(lastState, r, c);
+        render(lastState);
+      } else {
+        selectedSq = null; legalTargets = [];
+        render(lastState);
+      }
+    },
+    undo() {
+      if (!lastState || !lastState.history?.length || !amHost()) return;
+      const snap = lastState.history.pop();
+      lastState.board = snap.board;
+      lastState.turn = snap.turn;
+      lastState.castle = snap.castle;
+      lastState.enPassant = snap.enPassant;
+      lastState.lastMove = snap.lastMove;
+      lastState.phase = "playing";
+      lastState.lastNote = tr("حرکت برگردانده شد", "Move undone");
+      pushState(lastState);
+    },
+    resign() {
+      if (!lastState || lastState.phase === "ended") return;
+      window.LostSoundGames?.showConfirmLeaveModal?.(() => {
+        lastState.phase = "ended";
+        lastState.winnerText = tr("بازی با تسلیم پایان یافت.", "Game ended by resignation.");
+        lastState.lastNote = lastState.winnerText;
+        pushState(lastState);
+      });
+    },
+    offerDraw() {
+      if (!lastState || lastState.phase === "ended") return;
+      lastState.phase = "ended";
+      lastState.winnerText = tr("بازی با توافق مساوی شد.", "Game ended in a draw.");
+      lastState.lastNote = lastState.winnerText;
+      pushState(lastState);
+    },
+    handleRemoteAction(payload) {
+      if (!amHost() || !lastState || !payload) return;
+      if (payload.type === "move") doMove(payload.fr, payload.fc, payload.tr, payload.tc);
+    },
+    restart() {
+      if (!lastState || !amHost()) return;
+      const raw = lastState.players.filter(p => !p.isBot).map(p => ({ user_id: p.userId, display_name: p.name, avatar_url: p.avatar }));
+      pushState(buildInitial(raw, true));
+    },
+    cleanup() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      selectedSq = null; legalTargets = []; lastState = null;
+    }
+  };
+})();
+
+
+
+/* ==========================================================================
+   BACKGAMMON ENGINE v16 (24 POINTS, BAR RE-ENTRY, DOUBLES, PIP, CUBE ×2,
+                          BEAR OFF, ROLLING DICE, WALNUT-KHATAM)
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  let lastState = null;
+  let selectedPt = null;
+  let broadcastCb = null;
+
+  const tr = (fa, en) => (window.LostSoundGames?.tr ? window.LostSoundGames.tr(fa, en) : fa);
+  const amHost = () => (window.LostSoundGames?.isRoomHost ? window.LostSoundGames.isRoomHost() : true);
+
+  function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function die() {
+    if (window.crypto?.getRandomValues) {
+      const a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      return (a[0] % 6) + 1;
+    }
+    return Math.floor(Math.random() * 6) + 1;
+  }
+
+  // Points 0..23: positive = white (moves 23 -> 0), negative = black (moves 0 -> 23)
+  function initPoints() {
+    const pts = Array(24).fill(0);
+    pts[23] = 2; pts[12] = 5; pts[7] = 3; pts[5] = 5;
+    pts[0] = -2; pts[11] = -5; pts[16] = -3; pts[18] = -5;
+    return pts;
+  }
+
+  function calcPip(st, side) {
+    let pip = 0;
+    if (side === "w") {
+      pip += st.bar.w * 25;
+      for (let i = 0; i < 24; i++) if (st.points[i] > 0) pip += st.points[i] * (i + 1);
+    } else {
+      pip += st.bar.b * 25;
+      for (let i = 0; i < 24; i++) if (st.points[i] < 0) pip += Math.abs(st.points[i]) * (24 - i);
+    }
+    return pip;
+  }
+
+  function canBearOff(st, side) {
+    if (st.bar[side] > 0) return false;
+    if (side === "w") {
+      for (let i = 6; i < 24; i++) if (st.points[i] > 0) return false;
+    } else {
+      for (let i = 0; i < 18; i++) if (st.points[i] < 0) return false;
+    }
+    return true;
+  }
+
+  function isTargetOpen(pts, idx, side) {
+    if (idx < 0 || idx > 23) return false;
+    if (side === "w") return pts[idx] >= -1;
+    return pts[idx] <= 1;
+  }
+
+  function getMovesForDie(st, d) {
+    const side = st.turn;
+    const moves = [];
+    if (st.bar[side] > 0) {
+      const target = side === "w" ? 24 - d : d - 1;
+      if (isTargetOpen(st.points, target, side)) moves.push({ from: "bar", to: target, d });
+      return moves;
+    }
+    const bear = canBearOff(st, side);
+    for (let i = 0; i < 24; i++) {
+      const mine = side === "w" ? st.points[i] > 0 : st.points[i] < 0;
+      if (!mine) continue;
+      const target = side === "w" ? i - d : i + d;
+      if (target >= 0 && target <= 23) {
+        if (isTargetOpen(st.points, target, side)) moves.push({ from: i, to: target, d });
+      } else if (bear) {
+        moves.push({ from: i, to: "off", d });
+      }
+    }
+    return moves;
+  }
+
+  function pushState(st) {
+    lastState = st;
+    if (typeof broadcastCb === "function") broadcastCb(st);
+    else window.LostSoundGames?.sendChannelEvent?.("game_state", { state: st });
+    render(st);
+  }
+
+  function applyBgMove(st, from, to, d) {
+    const side = st.turn;
+    const opp = side === "w" ? "b" : "w";
+    st.history = (st.history || []).slice(-10);
+    st.history.push({ points: st.points.slice(), bar: { ...st.bar }, off: { ...st.off }, movesLeft: st.movesLeft.slice(), turn: st.turn });
+
+    if (from === "bar") st.bar[side]--;
+    else st.points[from] += (side === "w" ? -1 : 1);
+
+    if (to === "off") {
+      st.off[side]++;
+    } else {
+      if (side === "w" && st.points[to] === -1) { st.points[to] = 1; st.bar[opp]++; }
+      else if (side === "b" && st.points[to] === 1) { st.points[to] = -1; st.bar[opp]++; }
+      else st.points[to] += (side === "w" ? 1 : -1);
+    }
+
+    const dIdx = st.movesLeft.indexOf(d);
+    if (dIdx >= 0) st.movesLeft.splice(dIdx, 1);
+
+    if (st.off[side] >= 15) {
+      st.phase = "ended";
+      st.winnerText = tr(`${st.players[side === "w" ? 0 : 1].name} برنده تخته نرد شد! 🏆`, `${st.players[side === "w" ? 0 : 1].name} won Backgammon! 🏆`);
+      st.lastNote = st.winnerText;
+      return st;
+    }
+
+    if (st.movesLeft.length === 0 || !st.movesLeft.some(val => getMovesForDie(st, val).length > 0)) {
+      st.turn = opp;
+      st.movesLeft = [];
+      st.dice = [];
+      st.lastNote = tr(`نوبت ${st.players[opp === "w" ? 0 : 1].name} — تاس بریز`, `${st.players[opp === "w" ? 0 : 1].name}'s turn — roll dice`);
+    }
+    selectedPt = null;
+    return st;
+  }
+
+  function rollDiceInternal() {
+    if (!lastState || lastState.phase === "ended" || lastState.movesLeft.length > 0) return;
+    if (!amHost()) {
+      window.LostSoundGames?.sendChannelEvent?.("backgammon_action_req", { type: "roll" });
+      return;
+    }
+    lastState.rolling = true;
+    pushState(lastState);
+    setTimeout(() => {
+      if (!lastState) return;
+      const d1 = die(), d2 = die();
+      lastState.rolling = false;
+      lastState.dice = [d1, d2];
+      lastState.movesLeft = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+      const hasAny = lastState.movesLeft.some(v => getMovesForDie(lastState, v).length > 0);
+      if (!hasAny) {
+        const opp = lastState.turn === "w" ? "b" : "w";
+        lastState.lastNote = tr(`تاس ${d1}-${d2} آمد — حرکتی ممکن نیست!`, `Rolled ${d1}-${d2} — blocked!`);
+        lastState.turn = opp;
+        lastState.movesLeft = [];
+      } else {
+        lastState.lastNote = tr(`تاس: ${d1} و ${d2}${d1 === d2 ? " (جفت! ۴ حرکت)" : ""}`, `Dice: ${d1} & ${d2}${d1 === d2 ? " (Doubles! 4 moves)" : ""}`);
+      }
+      pushState(lastState);
+    }, 520);
+  }
+
+  function renderPoint(st, idx, isTop) {
+    const val = st.points[idx];
+    const abs = Math.abs(val);
+    const col = val > 0 ? "w" : "b";
+    const isSel = selectedPt === idx;
+    const isDark = idx % 2 === 0;
+    const checkers = Array.from({ length: Math.min(abs, 5) }, () => `<span class="lg-bg-chk ${col}"></span>`).join("");
+    const countTag = abs > 5 ? `<b class="lg-bg-cnt">${abs}</b>` : "";
+    return `<button type="button" class="lg-bg-pt ${isTop ? "top" : "bot"} ${isDark ? "dark" : "light"} ${isSel ? "sel" : ""}" onclick="LostSoundBackgammon.tapPt(${idx})">${checkers}${countTag}</button>`;
+  }
+
+  function render(st) {
+    const body = document.getElementById("lgBody");
+    if (!body || !st) return;
+    lastState = st;
+    const pW = st.players[0], pB = st.players[1];
+    const topLeft = [12, 13, 14, 15, 16, 17].map(i => renderPoint(st, i, true)).join("");
+    const topRight = [18, 19, 20, 21, 22, 23].map(i => renderPoint(st, i, true)).join("");
+    const botLeft = [11, 10, 9, 8, 7, 6].map(i => renderPoint(st, i, false)).join("");
+    const botRight = [5, 4, 3, 2, 1, 0].map(i => renderPoint(st, i, false)).join("");
+    const canRoll = st.phase !== "ended" && st.movesLeft.length === 0;
+
+    body.innerHTML = `
+      <div class="lg-kh-shell">
+        <div class="lg-kh-top">
+          <div class="lg-kh-pcard ${st.turn === "b" ? "active" : ""}">
+            <div class="lg-kh-pav">B</div>
+            <div class="lg-kh-pinfo"><b>${esc(pB.name)}</b><small>PIP: ${calcPip(st, "b")} • Off: ${st.off.b}/15</small></div>
+          </div>
+          <button type="button" class="lg-bg-cube" onclick="LostSoundBackgammon.doubleCube()">×${st.cube || 1}</button>
+        </div>
+
+        <div class="lg-kh-note">${esc(st.lastNote || "")}</div>
+
+        <div class="lg-kh-frame lg-bg-frame">
+          <div class="lg-bg-board">
+            <div class="lg-bg-half">
+              <div class="lg-bg-row">${topLeft}</div>
+              <div class="lg-bg-row">${botLeft}</div>
+            </div>
+            <div class="lg-bg-bar" onclick="LostSoundBackgammon.tapBar()">
+              <div class="lg-bg-hinge"></div>
+              <div class="lg-bg-bar-chks">
+                ${st.bar.b > 0 ? `<span class="lg-bg-chk b">${st.bar.b}</span>` : ""}
+                ${st.bar.w > 0 ? `<span class="lg-bg-chk w">${st.bar.w}</span>` : ""}
+              </div>
+              <div class="lg-bg-hinge"></div>
+            </div>
+            <div class="lg-bg-half">
+              <div class="lg-bg-row">${topRight}</div>
+              <div class="lg-bg-row">${botRight}</div>
+            </div>
+          </div>
+          ${st.dice.length ? `<div class="lg-bg-dice-float ${st.rolling ? "rolling" : ""}"><span>${st.dice[0]}</span><span>${st.dice[1]}</span></div>` : ""}
+          ${st.phase === "ended" ? `<div class="lg-kh-win"><h3>${esc(st.winnerText || "")}</h3><button type="button" class="lg-btn lg-gold-btn" onclick="LostSoundBackgammon.restart()">${tr("بازی دوباره", "Play Again")}</button></div>` : ""}
+        </div>
+
+        <div class="lg-kh-top">
+          <div class="lg-kh-pcard ${st.turn === "w" ? "active" : ""}">
+            <div class="lg-kh-pav">W</div>
+            <div class="lg-kh-pinfo"><b>${esc(pW.name)}</b><small>PIP: ${calcPip(st, "w")} • Off: ${st.off.w}/15</small></div>
+          </div>
+          ${canBearOff(st, st.turn) ? `<button type="button" class="lg-btn lg-gold-btn" onclick="LostSoundBackgammon.bearOff()">${tr("خروج مهره", "Bear Off")}</button>` : ""}
+        </div>
+
+        <div class="lg-kh-bottom">
+          <button type="button" class="lg-btn" onclick="LostSoundBackgammon.undo()">${tr("بازگشت", "Undo")}</button>
+          <button type="button" class="lg-btn lg-gold-btn" ${!canRoll ? "disabled" : ""} onclick="LostSoundBackgammon.roll()">🎲 ${tr("تاس بریز", "ROLL DICE")}</button>
+          <button type="button" class="lg-btn lg-voice-btn" onclick="LostSoundGames.toggleRoomVoiceChat()">🎙</button>
+          <button type="button" class="lg-btn lg-chat-btn" onclick="LostSoundGames.openRoomTextChat()">💬</button>
+        </div>
+      </div>`;
+  }
+
+  function buildInitial(stagePlayers) {
+    const p0 = stagePlayers[0] || { user_id: "bg-w", display_name: "White" };
+    const p1 = stagePlayers[1] || { user_id: "bg-b", display_name: "Bot", isBot: true };
+    return {
+      game: "backgammon",
+      phase: "playing",
+      points: initPoints(),
+      bar: { w: 0, b: 0 },
+      off: { w: 0, b: 0 },
+      turn: "w",
+      dice: [],
+      movesLeft: [],
+      rolling: false,
+      cube: 1,
+      history: [],
+      players: [
+        { userId: String(p0.user_id), name: p0.display_name || "White", isBot: false },
+        { userId: String(p1.user_id), name: p1.display_name || "Black", isBot: Boolean(p1.isBot) }
+      ],
+      lastNote: tr("برای شروع تاس بریز!", "Roll dice to start!"),
+      winnerText: ""
+    };
+  }
+
+  window.LostSoundBackgammon = {
+    startFromStage(stagePlayers, includeBots, cb) {
+      broadcastCb = cb || null;
+      selectedPt = null;
+      pushState(buildInitial(stagePlayers));
+    },
+    receiveRemoteState(st) {
+      if (!st || st.game !== "backgammon") return;
+      render(st);
+    },
+    roll: rollDiceInternal,
+    tapBar() {
+      if (!lastState || lastState.bar[lastState.turn] <= 0) return;
+      selectedPt = "bar";
+      render(lastState);
+    },
+    tapPt(idx) {
+      if (!lastState || lastState.phase === "ended" || !lastState.movesLeft.length) return;
+      const side = lastState.turn;
+      if (selectedPt !== null) {
+        for (const d of lastState.movesLeft) {
+          const valid = getMovesForDie(lastState, d).find(m => m.from === selectedPt && m.to === idx);
+          if (valid) {
+            if (amHost()) pushState(applyBgMove(lastState, valid.from, valid.to, d));
+            else window.LostSoundGames?.sendChannelEvent?.("backgammon_action_req", { type: "move", from: valid.from, to: valid.to, d });
+            return;
+          }
+        }
+      }
+      const mine = side === "w" ? lastState.points[idx] > 0 : lastState.points[idx] < 0;
+      selectedPt = mine ? idx : null;
+      render(lastState);
+    },
+    bearOff() {
+      if (!lastState || selectedPt === null || !canBearOff(lastState, lastState.turn)) return;
+      for (const d of lastState.movesLeft) {
+        const valid = getMovesForDie(lastState, d).find(m => m.from === selectedPt && m.to === "off");
+        if (valid) {
+          pushState(applyBgMove(lastState, valid.from, "off", d));
+          return;
+        }
+      }
+    },
+    doubleCube() {
+      if (!lastState || lastState.phase === "ended") return;
+      lastState.cube = Math.min(64, (lastState.cube || 1) * 2);
+      lastState.lastNote = tr(`مکعب دابل شد: ×${lastState.cube}`, `Doubling cube: ×${lastState.cube}`);
+      pushState(lastState);
+    },
+    undo() {
+      if (!lastState || !lastState.history?.length || !amHost()) return;
+      const snap = lastState.history.pop();
+      lastState.points = snap.points;
+      lastState.bar = snap.bar;
+      lastState.off = snap.off;
+      lastState.movesLeft = snap.movesLeft;
+      lastState.turn = snap.turn;
+      pushState(lastState);
+    },
+    handleRemoteAction(payload) {
+      if (!amHost() || !lastState || !payload) return;
+      if (payload.type === "roll") rollDiceInternal();
+      else if (payload.type === "move") pushState(applyBgMove(lastState, payload.from, payload.to, payload.d));
+    },
+    restart() {
+      if (!lastState || !amHost()) return;
+      const raw = lastState.players.filter(p => !p.isBot).map(p => ({ user_id: p.userId, display_name: p.name }));
+      pushState(buildInitial(raw));
+    },
+    cleanup() {
+      selectedPt = null; lastState = null;
+    }
+  };
 })();
