@@ -1137,3 +1137,408 @@
   .lg-hk-big-suit { font-size: 22px; margin-top: 6px; }
   .lg-hk-fan-btn { margin: 0 -16px; }
 }
+
+
+/* ==========================================================================
+   v16 — WALNUT WOOD + PERSIAN KHATAM-KARI THEME, CONFIRM LEAVE MODAL,
+         CHESS, BACKGAMMON, HOKM BOBBING & WIDER CARDS, ROLLING DICE
+   ========================================================================== */
+
+/* Global walnut & warm gold theme override for game overlay */
+.lg-overlay {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(217, 169, 64, 0.16), transparent 48%),
+    repeating-linear-gradient(90deg, rgba(60, 32, 14, 0.18) 0px, rgba(60, 32, 14, 0.18) 3px, transparent 3px, transparent 14px),
+    linear-gradient(180deg, #2c170b 0%, #1d0e06 55%, #120904 100%);
+  color: #fef3c7;
+}
+
+.lg-header {
+  border-bottom-color: rgba(251, 191, 36, 0.25);
+}
+
+.lg-mode-card.chess:hover { border-color: rgba(253, 230, 138, 0.65); }
+.lg-mode-card.backgammon:hover { border-color: rgba(245, 158, 11, 0.65); }
+
+/* Leave confirmation modal */
+.lg-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100500;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.lg-confirm-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 18px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #3b2010, #1f1007);
+  border: 2px solid #d4a348;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lg-confirm-icon { font-size: 30px; }
+.lg-confirm-card h3 { margin: 0; color: #fde68a; font-size: 16px; font-weight: 900; }
+.lg-confirm-card p { margin: 0 0 6px; color: #f5ebe0; font-size: 13px; line-height: 1.6; }
+.lg-confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Khatam-kari walnut shell shared by Chess, Backgammon & Mensch */
+.lg-kh-shell {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+}
+.lg-kh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lg-kh-pcard {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #4b2a16, #2b160a);
+  border: 1.5px solid #c7963d;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.lg-kh-pcard.active {
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.75);
+}
+.lg-kh-pav {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1f1007;
+  border: 2px solid #eab308;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.lg-kh-pav img { width: 100%; height: 100%; object-fit: cover; }
+.lg-kh-pinfo { display: flex; flex-direction: column; line-height: 1.25; }
+.lg-kh-pinfo b { font-size: 12px; color: #fef3c7; }
+.lg-kh-pinfo small { font-size: 10px; color: #fde68a; }
+
+.lg-kh-note {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fef08a;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(212, 163, 72, 0.28);
+}
+
+/* Khatam-kari mosaic border using lightweight inline SVG data URI */
+.lg-kh-frame,
+.lg-mn-board-frame,
+.lg-hk-table,
+.lg-pk-felt {
+  background-clip: padding-box;
+}
+.lg-kh-frame,
+.lg-mn-board-frame {
+  position: relative;
+  padding: 12px;
+  border-radius: 16px;
+  background-color: #4a2611;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%234a2611'/%3E%3Cpolygon points='12,2 22,12 12,22 2,12' fill='%23c89b3c' stroke='%232a1408' stroke-width='1'/%3E%3Cpolygon points='12,6 18,12 12,18 6,12' fill='%23f5e6c8'/%3E%3Cpolygon points='12,9 15,12 12,15 9,12' fill='%232c1608'/%3E%3C/svg%3E");
+  border: 2px solid #d4a348;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+}
+
+.lg-kh-win {
+  position: absolute;
+  inset: 12px;
+  border-radius: 12px;
+  background: rgba(24, 12, 5, 0.92);
+  border: 1.5px solid #fbbf24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  z-index: 20;
+  padding: 16px;
+}
+.lg-kh-win h3 { margin: 0; color: #fde047; font-size: 18px; }
+
+.lg-kh-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lg-gold-btn {
+  background: linear-gradient(180deg, #f3d285 0%, #c8942e 100%) !important;
+  color: #2b1605 !important;
+  border: 1.5px solid #fef08a !important;
+  font-weight: 900 !important;
+  box-shadow: 0 5px 14px rgba(212, 163, 72, 0.35);
+}
+.lg-voice-btn {
+  background: linear-gradient(180deg, #22c55e, #15803d) !important;
+  border-color: #86efac !important;
+  min-width: 42px;
+}
+.lg-chat-btn {
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8) !important;
+  border-color: #93c5fd !important;
+  min-width: 42px;
+}
+
+/* Mensch walnut-wood upgrade */
+.lg-mn-wrap {
+  background: linear-gradient(160deg, #3a1f0f, #221107 65%, #160a04);
+  border: 1.5px solid rgba(212, 163, 72, 0.45);
+}
+.lg-mn-pcard {
+  background: linear-gradient(145deg, #4b2a16, #2b160a);
+  border-color: rgba(212, 163, 72, 0.45);
+}
+.lg-mn-dice-box.rolling,
+.lg-bg-dice-float.rolling {
+  animation: lgDiceRoll 0.48s ease-in-out infinite;
+}
+@keyframes lgDiceRoll {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(18deg) scale(1.1); }
+  50% { transform: rotate(-16deg) scale(0.95); }
+  75% { transform: rotate(12deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Hokm wider card spacing & gentle bobbing on legal cards */
+.lg-hk-hand {
+  gap: 6px;
+  padding: 18px 14px 10px;
+}
+.lg-hk-fan-btn {
+  margin: 0 -4px !important;
+}
+.lg-hk-fan-btn.playable {
+  animation: lgCardBob 1.3s ease-in-out infinite;
+}
+@keyframes lgCardBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+.lg-hk-table {
+  border: 6px solid #8b5a2b;
+  box-shadow: 0 0 0 2px #d4a348, inset 0 0 46px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.lg-pk-felt {
+  border: 6px solid #8b5a2b;
+  box-shadow: 0 0 0 2px #d4a348, inset 0 0 36px rgba(0, 0, 0, 0.65), 0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Chess Board (Wood + Marble Cream) */
+.lg-ch-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid #2a1408;
+}
+.lg-ch-sq {
+  position: relative;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.lg-ch-sq.light { background: linear-gradient(145deg, #f5e9d3, #e6d3b3); }
+.lg-ch-sq.dark { background: linear-gradient(145deg, #8d5d38, #6b4123); }
+.lg-ch-sq.sel { box-shadow: inset 0 0 0 3px #fde047; }
+.lg-ch-sq.last { box-shadow: inset 0 0 0 3px rgba(251, 191, 36, 0.55); }
+.lg-ch-pc {
+  font-size: clamp(22px, 6.2vw, 38px);
+  line-height: 1;
+  user-select: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.lg-ch-pc.w { color: #fff8e7; text-shadow: 0 1px 2px #3b2010; }
+.lg-ch-pc.b { color: #1c120a; text-shadow: 0 1px 1px rgba(255,255,255,0.22); }
+.lg-ch-dot {
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+}
+
+/* Backgammon Board (Hinged Walnut + 24 Inlaid Points) */
+.lg-bg-board {
+  display: grid;
+  grid-template-columns: 1fr 22px 1fr;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #5a341b;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid #2a1408;
+}
+.lg-bg-half {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px;
+  background: linear-gradient(90deg, #6a3e20, #542f16 50%, #6a3e20);
+}
+.lg-bg-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  height: 46%;
+  gap: 2px;
+}
+.lg-bg-pt {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+}
+.lg-bg-pt.top { justify-content: flex-start; }
+.lg-bg-pt.bot { justify-content: flex-end; flex-direction: column-reverse; }
+.lg-bg-pt.top::before,
+.lg-bg-pt.bot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.lg-bg-pt.top::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lg-bg-pt.bot::before { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.lg-bg-pt.dark::before { background: #3b2010; }
+.lg-bg-pt.light::before { background: #e8d5b5; }
+.lg-bg-pt.sel { outline: 2px solid #fde047; outline-offset: -1px; z-index: 4; }
+
+.lg-bg-chk {
+  position: relative;
+  z-index: 2;
+  width: 72%;
+  max-width: 24px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.lg-bg-chk.w {
+  background: radial-gradient(circle at 30% 30%, #fffdf7, #dfd1b8);
+  border: 1.5px solid #a89578;
+  color: #3b2010;
+}
+.lg-bg-chk.b {
+  background: radial-gradient(circle at 30% 30%, #5c3a24, #1e1109);
+  border: 1.5px solid #8c6239;
+  color: #fde68a;
+}
+.lg-bg-cnt {
+  position: absolute;
+  z-index: 3;
+  font-size: 9px;
+  color: #fde047;
+  text-shadow: 0 1px 2px #000;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.lg-bg-bar {
+  background: #3d2110;
+  border-left: 2px solid #231107;
+  border-right: 2px solid #231107;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  cursor: pointer;
+}
+.lg-bg-hinge {
+  width: 10px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #a67c2c, #fde68a, #8a641d);
+}
+.lg-bg-bar-chks { display: flex; flex-direction: column; gap: 6px; align-items: center; width: 100%; }
+.lg-bg-cube {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #fffdf5, #dfd0b4);
+  color: #2b1605;
+  font-weight: 900;
+  font-size: 13px;
+  border: 1.5px solid #a67c2c;
+  cursor: pointer;
+}
+.lg-bg-dice-float {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+.lg-bg-dice-float span {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #fffdf8, #e6d7be);
+  color: #231107;
+  border: 1.5px solid #a67c2c;
+  font-weight: 900;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* Free responsive rotation on mobile landscape */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lg-overlay { padding: 6px 10px; }
+  .lg-kh-shell { max-width: 720px; }
+  .lg-pk-felt { max-height: 54dvh; padding: 28px 16px 34px; }
+  .lg-hk-table { min-height: 170px; }
+  .lg-hk-card { width: 46px; height: 66px; }
+}
