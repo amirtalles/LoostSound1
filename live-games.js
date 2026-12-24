@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v16 (KHATAM THEME + CHESS + BACKGAMMON + LEAVE CONFIRM + FIXED INVITE/HOST + HOKM ACE DEAL + ROLLING DICE + RESPONSIVE)
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v17 (HOST DETECTION FIX + POKER SAFESC FIX + DEAD CODE CLEANUP + FLOAT STACK FIX)
    - Anti-freeze: no body subtree MutationObserver, idempotent badge, self:false
    - Music listening reward: +500 tokens per 60s real listening
    - Auto i18n (FA / EN) for all 4 games: Poker, Hokm, Mensch, Mafia
@@ -129,13 +129,20 @@
   function isRoomHost() {
     const uid = window.currentUser?.id ? String(window.currentUser.id) : "";
     const room = window.currentLiveRoom || {};
-    const hostId = String(room.host_user_id || room.host_id || room.created_by || room.owner_id || "");
-    if (!uid) return false;
-    if (!hostId) {
-      // Only treat as host in completely offline/standalone mode without a room object
-      return !room.id;
+    const hostId = String(room.host_user_id || room.host_id || room.created_by || room.owner_id || room.user_id || "");
+
+    if (uid && hostId) return uid === hostId;
+
+    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    if (uid && list.length) {
+      const me = list.find(p => String(p.user_id || p.userId || "") === uid);
+      if (me) return me.role === "host" || Boolean(me.is_host);
     }
-    return uid === hostId;
+
+    const stageCards = document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card");
+    if (stageCards.length === 1) return true;
+
+    return !hostId;
   }
 
   function showConfirmLeaveModal(onConfirm) {
@@ -1631,23 +1638,6 @@
       }
       pushState(lastState);
     }, 520);
-    return;
-    lastState.dice = die;
-    const moves = getMovableIndices(cur, die);
-    if (moves.length === 0) {
-      lastState.lastNote = tr(`${cur.name} تاس ${die} آورد — حرکتی ندارد!`, `${cur.name} rolled ${die} — no moves!`);
-      lastState.awaitingMove = false;
-      if (die !== 6) {
-        lastState.turnIdx = (lastState.turnIdx + 1) % lastState.players.length;
-      } else {
-        lastState.lastNote += " " + tr("• جایزه ۶!", "• Bonus 6!");
-      }
-      pushState(lastState);
-    } else {
-      lastState.awaitingMove = true;
-      lastState.lastNote = tr(`${cur.name} تاس ${die} آورد! یکی از مهره‌های چشمک‌زن را بزن.`, `${cur.name} rolled ${die}! Tap a glowing piece.`);
-      pushState(lastState);
-    }
   }
 
   function renderDiceSVG(val) {
@@ -3184,7 +3174,7 @@
     const req = pendingJoinRequests[0];
     hostEl.innerHTML = `
       <div class="lg-pk-join-req">
-        <span>${safeEsc(req.name)} ${tr("درخواست ورود به بازی دارد", "wants to join the game")}</span>
+        <span>${esc(req.name)} ${tr("درخواست ورود به بازی دارد", "wants to join the game")}</span>
         <div class="lg-pk-join-req-btns">
           <button type="button" class="ok" onclick="LostSoundPoker.respondJoin('${esc(req.userId)}', true)">✓</button>
           <button type="button" class="no" onclick="LostSoundPoker.respondJoin('${esc(req.userId)}', false)">✕</button>
