@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v18
+   LOST SOUND — LIVE GAMES MODULE (JS) — PRODUCTION v20 (DOM-FIRST STRICT STAGE + LEXICAL GLOBALS + RECONNECT + LISTENER LOCK + 1-TAP DIAG COPY)
    - Team/Side Waiting Lobby (Hokm 2v2, Mensch 2v2/Solo, Chess, Backgammon, Poker)
    - Supabase Presence + Queued Broadcast + Auto-Retry Invites + Diagnostics
    - Distinct Per-Game Modern Themes (no brown walnut override)
@@ -41,27 +41,145 @@
   let pendingOutgoingEvents = [];
   let channelStatus = "idle"; // idle | connecting | subscribed | error
   let channelErrorText = "";
-  let channelSubTimer = null;
+  let lastSendResult = "—";
+  let lastInviteRecvAt = 0;
+  let lastLobbyRecvAt = 0;
+  let lastReconnectAttemptMs = 0;
+  let lobbyResendCount = 0;
+  let cachedAuthUser = null;
+  let joinRetryTimer = null;
+
+  function readLiveRoom() {
+    if (window.currentLiveRoom) return window.currentLiveRoom;
+    try { if (typeof currentLiveRoom !== "undefined" && currentLiveRoom) return currentLiveRoom; } catch (e) {}
+    return null;
+  }
+
+  function readLiveRoomIdVar() {
+    if (window.currentLiveRoomId) return window.currentLiveRoomId;
+    try { if (typeof currentLiveRoomId !== "undefined" && currentLiveRoomId) return currentLiveRoomId; } catch (e) {}
+    return "";
+  }
+
+  function readParticipants() {
+    if (Array.isArray(window.liveRoomParticipants)) return window.liveRoomParticipants;
+    try { if (typeof liveRoomParticipants !== "undefined" && Array.isArray(liveRoomParticipants)) return liveRoomParticipants; } catch (e) {}
+    return [];
+  }
+
+  function readCurrentUser() {
+    if (window.currentUser?.id) return window.currentUser;
+    try { if (typeof currentUser !== "undefined" && currentUser?.id) return currentUser; } catch (e) {}
+    return cachedAuthUser || null;
+  }
+
+  function readCurrentProfile() {
+    if (window.currentProfile) return window.currentProfile;
+    try { if (typeof currentProfile !== "undefined" && currentProfile) return currentProfile; } catch (e) {}
+    return null;
+  }
 
   function getSupabase() {
-    const c = window.supabaseClient || window.sb || window.supabase;
-    return c && typeof c.channel === "function" ? c : null;
+    const candidates = [window.supabaseClient, window.sb, window.supabase];
+    try { if (typeof supabaseClient !== "undefined") candidates.push(supabaseClient); } catch (e) {}
+    try { if (typeof sb !== "undefined") candidates.push(sb); } catch (e) {}
+    try { if (typeof supabase !== "undefined") candidates.push(supabase); } catch (e) {}
+    for (const c of candidates) {
+      if (c && typeof c.channel === "function") return c;
+    }
+    return null;
+  }
+
+  function readSessionFromLocalStorage() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/^sb-.*-auth-token$/i.test(k) && !k.includes("supabase.auth.token")) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const user = parsed?.user || parsed?.currentSession?.user || parsed?.session?.user;
+        if (user?.id) return user;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function refreshAuthUser() {
+    const cu = readCurrentUser();
+    if (cu?.id) {
+      cachedAuthUser = cu;
+      return cachedAuthUser;
+    }
+    const sb = getSupabase();
+    if (sb?.auth?.getSession) {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user?.id) {
+          cachedAuthUser = data.session.user;
+          return cachedAuthUser;
+        }
+      } catch (e) {}
+    }
+    const lsUser = readSessionFromLocalStorage();
+    if (lsUser?.id) cachedAuthUser = lsUser;
+    return cachedAuthUser;
+  }
+
+  function getRoomHostId() {
+    const r = readLiveRoom() || {};
+    const direct = String(r.host_user_id || r.host_id || r.created_by || r.owner_id || r.user_id || "");
+    if (direct) return direct;
+    const list = readParticipants();
+    const hostRow = list.find(p => {
+      if (!p) return false;
+      const role = String(p.role || "").toLowerCase().trim();
+      return role === "host" || role === "owner" || role === "creator" || p.is_host === true;
+    });
+    return hostRow ? String(hostRow.user_id || hostRow.userId || hostRow.profile_id || hostRow.member_id || hostRow.id || "") : "";
   }
 
   function getRoomId() {
-    const r = window.currentLiveRoom || {};
-    return String(r.id || r.room_id || r.live_room_id || window.currentLiveRoomId || "");
+    const r = readLiveRoom() || {};
+    const ov = document.getElementById("liveVoiceRoomOverlay");
+    const domRid = ov?.getAttribute("data-room-id") || ov?.getAttribute("data-live-room-id") || ov?.getAttribute("data-room") || "";
+    const urlRid = (() => {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        return p.get("room") || p.get("room_id") || p.get("live_room_id") || "";
+      } catch (e) { return ""; }
+    })();
+    return String(r.id || r.room_id || r.live_room_id || readLiveRoomIdVar() || domRid || urlRid || "");
   }
 
   function getMyUserId() {
-    return String(window.currentUser?.id || window.currentProfile?.id || window.currentProfile?.user_id || "");
+    const cu = readCurrentUser();
+    if (cu?.id) return String(cu.id);
+    const cp = readCurrentProfile();
+    if (cp?.id) return String(cp.id);
+    if (cp?.user_id) return String(cp.user_id);
+    if (!cachedAuthUser?.id) {
+      const ls = readSessionFromLocalStorage();
+      if (ls?.id) cachedAuthUser = ls;
+    }
+    return cachedAuthUser?.id ? String(cachedAuthUser.id) : "";
   }
 
   function getMyDisplayName() {
-    return window.currentProfile?.display_name
-      || window.currentProfile?.username
-      || window.currentUser?.user_metadata?.full_name
-      || window.currentUser?.email?.split("@")[0]
+    const uid = getMyUserId();
+    const list = readParticipants();
+    const me = uid ? list.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === uid) : null;
+    const u = readCurrentUser();
+    const cp = readCurrentProfile();
+    return cp?.display_name
+      || cp?.username
+      || me?.display_name
+      || me?.username
+      || u?.user_metadata?.display_name
+      || u?.user_metadata?.full_name
+      || u?.user_metadata?.name
+      || u?.user_metadata?.username
+      || u?.email?.split("@")[0]
       || tr("بازیکن", "Player");
   }
 
@@ -153,21 +271,21 @@
 
   function isRoomHost() {
     const uid = getMyUserId();
-    const room = window.currentLiveRoom || {};
-    const hostId = String(room.host_user_id || room.host_id || room.created_by || room.owner_id || room.user_id || "");
+    const room = readLiveRoom() || {};
+    const hostId = getRoomHostId();
 
     if (uid && hostId) return uid === hostId;
 
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
+    const list = readParticipants();
     if (uid && list.length) {
-      const me = list.find(p => String(p.user_id || p.userId || "") === uid);
-      if (me) return me.role === "host" || Boolean(me.is_host);
+      const me = list.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === uid);
+      if (me) {
+        const r = String(me.role || "").toLowerCase().trim();
+        return r === "host" || r === "owner" || r === "creator" || me.is_host === true;
+      }
     }
 
-    const stageCards = document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card");
-    if (stageCards.length === 1) return true;
-
-    return !hostId;
+    return !getRoomId() && !room.id && !hostId;
   }
 
   function showConfirmLeaveModal(onConfirm, customMsg) {
@@ -217,26 +335,27 @@
   function findRealAvatar(userId) {
     const idStr = String(userId || "");
     if (!idStr) return "";
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const p = list.find(x => String(x.user_id || x.userId || "") === idStr);
+    const list = readParticipants();
+    const p = list.find(x => String(x.user_id || x.userId || x.profile_id || x.member_id || x.id || "") === idStr);
     if (p?.avatar_url) return p.avatar_url;
     if (p?.avatar_square_url) return p.avatar_square_url;
     if (p?.profiles?.avatar_url) return p.profiles.avatar_url;
     if (getMyUserId() && getMyUserId() === idStr) {
-      const cp = window.currentProfile || {};
+      const cp = readCurrentProfile() || {};
+      const cu = readCurrentUser();
       if (cp.avatar_square_url) return cp.avatar_square_url;
       if (cp.avatar_url) return cp.avatar_url;
-      if (window.currentUser?.user_metadata?.avatar_url) return window.currentUser.user_metadata.avatar_url;
-      if (window.currentUser?.user_metadata?.picture) return window.currentUser.user_metadata.picture;
+      if (cu?.user_metadata?.avatar_url) return cu.user_metadata.avatar_url;
+      if (cu?.user_metadata?.picture) return cu.user_metadata.picture;
     }
-    const card = document.querySelector(`[data-live-speaker-card="${idStr}"], [data-live-user-cell="${idStr}"]`);
+    const card = document.querySelector(`[data-live-speaker-card="${idStr}"], [data-live-user-cell="${idStr}"], [data-user-id="${idStr}"], [data-uid="${idStr}"]`);
     return card?.querySelector("img")?.getAttribute("src") || "";
   }
 
   function isUserMuted(userId) {
     const idStr = String(userId || "");
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const p = list.find(x => String(x.user_id || x.userId || "") === idStr);
+    const list = readParticipants();
+    const p = list.find(x => String(x.user_id || x.userId || x.profile_id || x.member_id || x.id || "") === idStr);
     return Boolean(p?.is_muted);
   }
 
@@ -312,16 +431,17 @@
 
   async function syncTokensFromServer() {
     const sb = getSupabase();
-    if (!window.currentUser || !sb) return getMyTokenBalance();
+    const uid = getMyUserId();
+    if (!uid || !sb) return getMyTokenBalance();
     try {
       const { data } = await sb
-        .from("user_game_tokens").select("tokens").eq("user_id", window.currentUser.id).maybeSingle();
+        .from("user_game_tokens").select("tokens").eq("user_id", uid).maybeSingle();
       if (data && Number.isFinite(Number(data.tokens))) {
         myTokens = Number(data.tokens);
         localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
       } else {
         await sb.from("user_game_tokens").upsert({
-          user_id: window.currentUser.id, tokens: INITIAL_TOKENS, games_played: 0
+          user_id: uid, tokens: INITIAL_TOKENS, games_played: 0
         });
         myTokens = INITIAL_TOKENS;
         localStorage.setItem(LOCAL_TOKEN_KEY, String(INITIAL_TOKENS));
@@ -338,7 +458,7 @@
     localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
     updateTokenPillUI();
     const sb = getSupabase();
-    if (window.currentUser && sb) {
+    if (getMyUserId() && sb) {
       try {
         await sb.rpc("apply_game_token_delta", {
           p_delta: add, p_reason: reason || "live_game"
@@ -355,7 +475,7 @@
     localStorage.setItem(LOCAL_TOKEN_KEY, String(myTokens));
     updateTokenPillUI();
     const sb = getSupabase();
-    if (delta !== 0 && window.currentUser && sb) {
+    if (delta !== 0 && getMyUserId() && sb) {
       try {
         await sb.rpc("apply_game_token_delta", {
           p_delta: delta, p_reason: reason || "live_game_sync"
@@ -488,8 +608,9 @@
 
   async function applyLocalMicState(shouldEnable) {
     const myId = getMyUserId();
-    if (Array.isArray(window.liveRoomParticipants) && myId) {
-      const me = window.liveRoomParticipants.find(p => String(p.user_id || p.userId || "") === myId);
+    const pList = readParticipants();
+    if (pList.length && myId) {
+      const me = pList.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === myId);
       if (me) me.is_muted = !shouldEnable;
     }
     const micBtn = document.getElementById("liveMicToggleBtn");
@@ -518,17 +639,134 @@
     applyLocalMicState(Boolean((cur && String(cur.userId) === myId) || String(state.godId || "") === myId));
   }
 
+  const LISTENER_ROLES = new Set(["listener", "audience", "viewer", "member", "guest", "user", "subscriber", "follower", "spectator"]);
+  const STAGE_ROLES = new Set(["host", "owner", "creator", "speaker", "cohost", "co-host", "co_host", "stage", "moderator"]);
+
+  function isExplicitListenerRecord(p, hostId) {
+    if (!p) return false;
+    const pid = String(p.user_id || p.userId || p.id || "");
+    if (hostId && pid && pid === hostId) return false;
+    const role = String(p.role || "").toLowerCase().trim();
+    if (p.is_host === true || STAGE_ROLES.has(role)) return false;
+    if (LISTENER_ROLES.has(role)) return true;
+    if (p.is_speaker === false || p.on_stage === false) return true;
+    return false;
+  }
+
+  function isParticipantOnStage(p, hostId) {
+    if (!p) return false;
+    const pid = String(p.user_id || p.userId || p.id || "");
+    if (hostId && pid && pid === hostId) return true;
+    if (isExplicitListenerRecord(p, hostId)) return false;
+    const role = String(p.role || "").toLowerCase().trim();
+    if (STAGE_ROLES.has(role)) return true;
+    if (p.is_host === true || p.is_speaker === true || p.on_stage === true) return true;
+    // Intentionally excludes p.can_speak because some schemas set it for audience members
+    return false;
+  }
+
+  function cleanCardLabel(text) {
+    return String(text || "").replace(/[✦★👑🎙🔇•]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function extractCardInfo(card, list) {
+    if (!card) return null;
+    const attrs = [
+      "data-live-speaker-card",
+      "data-live-user-cell",
+      "data-user-id",
+      "data-uid",
+      "data-id",
+      "data-speaker-id",
+      "data-profile-id"
+    ];
+    let uid = "";
+    for (const a of attrs) {
+      const v = card.getAttribute(a);
+      if (v && v.trim()) { uid = v.trim(); break; }
+    }
+    if (!uid) {
+      const inner = card.querySelector("[data-live-speaker-card], [data-live-user-cell], [data-user-id], [data-uid]");
+      if (inner) {
+        for (const a of attrs) {
+          const v = inner.getAttribute(a);
+          if (v && v.trim()) { uid = v.trim(); break; }
+        }
+      }
+    }
+    const footerEl = card.querySelector(".live-speaker-footer, .speaker-name, .name");
+    const label = cleanCardLabel(footerEl ? footerEl.textContent : "");
+    const domImg = card.querySelector("img")?.getAttribute("src") || "";
+
+    // Match by user id OR exact display_name/username in participants if DOM lacks uid attr
+    let matchedRow = null;
+    if (uid) {
+      matchedRow = list.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === uid) || null;
+    } else if (label) {
+      const low = label.toLowerCase();
+      matchedRow = list.find(p => {
+        const names = [p.display_name, p.username, p.name, p.profiles?.display_name, p.profiles?.username]
+          .filter(Boolean)
+          .map(x => cleanCardLabel(x).toLowerCase());
+        return names.includes(low);
+      }) || null;
+      if (matchedRow) {
+        uid = String(matchedRow.user_id || matchedRow.userId || matchedRow.profile_id || matchedRow.member_id || matchedRow.id || "");
+      }
+    }
+    return {
+      uid: uid || "",
+      label: label || matchedRow?.display_name || matchedRow?.username || "Speaker",
+      img: domImg || matchedRow?.avatar_url || matchedRow?.avatar_square_url || matchedRow?.profiles?.avatar_url || "",
+      row: matchedRow
+    };
+  }
+
+  function getSpeakersGridCards() {
+    const grid = document.getElementById("liveRoomSpeakersGrid");
+    if (!grid) return [];
+    const cards = grid.querySelectorAll(".live-speaker-card");
+    return cards.length ? Array.from(cards) : [];
+  }
+
   function getStagePlayers() {
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const hostId = String(window.currentLiveRoom?.host_user_id || window.currentLiveRoom?.host_id || "");
-    const stage = list.filter(p => p && (
-      p.role === "host" || p.role === "speaker" || Boolean(p.is_speaker) || Boolean(p.on_stage) || Boolean(p.can_speak) ||
-      (hostId && String(p.user_id || p.userId || "") === hostId)
-    ));
+    const list = readParticipants();
+    const hostId = getRoomHostId();
     const seen = new Set();
     const out = [];
-    for (const p of stage) {
-      const uid = String(p.user_id || p.userId || "");
+
+    // 1. PRIMARY TRUTH: Visual speakers grid upstairs (#liveRoomSpeakersGrid .live-speaker-card)
+    //    This prevents counting audience/listeners downstairs even if participants DB marks everyone as "speaker"!
+    const gridCards = getSpeakersGridCards();
+    if (gridCards.length > 0) {
+      for (const card of gridCards) {
+        const info = extractCardInfo(card, list);
+        if (!info || !info.uid) continue;
+        if (seen.has(info.uid)) continue;
+        seen.add(info.uid);
+        out.push({
+          user_id: info.uid,
+          display_name: info.label,
+          avatar_url: info.img
+        });
+      }
+      // Ensure host is always included if known
+      if (hostId && !seen.has(hostId)) {
+        const hr = list.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === hostId);
+        out.unshift({
+          user_id: hostId,
+          display_name: hr?.display_name || hr?.username || "Host",
+          avatar_url: hr?.avatar_url || hr?.avatar_square_url || findRealAvatar(hostId)
+        });
+        seen.add(hostId);
+      }
+      return out;
+    }
+
+    // 2. Fallback when speakers grid DOM is absent/empty: strict participants filter
+    for (const p of list) {
+      if (!isParticipantOnStage(p, hostId)) continue;
+      const uid = String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "");
       if (!uid || seen.has(uid)) continue;
       seen.add(uid);
       out.push({
@@ -537,71 +775,146 @@
         avatar_url: p.avatar_url || p.avatar_square_url || ""
       });
     }
-    const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
-    if (overlayOpen) {
-      document.querySelectorAll("#liveRoomSpeakersGrid .live-speaker-card").forEach((card, idx) => {
-        const uid = String(card.getAttribute("data-live-speaker-card") || card.getAttribute("data-live-user-cell") || "");
-        const label = (card.querySelector(".live-speaker-footer")?.textContent || "").replace("✦", "").trim() || `Speaker ${idx + 1}`;
-        const domImg = card.querySelector("img")?.getAttribute("src") || "";
-        const resolvedId = uid || (idx === 0 && getMyUserId() ? getMyUserId() : `dom-sp-${idx}`);
-        if (!seen.has(resolvedId)) {
-          seen.add(resolvedId);
-          out.push({ user_id: resolvedId, display_name: label, avatar_url: domImg });
-        }
-      });
-    }
-    if (!out.length && getMyUserId()) {
-      out.push({
-        user_id: getMyUserId(),
-        display_name: getMyDisplayName(),
-        avatar_url: findRealAvatar(getMyUserId())
-      });
-    }
+
     return out;
   }
 
   function amOnStageStrict() {
     if (isRoomHost()) return true;
     const uid = getMyUserId();
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    if (uid) {
-      const me = list.find(p => String(p.user_id || p.userId || "") === uid);
-      if (me && (me.role === "host" || me.role === "speaker" || Boolean(me.is_speaker) || Boolean(me.on_stage) || Boolean(me.can_speak))) {
-        return true;
+    const list = readParticipants();
+    const hostId = getRoomHostId();
+
+    // 1. PRIMARY TRUTH: if #liveRoomSpeakersGrid is rendered with cards upstairs, check membership directly
+    const gridCards = getSpeakersGridCards();
+    if (gridCards.length > 0) {
+      const myNameLow = cleanCardLabel(getMyDisplayName()).toLowerCase();
+      const generic = new Set(["", "player", "بازیکن", "user", "کاربر", "speaker"]);
+      for (const card of gridCards) {
+        const info = extractCardInfo(card, list);
+        if (!info) continue;
+        if (uid && info.uid && info.uid === uid) return true;
+        if (!info.uid && myNameLow && !generic.has(myNameLow) && info.label.toLowerCase() === myNameLow) return true;
       }
-      if (document.querySelector(`#liveRoomSpeakersGrid [data-live-speaker-card="${uid}"], #liveRoomSpeakersGrid [data-live-user-cell="${uid}"]`)) {
-        return true;
-      }
+      return false;
     }
+
+    // 2. Fallback when grid DOM isn't rendered yet: strict participant record check
+    if (!uid) return false;
+    const me = list.find(p => String(p.user_id || p.userId || p.profile_id || p.member_id || p.id || "") === uid);
+    if (me) return isParticipantOnStage(me, hostId);
     return false;
   }
 
   function amIOnStage() {
     const overlayOpen = Boolean(document.getElementById("liveVoiceRoomOverlay")?.classList.contains("open"));
     if (!overlayOpen) return false;
-    return amOnStageStrict() || getStagePlayers().length > 0;
+    return amOnStageStrict();
   }
 
   // ---------- REALTIME CHANNEL WITH QUEUE & PRESENCE ----------
+  function buildDiagPayload() {
+    const list = readParticipants();
+    const gridCards = getSpeakersGridCards().map(c => extractCardInfo(c, list)).filter(Boolean);
+    const room = readLiveRoom() || {};
+    return {
+      summary: buildDiagSummary(),
+      sbFound: Boolean(getSupabase()),
+      channelStatus,
+      lastSendResult,
+      channelErrorText,
+      roomId: getRoomId(),
+      roomKeys: Object.keys(room),
+      hostId: getRoomHostId(),
+      myId: getMyUserId(),
+      myName: getMyDisplayName(),
+      isHost: isRoomHost(),
+      onStage: amOnStageStrict(),
+      gridCardCount: gridCards.length,
+      gridCards: gridCards.map(c => ({ uid: c.uid, label: c.label })),
+      participantsCount: list.length,
+      participantsSample: list.slice(0, 6).map(p => ({
+        user_id: p.user_id || p.userId || p.profile_id || p.id || "",
+        role: p.role,
+        is_host: p.is_host,
+        is_speaker: p.is_speaker,
+        on_stage: p.on_stage,
+        can_speak: p.can_speak,
+        display_name: p.display_name || p.username || p.name || ""
+      })),
+      hasLobby: Boolean(activeLobby),
+      hasGame: Boolean(activeGameState),
+      lastInviteRecvAgoSec: lastInviteRecvAt ? Math.round((Date.now() - lastInviteRecvAt) / 1000) : null,
+      lastLobbyRecvAgoSec: lastLobbyRecvAt ? Math.round((Date.now() - lastLobbyRecvAt) / 1000) : null
+    };
+  }
+
+  function copyDiagReport() {
+    const txt = JSON.stringify(buildDiagPayload(), null, 2);
+    const fallbackPrompt = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.cssText = "position:fixed;top:10%;left:5%;width:90%;height:50%;z-index:100999;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:12px;border:2px solid #818cf8;font-size:11px;direction:ltr;";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.textContent = tr("بستن", "Close");
+        closeBtn.className = "lg-btn danger";
+        closeBtn.style.cssText = "position:fixed;top:calc(60% + 12px);left:50%;transform:translateX(-50%);z-index:101000;";
+        closeBtn.onclick = () => { ta.remove(); closeBtn.remove(); };
+        document.body.appendChild(closeBtn);
+        try { document.execCommand("copy"); notify(tr("گزارش کپی شد!", "Diagnostics copied!")); } catch (e) {}
+      } catch (e) {}
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(txt)
+        .then(() => notify(tr("گزارش اتصال کپی شد — اینجا بفرستید!", "Diagnostics copied!")))
+        .catch(fallbackPrompt);
+    } else {
+      fallbackPrompt();
+    }
+  }
+
+  function buildDiagSummary() {
+    const uid = getMyUserId() || "EMPTY";
+    const hid = getRoomHostId() || "EMPTY";
+    const rid = getRoomId() || "EMPTY";
+    const roleTxt = isRoomHost()
+      ? tr("میزبان", "Host")
+      : (amOnStageStrict() ? tr("روی استیج", "On Stage") : tr("شنونده", "Listener"));
+    const stageCnt = getStagePlayers().length;
+    const gridCnt = getSpeakersGridCards().length;
+    const pCnt = readParticipants().length;
+    const sbOk = Boolean(getSupabase());
+    const rx = lastInviteRecvAt ? `${Math.round((Date.now() - lastInviteRecvAt) / 1000)}s` : (lastLobbyRecvAt ? `lb:${Math.round((Date.now() - lastLobbyRecvAt) / 1000)}s` : "—");
+    return `SB:${sbOk ? "OK" : "NO"} | CH:${channelStatus} | TX:${lastSendResult} | RX:${rx} | room:${rid.slice(0, 8)} | me:${uid.slice(0, 6)} | host:${hid.slice(0, 6)} | role:${roleTxt} | stage:${stageCnt}/grid:${gridCnt}/all:${pCnt}`;
+  }
+
   function updateConnPillUI() {
     const el = document.getElementById("lgLobbyConnPill");
-    if (!el) return;
-    const cls = channelStatus === "subscribed" ? "ok" : (channelStatus === "connecting" ? "wait" : "err");
-    const txt = channelStatus === "subscribed"
-      ? tr("متصل آنلاین", "Online")
-      : (channelStatus === "connecting"
-        ? tr("در حال اتصال...", "Connecting...")
-        : tr("خطای اتصال آنلاین", "Realtime Error"));
-    el.className = `lg-conn-pill ${cls}`;
-    el.textContent = txt;
+    if (el) {
+      const cls = channelStatus === "subscribed" ? "ok" : (channelStatus === "connecting" ? "wait" : "err");
+      const txt = channelStatus === "subscribed"
+        ? tr("متصل آنلاین", "Online")
+        : (channelStatus === "connecting"
+          ? tr("در حال اتصال...", "Connecting...")
+          : tr("خطای اتصال آنلاین", "Realtime Error"));
+      el.className = `lg-conn-pill ${cls}`;
+      el.textContent = txt;
+    }
+    const diagEl = document.getElementById("lgDiagStatusBar");
+    if (diagEl) {
+      diagEl.textContent = buildDiagSummary() + (channelErrorText ? ` | ${channelErrorText}` : "");
+    }
   }
 
   function flushPendingEvents() {
     if (!gameChannel || channelStatus !== "subscribed") return;
-    while (pendingOutgoingEvents.length > 0) {
-      const { event, payload } = pendingOutgoingEvents.shift();
-      gameChannel.send({ type: "broadcast", event, payload }).catch(() => {});
-    }
+    const queued = pendingOutgoingEvents.splice(0, pendingOutgoingEvents.length);
+    queued.forEach(({ event, payload }) => sendChannelEvent(event, payload));
   }
 
   function sendChannelEvent(event, payload) {
@@ -610,13 +923,25 @@
       if (rid) setupGameChannel(rid);
     }
     if (!gameChannel || channelStatus !== "subscribed") {
+      lastSendResult = "queued";
       if (pendingOutgoingEvents.length < 30) {
         pendingOutgoingEvents.push({ event, payload });
       }
+      updateConnPillUI();
       return;
     }
-    gameChannel.send({ type: "broadcast", event, payload }).catch((err) => {
+    gameChannel.send({ type: "broadcast", event, payload }).then((res) => {
+      lastSendResult = typeof res === "string" ? res : (res?.status || "sent");
+      if (lastSendResult && lastSendResult !== "ok" && lastSendResult !== "sent") {
+        console.warn("[LiveGames] broadcast result:", event, res);
+        channelErrorText = `send(${event}): ${lastSendResult}`;
+      }
+      updateConnPillUI();
+    }).catch((err) => {
+      lastSendResult = "err";
+      channelErrorText = err?.message || String(err);
       console.warn("[LiveGames] send error:", event, err);
+      updateConnPillUI();
     });
   }
 
@@ -649,11 +974,15 @@
       if (hostEntry.lobby && hostEntry.lobby.matchId) {
         const incoming = hostEntry.lobby;
         if (!activeGameState && (!activeLobby || incoming.matchId !== activeLobby.matchId || (incoming.seq || 0) >= (activeLobby.seq || 0))) {
-          const alreadyIn = (incoming.members || []).some(m => String(m.userId) === getMyUserId());
+          const myUid = getMyUserId();
+          const alreadyIn = myUid && (incoming.members || []).some(m => String(m.userId) === myUid);
+          const inTargets = Array.isArray(incoming.targetIds) && myUid && incoming.targetIds.includes(myUid);
+          const eligible = Boolean(alreadyIn || inTargets || amOnStageStrict());
+          if (!eligible) return;
           activeLobby = incoming;
           if (alreadyIn && document.getElementById("lgOverlay")?.classList.contains("open")) {
             renderLobby();
-          } else if (!alreadyIn && amOnStageStrict() && !declinedMatchIds.has(incoming.matchId)) {
+          } else if (!alreadyIn && (!incoming.hostId || myUid !== String(incoming.hostId)) && !declinedMatchIds.has(incoming.matchId)) {
             showStageInvitePopup({
               game: incoming.game,
               hostName: incoming.hostName,
@@ -682,9 +1011,25 @@
       updateConnPillUI();
       return;
     }
-    if (gameChannel && gameChannel.__lsRoomId === roomId) return;
+    if (gameChannel && gameChannel.__lsRoomId === roomId) {
+      if (channelStatus !== "error") return;
+      if (Date.now() - lastReconnectAttemptMs < 4000) return;
+    }
+    lastReconnectAttemptMs = Date.now();
     if (gameChannel) {
       try { sb.removeChannel(gameChannel); } catch (e) {}
+      gameChannel = null;
+      activeGameState = null;
+      activeLobby = null;
+      lastReceivedSeq = -1;
+      lastReceivedMatchId = null;
+      currentMatchId = null;
+      spectateOnly = false;
+      declinedMatchIds.clear();
+      pendingOutgoingEvents = [];
+      if (lobbyResendTimer) { clearInterval(lobbyResendTimer); lobbyResendTimer = null; }
+      if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
+      document.getElementById("lgInvitePopup")?.remove();
     }
 
     channelStatus = "connecting";
@@ -693,7 +1038,7 @@
 
     const pKey = getMyUserId() || `anon-${randomInt(999999)}`;
     gameChannel = sb
-      .channel(`live-game-${roomId}`, { config: { broadcast: { self: false }, presence: { key: pKey } } })
+      .channel(`live-game-${roomId}`, { config: { broadcast: { self: false, ack: true }, presence: { key: pKey } } })
       .on("presence", { event: "sync" }, handlePresenceSync)
       .on("broadcast", { event: "game_lobby" }, ({ payload }) => {
         if (!payload) return;
@@ -709,12 +1054,20 @@
         if (activeLobby && incoming.matchId === activeLobby.matchId && (incoming.seq || 0) < (activeLobby.seq || 0)) {
           return;
         }
-        activeLobby = incoming;
+        lastLobbyRecvAt = Date.now();
         const myId = getMyUserId();
-        const amMember = myId && (incoming.members || []).some(m => String(m.userId) === myId);
+        const amMember = Boolean(myId && (incoming.members || []).some(m => String(m.userId) === myId));
+        const inTargets = Boolean(Array.isArray(incoming.targetIds) && myId && incoming.targetIds.includes(myId));
+        const isSelfHost = Boolean(incoming.hostId && myId && String(incoming.hostId) === myId);
+        const eligible = Boolean(isRoomHost() || isSelfHost || amMember || inTargets || amOnStageStrict());
+        if (!eligible) {
+          updateConnPillUI();
+          return;
+        }
+        activeLobby = incoming;
         if (amMember && document.getElementById("lgOverlay")?.classList.contains("open") && !activeGameState) {
           renderLobby();
-        } else if (!amMember && !isRoomHost() && amOnStageStrict() && !declinedMatchIds.has(incoming.matchId) && !activeGameState) {
+        } else if (!amMember && !isRoomHost() && !isSelfHost && !declinedMatchIds.has(incoming.matchId) && !activeGameState) {
           showStageInvitePopup({
             game: incoming.game,
             hostName: incoming.hostName,
@@ -722,6 +1075,7 @@
             matchId: incoming.matchId
           });
         }
+        updateConnPillUI();
       })
       .on("broadcast", { event: "lobby_join" }, ({ payload }) => {
         if (!isRoomHost() || !activeLobby || !payload || !payload.userId) return;
@@ -818,14 +1172,17 @@
       })
       .on("broadcast", { event: "game_invite" }, ({ payload }) => {
         if (!payload) return;
+        lastInviteRecvAt = Date.now();
         const myId = getMyUserId();
         if (payload.hostId && myId && String(payload.hostId) === myId) return;
         if (payload.matchId && declinedMatchIds.has(payload.matchId)) return;
-        if (activeLobby && activeLobby.matchId === payload.matchId && (activeLobby.members || []).some(m => String(m.userId) === myId)) return;
+        if (activeLobby && activeLobby.matchId === payload.matchId && myId && (activeLobby.members || []).some(m => String(m.userId) === myId)) return;
         if (activeGameState && activeGameState.matchId === payload.matchId) return;
-        if (amOnStageStrict() || !payload.stageOnly) {
+        const inTargets = Array.isArray(payload.targetIds) && myId && payload.targetIds.includes(myId);
+        if (inTargets || amOnStageStrict()) {
           showStageInvitePopup(payload);
         }
+        updateConnPillUI();
       })
       .on("broadcast", { event: "game_sync_req" }, () => {
         if (!isRoomHost()) return;
@@ -938,13 +1295,23 @@
       ensureGameOverlay();
       document.getElementById("lgOverlay")?.classList.add("open");
       const uid = getMyUserId() || `guest-${randomInt(99999)}`;
-      sendChannelEvent("lobby_join", {
+      const joinData = {
         matchId: payload.matchId,
         userId: uid,
         name: getMyDisplayName(),
         avatar: findRealAvatar(uid),
         tokens: getMyTokenBalance()
-      });
+      };
+      sendChannelEvent("lobby_join", joinData);
+      if (joinRetryTimer) clearTimeout(joinRetryTimer);
+      joinRetryTimer = setTimeout(() => {
+        if (activeGameState) return;
+        const confirmed = Boolean(activeLobby && activeLobby.matchId === payload.matchId && (activeLobby.members || []).some(m => String(m.userId) === uid));
+        if (!confirmed) {
+          sendChannelEvent("lobby_join", joinData);
+          sendChannelEvent("game_sync_req", { userId: uid });
+        }
+      }, 1000);
       if (activeLobby && activeLobby.matchId === payload.matchId) {
         if (!activeLobby.members.some(m => String(m.userId) === uid)) {
           activeLobby.members.push({
@@ -1019,36 +1386,45 @@
       }]
     };
     broadcastLobby();
+    lobbyResendCount = 0;
     if (lobbyResendTimer) clearInterval(lobbyResendTimer);
     lobbyResendTimer = setInterval(() => {
-      if (!activeLobby || !isRoomHost()) {
+      if (!activeLobby || !isRoomHost() || ++lobbyResendCount > 30) {
         clearInterval(lobbyResendTimer);
         lobbyResendTimer = null;
         return;
       }
+      const realHostUid = getMyUserId();
+      if (realHostUid && String(activeLobby.hostId || "").startsWith("host-")) {
+        activeLobby.hostId = realHostUid;
+        if (activeLobby.members?.[0]?.isHost) activeLobby.members[0].userId = realHostUid;
+      }
+      activeLobby.targetIds = getStagePlayers().map(p => String(p.user_id)).filter(id => id && id !== activeLobby.hostId);
       sendChannelEvent("game_lobby", { lobby: activeLobby });
       sendChannelEvent("game_invite", {
         game: activeLobby.game,
         matchId: activeLobby.matchId,
         hostId: activeLobby.hostId,
         hostName: activeLobby.hostName,
-        stageOnly: true
+        stageOnly: true,
+        targetIds: activeLobby.targetIds
       });
-      trackPresenceState();
-    }, 2500);
+    }, 4000);
     renderLobby();
   }
 
   function broadcastLobby() {
     if (!activeLobby) return;
     activeLobby.seq = (activeLobby.seq || 0) + 1;
+    activeLobby.targetIds = getStagePlayers().map(p => String(p.user_id)).filter(id => id && id !== activeLobby.hostId);
     sendChannelEvent("game_lobby", { lobby: activeLobby });
     sendChannelEvent("game_invite", {
       game: activeLobby.game,
       matchId: activeLobby.matchId,
       hostId: activeLobby.hostId,
       hostName: activeLobby.hostName,
-      stageOnly: true
+      stageOnly: true,
+      targetIds: activeLobby.targetIds
     });
     trackPresenceState();
   }
@@ -1277,6 +1653,7 @@
             : `<span class="lg-muted">${tr("در انتظار شروع بازی توسط میزبان...", "Waiting for host to start...")}</span>
                <button type="button" class="lg-btn" onclick="LostSoundGames.leaveLobby()">${tr("خروج از لابی", "Leave Lobby")}</button>`}
         </div>
+        <div class="lg-diag-row"><div id="lgDiagStatusBar" class="lg-mini-diag">${safeEsc(buildDiagSummary())}</div><button type="button" class="lg-btn lg-xs-btn" onclick="LostSoundGames.copyDiagReport()">${tr("کپی گزارش", "Copy Diag")}</button></div>
       </div>`;
   }
 
@@ -1317,20 +1694,30 @@
     const onStage = amOnStageStrict();
     const stageCount = getStagePlayers().length;
 
-    if (!onStage && activeGameState) {
-      body.innerHTML = `
+    if (!host && !onStage) {
+      body.innerHTML = activeGameState ? `
         <div class="lg-spectate-only">
           <div class="lg-spectate-icon">${ICONS.gamepad}</div>
           <h3>${tr("بازی در حال اجراست:", "Game in progress:")} ${safeEsc(getGameTitle(activeGameState.game))}</h3>
           <p>${tr("اعضای روی استیج در حال بازی هستند. می‌توانید این بازی را به‌صورت زنده تماشا کنید.", "Stage members are currently playing. You can watch this game live.")}</p>
           <button type="button" class="lg-btn primary lg-spectate-btn" onclick="LostSoundGames.spectateActiveGame()">${tr("دیدن گیم", "Watch Game")}</button>
         </div>
+        <div class="lg-diag-row"><div id="lgDiagStatusBar" class="lg-mini-diag">${safeEsc(buildDiagSummary())}</div><button type="button" class="lg-btn lg-xs-btn" onclick="LostSoundGames.copyDiagReport()">${tr("کپی گزارش", "Copy Diag")}</button></div>
+      ` : `
+        <div class="lg-spectate-only">
+          <div class="lg-spectate-icon">${ICONS.gamepad}</div>
+          <h3>${tr("فقط افراد روی استیج", "Stage Only")}</h3>
+          <p>${tr("شما پایین استیج (شنونده) هستید. برای شرکت در بازی باید روی استیج باشید؛ وقتی بازی شروع شود از همین‌جا می‌توانید تماشا کنید.", "You're downstairs as a listener. Only people on stage can join games; you can watch once a game starts.")}</p>
+        </div>
+        <div class="lg-diag-row"><div id="lgDiagStatusBar" class="lg-mini-diag">${safeEsc(buildDiagSummary())}</div><button type="button" class="lg-btn lg-xs-btn" onclick="LostSoundGames.copyDiagReport()">${tr("کپی گزارش", "Copy Diag")}</button></div>
       `;
       return;
     }
 
     body.innerHTML = `
-      ${!host ? `<div class="lg-spectator-banner">${tr("اگر روی یکی از بازی‌ها بزنید، پیشنهاد بازی در چت روم برای میزبان ارسال می‌شود.", "Tap any game to send a game suggestion to the host in room chat.")}</div>` : ""}
+      ${!host ? `<div class="lg-spectator-banner">${onStage
+        ? tr("شما روی استیج هستید • با زدن روی بازی، پیشنهاد آن در چت روم برای میزبان ارسال می‌شود.", "You're on stage • Tap a game to suggest it to the host in chat.")
+        : tr("شما پایین استیج (شنونده) هستید • فقط افراد روی استیج بازی می‌کنند.", "You're a listener • Only people on stage play games.")}</div>` : ""}
       <div class="lg-toolbar">
         <div class="lg-stage-chip">
           <span class="lg-dot"></span>
@@ -1376,6 +1763,7 @@
       </div>
       ${activeLobby ? `<button type="button" class="lg-btn primary lg-resume-btn" onclick="LostSoundGames.renderLobby()">${tr("بازگشت به لابی فعال:", "Return to lobby:")} ${safeEsc(getGameTitle(activeLobby.game))}</button>` : ""}
       ${activeGameState ? `<button type="button" class="lg-btn primary lg-resume-btn" onclick="LostSoundGames.renderActiveGame()">${tr("ادامه بازی فعال:", "Resume active game:")} ${safeEsc(getGameTitle(activeGameState.game))}</button>` : ""}
+      <div class="lg-diag-row"><div id="lgDiagStatusBar" class="lg-mini-diag">${safeEsc(buildDiagSummary())}</div><button type="button" class="lg-btn lg-xs-btn" onclick="LostSoundGames.copyDiagReport()">${tr("کپی گزارش", "Copy Diag")}</button></div>
     `;
   }
 
@@ -1389,7 +1777,14 @@
         return;
       }
 
-      if (!amIOnStage()) return notify(tr("ابتدا وارد روم لایو شوید.", "Please enter a live room first."));
+      if (!isRoomHost() && !amOnStageStrict()) {
+        if (activeGameState) {
+          spectateOnly = true;
+          renderMenu();
+          return;
+        }
+        return notify(tr("فقط افراد روی استیج می‌توانند بازی یا پیشنهاد بازی بدهند.", "Only people on stage can start or suggest a game."));
+      }
       if (!isRoomHost()) {
         if (activeGameState) { renderActiveGame(); return; }
         if (activeLobby) { renderLobby(); return; }
@@ -1467,9 +1862,18 @@
     const rid = getRoomId();
     if (rid) setupGameChannel(rid);
     document.getElementById("lgOverlay")?.classList.add("open");
+    const canSeeLobby = Boolean(activeLobby && (isRoomHost() || amOnStageStrict() || (activeLobby.members || []).some(m => String(m.userId) === getMyUserId())));
     if (activeGameState) renderActiveGame();
-    else if (activeLobby) renderLobby();
+    else if (canSeeLobby) renderLobby();
     else renderMenu();
+    refreshAuthUser().then(() => {
+      const rid2 = getRoomId();
+      if (rid2) setupGameChannel(rid2);
+      updateConnPillUI();
+      if (!activeGameState && !activeLobby && document.getElementById("lgOverlay")?.classList.contains("open")) {
+        renderMenu();
+      }
+    });
   }
 
   function forceCloseOverlay() {
@@ -1548,8 +1952,11 @@
         return;
       }
       injectGameButtonInLiveRoom();
-      const rid = getRoomId();
-      if (rid) setupGameChannel(rid);
+      refreshAuthUser().then(() => {
+        const rid = getRoomId();
+        if (rid) setupGameChannel(rid);
+        updateConnPillUI();
+      });
       if (activeGameState?.game) setLiveGameBadgeVisible(getGameTitle(activeGameState.game));
       if (!injectRetryTimer) {
         injectRetryTimer = setInterval(() => {
@@ -1635,6 +2042,12 @@
     isRoomHost,
     getMyUserId,
     getRoomId,
+    getRoomHostId,
+    amOnStageStrict,
+    getStagePlayers,
+    getMyDisplayName,
+    copyDiagReport,
+    getDiag: buildDiagPayload,
     tr,
     getLang,
     getGameTitle,
@@ -2799,21 +3212,8 @@
   function findParticipantAvatar(userId) {
     const idStr = String(userId || "");
     if (!idStr) return "";
-    const list = Array.isArray(window.liveRoomParticipants) ? window.liveRoomParticipants : [];
-    const p = list.find(x => String(x.user_id) === idStr);
-    if (p?.avatar_url) return p.avatar_url;
-    if (p?.avatar_square_url) return p.avatar_square_url;
-    if (p?.profiles?.avatar_url) return p.profiles.avatar_url;
-    if (window.currentUser && String(window.currentUser.id) === idStr) {
-      const cp = window.currentProfile || {};
-      if (cp.avatar_square_url) return cp.avatar_square_url;
-      if (cp.avatar_url) return cp.avatar_url;
-      if (window.currentUser.user_metadata?.avatar_url) return window.currentUser.user_metadata.avatar_url;
-      if (window.currentUser.user_metadata?.picture) return window.currentUser.user_metadata.picture;
-    }
-    const card = document.querySelector(`[data-live-speaker-card="${idStr}"], [data-live-user-cell="${idStr}"]`);
-    const domSrc = card?.querySelector("img")?.getAttribute("src");
-    return domSrc || "";
+    if (window.LostSoundGames?.findRealAvatar) return window.LostSoundGames.findRealAvatar(idStr);
+    return "";
   }
 
   function avatarHTML(player) {
@@ -3797,7 +4197,7 @@
       myJoinRequested = true;
       window.LostSoundGames?.sendChannelEvent?.("poker_join_request", {
         user_id: myId,
-        display_name: window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || "Player",
+        display_name: window.LostSoundGames?.getMyDisplayName ? window.LostSoundGames.getMyDisplayName() : (window.currentProfile?.display_name || window.currentUser?.email?.split("@")[0] || "Player"),
         avatar_url: findParticipantAvatar(myId)
       });
       if (lastPokerStateRef) syncPokerDOM(lastPokerStateRef);
