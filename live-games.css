@@ -928,3 +928,41 @@
   .lg-hk-table { min-height: 170px; }
   .lg-hk-card { width: 46px; height: 66px; }
 }
+
+/* ---------- v19 DIAGNOSTIC BAR & HELPER POLISH ---------- */
+.lg-mini-diag {
+  margin-top: 12px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(226, 232, 240, 0.88);
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  direction: ltr;
+  text-align: center;
+  word-break: break-word;
+}
+.lg-icon-btn { white-space: nowrap; }
+.lg-bg-shell { width: 100%; }
+.lg-pk-status { font-weight: 700; color: #e2e8f0; }
+.lg-pk-seat-meta { display: flex; flex-direction: column; min-width: 0; }
+.lg-pk-sd-actions { display: flex; align-items: center; gap: 6px; }
+
+/* ---------- v20 DIAG ROW + INVITE PRIORITY ---------- */
+.lg-diag-row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lg-diag-row .lg-mini-diag {
+  margin-top: 0;
+  flex: 1;
+  min-width: 180px;
+}
+.lg-invite-popup {
+  z-index: 200100 !important;
+}
