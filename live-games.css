@@ -985,7 +985,7 @@
 /* Game suggestion inside room chat */
 .lg-suggest-float-stack {
   position: fixed;
-  bottom: 84px;
+  bottom: 156px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 99400;
