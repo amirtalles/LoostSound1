@@ -14637,5 +14637,865 @@ if (_origRecordWatchActivityV18) {
 })();
 </script>
 
+
+<style id="ls-v2-updates-css">
+/* Home linear story strip (no extra left text, slides out cleanly) */
+.ls-home-story-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 4px 14px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ls-home-story-bar::-webkit-scrollbar { display: none; }
+
+.ls-story-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100950;
+  background: rgba(6, 8, 14, 0.96);
+  backdrop-filter: blur(18px);
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  color: #ffffff;
+}
+.ls-story-viewer.open { display: flex; }
+
+.ls-story-progress-row {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.ls-story-seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.25);
+  overflow: hidden;
+}
+.ls-story-seg > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: #38bdf8;
+  transition: width 0.25s linear;
+}
+.ls-story-seg.done > i { width: 100%; }
+
+.ls-story-stage-card {
+  position: relative;
+  flex: 1;
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #141722;
+  border: 1px solid rgba(255,255,255,0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+.ls-story-stage-card img {
+  width: 240px;
+  height: 240px;
+  border-radius: 20px;
+  object-fit: cover;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+}
+.ls-story-tap-left, .ls-story-tap-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34%;
+  z-index: 3;
+}
+.ls-story-tap-left { left: 0; }
+.ls-story-tap-right { right: 0; }
+.ls-story-play-cta {
+  position: relative;
+  z-index: 5;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #38bdf8;
+  color: #06101d;
+  font-weight: 900;
+  font-size: 14px;
+}
+</style>
+
+
+<script id="ls-v2-updates-js">
+(function () {
+  "use strict";
+
+  const STORY_TTL_MS = 48 * 60 * 60 * 1000;
+  let storyQueue = [];
+  let storyIndex = 0;
+  let storyPaused = false;
+  let storyTimer = null;
+
+  function moveProfileTopCirclesIntoSettings() {
+    const bar = document.getElementById("profileTopCirclesBar");
+    const profileView = document.getElementById("profile");
+    if (!bar || !profileView) return;
+    if (bar.dataset.movedToSettings === "1") return;
+    bar.style.display = "none";
+    bar.dataset.movedToSettings = "1";
+
+    // Also add quick Set Banner & Profile Tools button inside editProfile view
+    const editForm = document.querySelector("#editProfile .upload-card");
+    if (editForm && !document.getElementById("lsSettingsToolsBox")) {
+      const box = document.createElement("div");
+      box.id = "lsSettingsToolsBox";
+      box.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;";
+      box.innerHTML = `
+        <button type="button" class="small-btn" onclick="document.getElementById('profileBannerFile')?.click()">Set Banner Photo</button>
+        <button type="button" class="small-btn" onclick="typeof navigate==='function'&&navigate('upload')">+ Upload Music</button>
+      `;
+      editForm.prepend(box);
+    }
+  }
+
+  function ensureStoryViewer() {
+    if (document.getElementById("lsStoryViewer")) return;
+    const viewer = document.createElement("div");
+    viewer.id = "lsStoryViewer";
+    viewer.className = "ls-story-viewer";
+    viewer.innerHTML = `
+      <div>
+        <div id="lsStoryProgressRow" class="ls-story-progress-row"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div id="lsStoryArtistMeta" style="font-weight:800;font-size:14px;">Artist</div>
+          <button type="button" class="small-btn" id="lsStoryCloseBtn">✕</button>
+        </div>
+      </div>
+      <div class="ls-story-stage-card" id="lsStoryStageCard">
+        <div class="ls-story-tap-left" id="lsStoryTapPrev"></div>
+        <div class="ls-story-tap-right" id="lsStoryTapNext"></div>
+        <img id="lsStoryCoverImg" src="logo-dark.png" alt="Story Cover">
+        <div id="lsStoryTrackTitle" style="font-size:18px;font-weight:900;text-align:center;">Track</div>
+        <button type="button" class="ls-story-play-cta" id="lsStoryPlayBtn">▶ Play & Open Channel</button>
+      </div>
+      <div style="text-align:center;font-size:11px;opacity:0.65;">Hold to pause • Tap left/right to navigate</div>
+    `;
+    document.body.appendChild(viewer);
+
+    const card = document.getElementById("lsStoryStageCard");
+    const pauseFn = () => { storyPaused = true; };
+    const resumeFn = () => { storyPaused = false; };
+    card.addEventListener("pointerdown", pauseFn);
+    window.addEventListener("pointerup", resumeFn);
+    window.addEventListener("pointercancel", resumeFn);
+
+    document.getElementById("lsStoryTapPrev").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openStoryAt(storyIndex - 1);
+    });
+    document.getElementById("lsStoryTapNext").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openStoryAt(storyIndex + 1);
+    });
+    document.getElementById("lsStoryCloseBtn").addEventListener("click", closeStoryViewer);
+  }
+
+  function closeStoryViewer() {
+    if (storyTimer) { clearInterval(storyTimer); storyTimer = null; }
+    document.getElementById("lsStoryViewer")?.classList.remove("open");
+  }
+
+  function openStoryAt(idx) {
+    if (!storyQueue.length) return;
+    if (idx < 0) idx = 0;
+    if (idx >= storyQueue.length) { closeStoryViewer(); return; }
+    storyIndex = idx;
+    storyPaused = false;
+    ensureStoryViewer();
+
+    const item = storyQueue[storyIndex];
+    const viewer = document.getElementById("lsStoryViewer");
+    const progRow = document.getElementById("lsStoryProgressRow");
+    progRow.innerHTML = storyQueue.map((_, i) => `<div class="ls-story-seg ${i < storyIndex ? "done" : ""}"><i></i></div>`).join("");
+
+    document.getElementById("lsStoryArtistMeta").textContent = item.artistName || "Artist";
+    document.getElementById("lsStoryCoverImg").src = item.cover || "logo-dark.png";
+    document.getElementById("lsStoryTrackTitle").textContent = item.trackTitle || "Latest Release";
+
+    const playBtn = document.getElementById("lsStoryPlayBtn");
+    playBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeStoryViewer();
+      if (item.trackIdx >= 0 && typeof playIndex === "function") playIndex(item.trackIdx);
+      if (item.artistId && typeof navigate === "function") navigate("artist", { artistId: item.artistId });
+    };
+
+    viewer.classList.add("open");
+
+    if (storyTimer) clearInterval(storyTimer);
+    let pct = 0;
+    const activeFill = progRow.children[storyIndex]?.querySelector("i");
+    storyTimer = setInterval(() => {
+      if (storyPaused) return;
+      pct += 2;
+      if (activeFill) activeFill.style.width = Math.min(100, pct) + "%";
+      if (pct >= 100) openStoryAt(storyIndex + 1);
+    }, 120);
+  }
+
+  function buildArtistStoryQueue() {
+    const pool = (typeof tracks !== "undefined" ? tracks : []);
+    const subs = (typeof subscribedChannels !== "undefined" && subscribedChannels instanceof Set) ? subscribedChannels : new Set();
+    const byArtist = new Map();
+
+    pool.forEach((t, idx) => {
+      const key = String(t.artistId || t.artistUserId || t.artist || idx);
+      if (subs.size > 0 && !subs.has(String(t.artistUserId || ""))) return;
+      if (!byArtist.has(key)) {
+        const art = (typeof artistById === "function" ? artistById(t.artistId) : null);
+        byArtist.set(key, {
+          artistId: t.artistId,
+          artistName: art?.name || t.artist || "Artist",
+          avatar: art?.avatar || t.cover || "logo-dark.png",
+          cover: t.cover || "logo-dark.png",
+          trackTitle: t.title || "Track",
+          trackIdx: idx,
+          collabIds: Array.isArray(t.collaboratorIds) ? t.collaboratorIds : []
+        });
+      }
+    });
+
+    storyQueue = [...byArtist.values()];
+    return storyQueue;
+  }
+
+  function renderHomeStoriesBar() {
+    const homeView = document.getElementById("home");
+    const miniAdSlot = document.getElementById("homeMiniAdSlot");
+    if (!homeView) return;
+
+    let bar = document.getElementById("lsHomeStoriesBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "lsHomeStoriesBar";
+      bar.className = "ls-home-story-bar";
+      if (miniAdSlot && miniAdSlot.parentNode) miniAdSlot.parentNode.insertBefore(bar, miniAdSlot);
+      else homeView.prepend(bar);
+    }
+
+    const list = buildArtistStoryQueue();
+    bar.innerHTML = list.map((item, i) => {
+      const isCapsule = item.collabIds.length > 0;
+      return `
+        <div class="ls-story-item" onclick="window.__lsOpenStory(${i})">
+          <div class="ls-story-ring ${isCapsule ? "ls-story-ring--capsule" : ""}">
+            <img class="ls-story-avatar" src="${item.avatar}" onerror="this.src='logo-dark.png'" alt="">
+          </div>
+          <span class="ls-story-name">${item.artistName}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.__lsOpenStory = (idx) => openStoryAt(idx);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => {
+      moveProfileTopCirclesIntoSettings();
+      renderHomeStoriesBar();
+    }, 650);
+    const obs = new MutationObserver(() => {
+      moveProfileTopCirclesIntoSettings();
+      renderHomeStoriesBar();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
+
+<style id="ls-v3-channel-profile-css">
+/* Hide legacy Bento cards inside #profile while preserving DOM hooks */
+#profile.ls-modern-profile .bento-top-grid,
+#profile.ls-modern-profile .profile-flip-scene,
+#profile.ls-modern-profile .bento-dual-selector,
+#profile.ls-modern-profile #profileTopCirclesBar {
+  display: none !important;
+}
+
+.ls-channel-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 84px;
+}
+
+.ls-channel-hero {
+  position: sticky;
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  z-index: 30;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.ls-channel-banner {
+  position: relative;
+  width: 100%;
+  height: 156px;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--paper-sub);
+  transition: height 0.24s ease;
+  z-index: 1;
+}
+
+.ls-channel-hero.is-compact .ls-channel-banner {
+  height: 88px;
+}
+
+.ls-channel-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.12) 50%, rgba(13,13,13,0.88) 100%);
+}
+
+.ls-channel-top-actions {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 4;
+}
+
+.ls-channel-identity-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 12px;
+  margin-top: -38px;
+  flex-wrap: wrap;
+}
+
+.ls-channel-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3.5px solid var(--bg);
+  background: var(--paper-sub);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+  transition: width 0.24s ease, height 0.24s ease;
+  flex: 0 0 auto;
+}
+
+.ls-channel-hero.is-compact .ls-channel-avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.ls-channel-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ls-channel-pill-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--paper-sub);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--black);
+}
+
+.ls-channel-pill-btn.active {
+  background: var(--black);
+  color: var(--white);
+}
+
+.ls-channel-meta {
+  padding: 0 16px 14px;
+}
+
+.ls-channel-meta h2 {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.ls-channel-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gray);
+  flex-wrap: wrap;
+}
+
+.ls-channel-section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 14px;
+}
+
+.ls-channel-hscroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.ls-channel-hscroll::-webkit-scrollbar { display: none; }
+
+.ls-track-mini-card {
+  position: relative;
+  width: 132px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.ls-track-mini-cover {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper-sub);
+}
+
+.ls-track-mini-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ls-track-mini-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.78);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,0.22);
+}
+
+.ls-album-mini-card {
+  width: 132px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.ls-album-mini-cover {
+  width: 132px;
+  height: 132px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper-sub);
+}
+
+.ls-album-mini-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ls-floating-owner-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 360;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: min(440px, 92vw);
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.ls-floating-owner-bar.show { display: flex; }
+.ls-floating-owner-bar .ls-bar-settings {
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--paper-sub);
+  color: var(--black);
+  font-weight: 800;
+  font-size: 13px;
+}
+.ls-floating-owner-bar .ls-bar-upload {
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #000000;
+  font-weight: 900;
+  font-size: 13px;
+}
+</style>
+
+
+<script id="ls-v3-channel-profile-js">
+(function () {
+  "use strict";
+
+  function getArtistStats(artistObj, artistTracks, artistTweets) {
+    const plays = (artistTracks || []).reduce((sum, t) => sum + (Number(t.plays) || 0), 0);
+    const trackLikes = (artistTracks || []).reduce((sum, t) => sum + (Number(t.likes || t.likesCount || 0) || 0), 0);
+    const tweetLikes = (artistTweets || []).reduce((sum, tw) => sum + (Number(tw.likesCount) || 0), 0);
+    const awards = (artistTracks || []).reduce((sum, t) => sum + (Number(t.awards || t.stars || 0) || 0), 0);
+    return { plays, likes: trackLikes + tweetLikes, awards };
+  }
+
+  function buildModernChannelHTML(opts) {
+    const {
+      id,
+      isOwner,
+      name,
+      username,
+      avatar,
+      banner,
+      bio,
+      artistUserId,
+      mineTracks,
+      mineTweets,
+      restories,
+      isSubscribed
+    } = opts;
+
+    const stats = getArtistStats(opts, mineTracks, mineTweets);
+    const albumsMap = new Map();
+    (mineTracks || []).forEach(t => {
+      const aid = t.albumId || t.album_id;
+      if (aid && !albumsMap.has(String(aid))) {
+        albumsMap.set(String(aid), { id: String(aid), title: t.albumTitle || t.title || "Album", cover: t.cover || avatar });
+      }
+    });
+    const albums = [...albumsMap.values()];
+
+    const plList = (typeof playlists !== "undefined" ? playlists : []).filter(p =>
+      isOwner ? String(p.user_id) === String(artistUserId) : String(p.user_id) === String(artistUserId)
+    );
+
+    const safeAvatar = avatar || "logo-dark.png";
+    const safeBanner = banner || safeAvatar;
+
+    return `
+      <div class="ls-channel-shell" id="lsModernChannelShell">
+        <div class="ls-channel-hero" id="lsModernChannelHero">
+          <div class="ls-channel-banner" style="background-image:url('${safeBanner}')">
+            <div class="ls-channel-banner-scrim"></div>
+            <div class="ls-channel-top-actions">
+              <button type="button" class="small-btn" onclick="typeof goBack==='function'&&goBack()">←</button>
+              <button type="button" class="small-btn" onclick="typeof shareProfileById==='function'?shareProfileById('${id}'):navigator.clipboard?.writeText(location.href)">•••</button>
+            </div>
+          </div>
+          <div class="ls-channel-identity-row">
+            <img class="ls-channel-avatar" src="${safeAvatar}" onerror="this.src='logo-dark.png'" alt="">
+            <div class="ls-channel-pills">
+              <button type="button" class="ls-channel-pill-btn" onclick="typeof openMessagesView==='function'&&openMessagesView('${artistUserId || ""}')">Message</button>
+              ${!isOwner ? `<button type="button" class="ls-channel-pill-btn ${isSubscribed ? "active" : ""}" onclick="typeof toggleChannelBell==='function'&&toggleChannelBell('${artistUserId || ""}','${name}')">${isSubscribed ? "Subbed" : "Sub"}</button>` : ""}
+              <button type="button" class="ls-channel-pill-btn" id="lsToggleLostTimeTabBtn">Lost Time</button>
+            </div>
+          </div>
+          <div class="ls-channel-meta">
+            <h2>${name}</h2>
+            <div style="font-size:11.5px;color:var(--gray);">@${username || "artist"}</div>
+            ${bio ? `<div style="font-size:12.5px;color:var(--gray);margin-top:6px;line-height:1.45;">${bio}</div>` : ""}
+            <div class="ls-channel-stats">
+              <span>▶ ${stats.plays.toLocaleString()} Plays</span>
+              <span>♡ ${stats.likes.toLocaleString()}</span>
+              <span>★ ${stats.awards}</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="lsChannelMainSections">
+          <div class="ls-channel-section">
+            <div class="section-title-line" style="margin-top:0;"><div class="section-title">Tracks</div></div>
+            <div class="ls-channel-hscroll">
+              ${(mineTracks || []).length ? mineTracks.map((t) => {
+                const idx = (typeof tracks !== "undefined" ? tracks.indexOf(t) : -1);
+                return `
+                  <div class="ls-track-mini-card" onclick="if(typeof playIndex==='function'&&${idx}>=0)playIndex(${idx})">
+                    <div class="ls-track-mini-cover">
+                      <img src="${t.cover || safeAvatar}" onerror="this.src='logo-dark.png'" alt="">
+                      <div class="ls-track-mini-play">▶</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div>
+                  </div>
+                `;
+              }).join("") : `<p style="font-size:12px;color:var(--gray);">No tracks yet.</p>`}
+            </div>
+          </div>
+
+          <div class="ls-channel-section">
+            <div class="section-title-line" style="margin-top:0;"><div class="section-title">Albums</div></div>
+            <div class="ls-channel-hscroll">
+              ${albums.length ? albums.map(al => `
+                <div class="ls-album-mini-card" onclick="typeof window.LSOpenAlbumModal==='function'&&window.LSOpenAlbumModal('${al.id}')">
+                  <div class="ls-album-mini-cover"><img src="${al.cover || safeAvatar}" onerror="this.src='logo-dark.png'" alt=""></div>
+                  <div style="font-size:12px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${al.title}</div>
+                </div>
+              `).join("") : `<p style="font-size:12px;color:var(--gray);">No albums yet.</p>`}
+            </div>
+          </div>
+
+          <div class="ls-channel-section">
+            <div class="section-title-line" style="margin-top:0;"><div class="section-title">Playlists</div></div>
+            <div class="ls-channel-hscroll">
+              ${plList.length ? plList.map(pl => `
+                <div class="ls-album-mini-card" onclick="typeof navigate==='function'&&navigate('playlist',{playlistId:'${pl.id}'})">
+                  <div class="ls-album-mini-cover"><img src="${pl.cover_url || safeAvatar}" onerror="this.src='logo-dark.png'" alt=""></div>
+                  <div style="font-size:12px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pl.title}</div>
+                </div>
+              `).join("") : `<p style="font-size:12px;color:var(--gray);">No playlists yet.</p>`}
+            </div>
+          </div>
+
+          <div class="ls-channel-section">
+            <div class="section-title-line" style="margin-top:0;"><div class="section-title">Re-stories</div></div>
+            <div class="ls-channel-hscroll">
+              ${(restories || []).length ? restories.map(r => `
+                <div class="ls-album-mini-card">
+                  <div class="ls-album-mini-cover"><img src="${r.cover || safeAvatar}" onerror="this.src='logo-dark.png'" alt=""></div>
+                  <div style="font-size:12px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.title || "Re-story"}</div>
+                </div>
+              `).join("") : `<p style="font-size:12px;color:var(--gray);">No re-stories yet.</p>`}
+            </div>
+          </div>
+        </div>
+
+        <div id="lsChannelLostTimeSection" class="ls-channel-section" style="display:none;">
+          <div class="section-title-line" style="margin-top:0;"><div class="section-title">Lost Time Posts</div></div>
+          ${(mineTweets || []).length ? mineTweets.map(tw => `
+            <div class="tweet-card">
+              <div class="tweet-body">${tw.content || ""}</div>
+              ${tw.imageUrl ? `<img class="tweet-img" src="${tw.imageUrl}" alt="">` : ""}
+            </div>
+          `).join("") : `<p style="font-size:12px;color:var(--gray);">No Lost Time posts yet.</p>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function wireCompactScroll(containerId) {
+    window.addEventListener("scroll", () => {
+      const hero = document.querySelector(`#${containerId} .ls-channel-hero`);
+      if (!hero) return;
+      hero.classList.toggle("is-compact", window.scrollY > 85);
+    }, { passive: true });
+  }
+
+  function wireLostTimeToggle(rootEl) {
+    const btn = rootEl?.querySelector("#lsToggleLostTimeTabBtn");
+    const mainSec = rootEl?.querySelector("#lsChannelMainSections");
+    const ltSec = rootEl?.querySelector("#lsChannelLostTimeSection");
+    if (!btn || !mainSec || !ltSec) return;
+    btn.addEventListener("click", () => {
+      const showLt = ltSec.style.display === "none";
+      ltSec.style.display = showLt ? "block" : "none";
+      mainSec.style.display = showLt ? "none" : "flex";
+      mainSec.style.flexDirection = "column";
+      mainSec.style.gap = "14px";
+      btn.classList.toggle("active", showLt);
+    });
+  }
+
+  function ensureOwnerFloatingBar() {
+    if (document.getElementById("lsFloatingOwnerBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "lsFloatingOwnerBar";
+    bar.className = "ls-floating-owner-bar";
+    bar.innerHTML = `
+      <button type="button" class="ls-bar-settings" onclick="typeof openEditProfileForm==='function'&&openEditProfileForm()">Settings</button>
+      <button type="button" class="ls-bar-upload" onclick="if(!currentUser)return openAuth('login'); typeof navigate==='function'&&navigate('upload')">Upload</button>
+    `;
+    document.body.appendChild(bar);
+  }
+
+  function syncFloatingOwnerBar() {
+    const bar = document.getElementById("lsFloatingOwnerBar");
+    if (!bar) return;
+    const activeView = document.querySelector(".view.active")?.id;
+    const loggedIn = typeof currentUser !== "undefined" && Boolean(currentUser);
+    bar.classList.toggle("show", activeView === "profile" && loggedIn);
+  }
+
+  function renderModernProfile() {
+    const profileView = document.getElementById("profile");
+    if (!profileView) return;
+    profileView.classList.add("ls-modern-profile");
+
+    let mount = document.getElementById("lsModernProfileMount");
+    if (!mount) {
+      mount = document.createElement("div");
+      mount.id = "lsModernProfileMount";
+      profileView.prepend(mount);
+    }
+
+    const prof = (typeof currentProfile !== "undefined" && currentProfile) || {};
+    const uid = (typeof currentUser !== "undefined" && currentUser?.id) || "";
+    const allTracks = (typeof tracks !== "undefined" ? tracks : []);
+    const allTweets = (typeof tweets !== "undefined" ? tweets : []);
+    const mineTracks = allTracks.filter(t => String(t.artistUserId) === String(uid));
+    const mineTweets = allTweets.filter(tw => String(tw.userId) === String(uid));
+    const restories = mineTweets.filter(tw => tw.attachedTrackId).map(tw => {
+      const trk = allTracks.find(t => String(t.id) === String(tw.attachedTrackId));
+      return { title: trk?.title || "Re-story", cover: trk?.cover || prof.avatar_url || "logo-dark.png" };
+    });
+
+    mount.innerHTML = buildModernChannelHTML({
+      id: prof.id || uid,
+      isOwner: true,
+      name: prof.display_name || "LOST SOUND",
+      username: prof.username || "guest",
+      avatar: prof.avatar_url || "logo-dark.png",
+      banner: prof.banner_url || prof.avatar_url || "logo-dark.png",
+      bio: prof.bio || "",
+      artistUserId: uid,
+      mineTracks,
+      mineTweets,
+      restories,
+      isSubscribed: false
+    });
+    wireLostTimeToggle(mount);
+    syncFloatingOwnerBar();
+  }
+
+  // Upgrade artist channel view to use the exact same modern profile/channel shell
+  if (typeof window.renderArtistChannel === "function") {
+    const _origArtist = window.renderArtistChannel;
+    window.renderArtistChannel = async function (id) {
+      await _origArtist(id);
+      const page = document.getElementById("artistPage");
+      const art = (typeof artistById === "function" ? artistById(id) : null);
+      if (!page || !art) return;
+
+      const allTracks = (typeof tracks !== "undefined" ? tracks : []);
+      const allTweets = (typeof tweets !== "undefined" ? tweets : []);
+      const mineTracks = allTracks.filter(t => String(t.artistId) === String(art.id) && t.isPublished);
+      const mineTweets = allTweets.filter(tw => String(tw.userId) === String(art.userId));
+      const isOwner = Boolean(typeof currentUser !== "undefined" && currentUser && String(art.userId) === String(currentUser.id));
+      const isSub = Boolean(typeof subscribedChannels !== "undefined" && subscribedChannels.has(String(art.userId)));
+
+      page.innerHTML = buildModernChannelHTML({
+        id: art.id,
+        isOwner,
+        name: art.name || "Artist",
+        username: art.username || art.id,
+        avatar: art.avatar || "logo-dark.png",
+        banner: art.banner_url || art.avatar || "logo-dark.png",
+        bio: art.bio || "",
+        artistUserId: art.userId,
+        mineTracks,
+        mineTweets,
+        restories: [],
+        isSubscribed: isSub
+      });
+      wireLostTimeToggle(page);
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    ensureOwnerFloatingBar();
+    wireCompactScroll("lsModernProfileMount");
+    wireCompactScroll("artistPage");
+    setTimeout(renderModernProfile, 600);
+    const obs = new MutationObserver(() => {
+      syncFloatingOwnerBar();
+      const pView = document.getElementById("profile");
+      if (pView && pView.classList.contains("active") && !document.getElementById("lsModernChannelShell")) {
+        renderModernProfile();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>
+
+
+<script id="ls-clean-route-patch-js">
+(function () {
+  "use strict";
+
+  function handleCleanPathRoute() {
+    var path = location.pathname || "/";
+    var params = new URLSearchParams(location.search);
+
+    var view = params.get("view");
+    var id = params.get("id");
+    var postId = params.get("post");
+
+    var mTrack = path.match(/\/track\/([^/?#]+)/i);
+    var mPost = path.match(/\/post\/([^/?#]+)/i);
+    var mArtist = path.match(/\/artist\/([^/?#]+)/i);
+
+    if (mTrack) {
+      view = "track";
+      id = decodeURIComponent(mTrack[1]);
+    } else if (mPost) {
+      view = "losttime";
+      postId = decodeURIComponent(mPost[1]);
+    } else if (mArtist) {
+      view = "artist";
+      params.set("artist", decodeURIComponent(mArtist[1]));
+    }
+
+    if (view === "track" && id && typeof tracks !== "undefined" && Array.isArray(tracks) && tracks.length) {
+      var idx = tracks.findIndex(function (t) { return String(t.id) === String(id); });
+      if (idx >= 0) {
+        if (typeof navigate === "function") navigate("home");
+        if (typeof playIndex === "function") playIndex(idx);
+        if (typeof openFullPlayer === "function") openFullPlayer();
+        if (typeof updateDynamicSEO === "function") updateDynamicSEO("track", tracks[idx]);
+      }
+    } else if (view === "losttime" && postId) {
+      if (typeof navigate === "function") navigate("losttime");
+      setTimeout(function () {
+        var el = document.getElementById("tweet-card-" + postId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 600);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(handleCleanPathRoute, 750);
+    setTimeout(handleCleanPathRoute, 1800);
+  });
+})();
+</script>
+
 </body>
 </html>
