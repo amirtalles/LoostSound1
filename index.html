@@ -13700,5 +13700,942 @@ if (_origRecordWatchActivityV18) {
 }
 </script>
 <script src="live-games.js"></script>
+
+<style id="ls-features-v1-css">
+/* ==========================================================================
+   LOST SOUND — UNIFIED FEATURES v1 (STORIES, COLLAB, CANVAS, POLLS, PINS,
+   PROFILE, ALBUM CD, PLAYLISTS, LIGHTBOX, SHARE/SEO)
+   ========================================================================== */
+
+/* 1. Auto Story Strip sliding out from under Vinyl */
+.ls-story-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  margin: 8px 0 14px;
+  padding: 4px 0;
+}
+.ls-vinyl-anchor {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+  background: var(--paper-sub);
+  border: 1.5px solid var(--line);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ls-vinyl-anchor img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ls-story-scroll {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 8px 6px 20px;
+  margin-right: -12px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ls-story-scroll::-webkit-scrollbar { display: none; }
+
+.ls-story-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.ls-story-ring {
+  padding: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.ls-story-ring:active { transform: scale(0.94); }
+.ls-story-ring.seen { opacity: 0.52; filter: saturate(0.55); }
+.ls-story-ring--capsule {
+  border-radius: 999px;
+  padding: 2.5px 6px;
+  gap: 4px;
+}
+.ls-story-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--bg);
+  background: var(--paper-sub);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--black);
+}
+.ls-story-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--gray);
+  max-width: 78px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2. Full Player Canvas (cover + 1-tap fade to cover art without stopping audio) */
+.full-player-overlay.ls-cover-mode .full-bg-video-wrap {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.full-player-overlay.ls-cover-mode .full-player-stage {
+  opacity: 1 !important;
+  transform: scale(1) !important;
+  pointer-events: auto !important;
+}
+.full-player-overlay.ls-cover-mode {
+  color: var(--black) !important;
+}
+
+/* 3. Lost Time Lightbox */
+.ls-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 13, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+  padding: 20px;
+}
+.ls-lightbox.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ls-lightbox img {
+  max-width: 94vw;
+  max-height: 86vh;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  transform: scale(0.92);
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.ls-lightbox.open img {
+  transform: scale(1);
+}
+
+/* 4. YouTube-style Polls in Lost Time */
+.ls-poll-box {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--paper-sub);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ls-poll-q {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--black);
+}
+.ls-poll-opt {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.ls-poll-opt.voted {
+  border-color: #38bdf8;
+}
+.ls-poll-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(56,189,248,0.26), rgba(99,102,241,0.34));
+  transition: width 0.55s cubic-bezier(0.2, 0.85, 0.3, 1);
+  z-index: 0;
+}
+.ls-poll-opt-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.ls-poll-opt-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.ls-poll-pct {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 900;
+  color: #38bdf8;
+  flex: 0 0 auto;
+}
+
+/* 5. Profile Sticky Collapsible Header + Stats Row + Tabs */
+.ls-profile-sticky {
+  position: sticky;
+  top: 52px;
+  z-index: 25;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+  transition: all 0.24s ease;
+}
+.ls-profile-sticky.is-compact {
+  padding: 6px 10px;
+}
+.ls-profile-banner {
+  width: 100%;
+  height: 128px;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--paper-sub);
+  position: relative;
+  transition: height 0.24s ease;
+}
+.ls-profile-sticky.is-compact .ls-profile-banner {
+  height: 76px;
+}
+.ls-profile-avatar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -28px;
+  padding: 0 8px;
+  flex-wrap: wrap;
+}
+.ls-profile-avatar-lg {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--bg);
+  background: var(--paper-sub);
+  transition: width 0.24s ease, height 0.24s ease;
+}
+.ls-profile-sticky.is-compact .ls-profile-avatar-lg {
+  width: 48px;
+  height: 48px;
+}
+.ls-stats-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 6px 2px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gray);
+  flex-wrap: wrap;
+}
+.ls-stats-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 6. Album CD Disc Viewer */
+.ls-album-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 98500;
+  background: rgba(8, 9, 13, 0.96);
+  backdrop-filter: blur(18px);
+  display: none;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  color: #ffffff;
+}
+.ls-album-modal.open {
+  display: flex;
+  animation: fadeViewIn 0.24s ease;
+}
+.ls-album-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 22px;
+  max-width: 880px;
+  width: 100%;
+  margin: 14px auto;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .ls-album-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.ls-cd-case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.ls-cd-disc {
+  width: 210px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  animation: lsCdSpin 9s linear infinite;
+  animation-play-state: paused;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+  border: 3px solid rgba(255,255,255,0.22);
+}
+.ls-cd-disc::after {
+  content: "";
+  position: absolute;
+  inset: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  background: #0b0d13;
+  border: 2px solid rgba(255,255,255,0.35);
+}
+.ls-cd-disc.spinning {
+  animation-play-state: running;
+}
+@keyframes lsCdSpin {
+  to { transform: rotate(360deg); }
+}
+.ls-album-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+</style>
+
+
+<script id="ls-features-v1-js">
+(function () {
+  "use strict";
+
+  const STORY_TTL_MS = 48 * 60 * 60 * 1000;
+  const MAX_POLL_OPTIONS_USER = 5;
+  const MAX_VOTE_CHANGES = 5;
+
+  const localPollsKey = "ls_local_polls_v1";
+  const localVotesKey = "ls_local_poll_votes_v1";
+  const seenStoriesKey = "ls_seen_stories_v1";
+
+  let composerPollEnabled = false;
+  let composerPollOptions = [
+    { label: "", imageUrl: "", trackId: "" },
+    { label: "", imageUrl: "", trackId: "" }
+  ];
+  let composerCollabEnabled = false;
+  let composerCollabs = []; // { userId, name, avatar, percent }
+  let activeAlbumModalId = null;
+
+  const getSb = () => (typeof supabaseClient !== "undefined" ? supabaseClient : (window.supabaseClient || window.sb || null));
+  const getUid = () => (typeof currentUser !== "undefined" && currentUser?.id) ? String(currentUser.id) : (window.currentUser?.id ? String(window.currentUser.id) : "");
+  const isAdminUser = () => (typeof isCurrentUserAdmin === "function" ? isCurrentUserAdmin() : false);
+
+  function readJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch (e) { return fallback; }
+  }
+  function writeJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  // 1. Clean share URLs (lostsound.ir/track/... & lostsound.ir/post/...)
+  window.LSBuildShareUrl = function (type, id, slug) {
+    const safeSlug = encodeURIComponent(slug || id || "");
+    return `https://lostsound.ir/${type === "track" ? "track" : "post"}/${safeSlug}`;
+  };
+
+  if (typeof window.getActiveShareUrl === "function") {
+    const _origGetShareUrl = window.getActiveShareUrl;
+    window.getActiveShareUrl = function () {
+      if (typeof activeSharePayload !== "undefined" && activeSharePayload) {
+        const it = activeSharePayload.item || {};
+        return window.LSBuildShareUrl(activeSharePayload.type, it.id, it.slug);
+      }
+      return _origGetShareUrl();
+    };
+  }
+
+  // 2. Lightbox for Lost Time photos
+  window.LSOpenLightbox = function (src) {
+    if (!src) return;
+    let box = document.getElementById("lsGlobalLightbox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "lsGlobalLightbox";
+      box.className = "ls-lightbox";
+      box.innerHTML = `<img alt="preview" />`;
+      box.addEventListener("click", () => box.classList.remove("open"));
+      document.body.appendChild(box);
+    }
+    const img = box.querySelector("img");
+    if (img) img.src = src;
+    requestAnimationFrame(() => box.classList.add("open"));
+  };
+
+  document.addEventListener("click", (e) => {
+    const tImg = e.target.closest(".tweet-img");
+    if (tImg && tImg.src) {
+      e.stopPropagation();
+      window.LSOpenLightbox(tImg.src);
+    }
+  });
+
+  // 3. 1-tap Canvas <-> Cover toggle without pausing audio
+  function wirePlayerCanvasOneTap() {
+    const overlay = document.getElementById("fullPlayerOverlay");
+    if (!overlay || overlay.dataset.lsTapWired) return;
+    overlay.dataset.lsTapWired = "1";
+    overlay.addEventListener("click", (e) => {
+      if (e.target.closest("button, input, .full-scrub-bar, .full-player-controls, .full-player-top, .full-player-meta")) return;
+      const bgWrap = document.getElementById("fullBgVideoWrap");
+      const fv = document.getElementById("fullCoverVideo");
+      if (!bgWrap || !bgWrap.classList.contains("visible")) return;
+      const nextCover = !overlay.classList.contains("ls-cover-mode");
+      overlay.classList.toggle("ls-cover-mode", nextCover);
+      if (fv) {
+        if (nextCover) { try { fv.pause(); } catch (err) {} }
+        else { fv.play().catch(() => {}); }
+      }
+    });
+  }
+
+  // 4. Auto Stories (48h, blue ring, capsule for collabs, slide under vinyl, Re-story, sub filter)
+  function getSeenStoryIds() { return new Set(readJson(seenStoriesKey, [])); }
+  function markStorySeen(id) {
+    const s = getSeenStoryIds();
+    s.add(String(id));
+    writeJson(seenStoriesKey, [...s]);
+  }
+
+  window.LSCreateAutoStory = async function ({ sourceType, sourceId, collaboratorIds = [] }) {
+    const sb = getSb(), me = getUid();
+    if (!sb || !me) return;
+    const expiresAt = new Date(Date.now() + STORY_TTL_MS).toISOString();
+    try {
+      await sb.from("auto_stories").insert({
+        artist_id: me,
+        source_type: sourceType || "track_release",
+        source_id: String(sourceId),
+        collaborator_ids: collaboratorIds,
+        expires_at: expiresAt
+      });
+    } catch (e) {}
+  };
+
+  window.LSRestoryItem = async function (sourceType, sourceId, label) {
+    if (!getUid()) return typeof openAuth === "function" ? openAuth("login") : null;
+    await window.LSCreateAutoStory({ sourceType, sourceId });
+    if (typeof toast === "function") toast(`Re-storied ${label || "item"} (48h blue ring)`);
+    renderAutoStoriesStrip();
+  };
+
+  async function renderAutoStoriesStrip() {
+    const ltView = document.getElementById("losttime");
+    if (!ltView) return;
+    let stage = document.getElementById("lsAutoStoryStage");
+    if (!stage) {
+      stage = document.createElement("div");
+      stage.id = "lsAutoStoryStage";
+      stage.className = "ls-story-stage";
+      const anchor = document.createElement("div");
+      anchor.className = "ls-vinyl-anchor";
+      anchor.innerHTML = `<img src="logo-dark.png" onerror="this.src='app-icon.png'" alt="Vinyl">`;
+      const scroll = document.createElement("div");
+      scroll.id = "lsAutoStoryScroll";
+      scroll.className = "ls-story-scroll";
+      stage.appendChild(anchor);
+      stage.appendChild(scroll);
+      const strip = document.getElementById("liveStoriesStrip");
+      if (strip && strip.parentNode) strip.parentNode.insertBefore(stage, strip);
+      else ltView.prepend(stage);
+    }
+
+    const scroll = document.getElementById("lsAutoStoryScroll");
+    if (!scroll) return;
+
+    let rows = [];
+    const sb = getSb();
+    if (sb) {
+      try {
+        const { data } = await sb.from("auto_stories")
+          .select("*")
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (Array.isArray(data)) rows = data;
+      } catch (e) {}
+    }
+
+    // Filter by subscriptions if user has at least 1 subscription
+    const subs = (typeof subscribedChannels !== "undefined" && subscribedChannels instanceof Set) ? subscribedChannels : new Set();
+    if (subs.size > 0 && rows.length) {
+      rows = rows.filter(r => subs.has(String(r.artist_id)) || (r.collaborator_ids || []).some(id => subs.has(String(id))));
+    }
+
+    // Fallback to recent tracks if auto_stories table is empty on first load
+    if (!rows.length && typeof tracks !== "undefined" && tracks.length) {
+      rows = tracks.slice(0, 6).map((t, i) => ({
+        id: `trk-story-${t.id || i}`,
+        artist_id: t.artistUserId || t.artistId,
+        source_type: "track_release",
+        source_id: t.id,
+        collaborator_ids: [],
+        expires_at: new Date(Date.now() + STORY_TTL_MS).toISOString(),
+        _track: t
+      }));
+    }
+
+    const seen = getSeenStoryIds();
+    scroll.innerHTML = rows.map(r => {
+      const collabs = Array.isArray(r.collaborator_ids) ? r.collaborator_ids : [];
+      const isCapsule = collabs.length > 0;
+      const art = (typeof artistByUserId === "function" ? artistByUserId(r.artist_id) : null)
+        || (typeof artistById === "function" ? artistById(r.artist_id) : null);
+      const trk = r._track || (typeof tracks !== "undefined" ? tracks.find(t => String(t.id) === String(r.source_id)) : null);
+      const avUrl = art?.avatar || trk?.cover || "logo-dark.png";
+      const label = art?.name || trk?.artist || "Artist";
+      const isSeen = seen.has(String(r.id));
+
+      if (isCapsule) {
+        const extraAvs = collabs.slice(0, 2).map(cid => {
+          const ca = typeof artistByUserId === "function" ? artistByUserId(cid) : null;
+          return `<img class="ls-story-avatar" src="${ca?.avatar || avUrl}" alt="">`;
+        }).join("");
+        return `
+          <div class="ls-story-item" data-story-id="${r.id}" data-track-id="${trk?.id || ""}">
+            <div class="ls-story-ring ls-story-ring--capsule ${isSeen ? "seen" : ""}">
+              <img class="ls-story-avatar" src="${avUrl}" alt="">
+              ${extraAvs}
+            </div>
+            <span class="ls-story-name">${label} • Collab</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="ls-story-item" data-story-id="${r.id}" data-track-id="${trk?.id || ""}">
+          <div class="ls-story-ring ${isSeen ? "seen" : ""}">
+            <img class="ls-story-avatar" src="${avUrl}" alt="">
+          </div>
+          <span class="ls-story-name">${label}</span>
+        </div>
+      `;
+    }).join("");
+
+    scroll.querySelectorAll(".ls-story-item").forEach(el => {
+      el.addEventListener("click", () => {
+        const sid = el.dataset.storyId;
+        const tid = el.dataset.trackId;
+        markStorySeen(sid);
+        el.querySelector(".ls-story-ring")?.classList.add("seen");
+        if (tid && typeof tracks !== "undefined" && typeof playIndex === "function") {
+          const idx = tracks.findIndex(t => String(t.id) === String(tid));
+          if (idx >= 0) playIndex(idx);
+        }
+      });
+    });
+  }
+
+  // Add Re-story button inside Track Options Sheet
+  function ensureRestoryOption() {
+    const sheetBox = document.querySelector("#trackOptionsSheet .track-options-box");
+    const closeBtn = document.getElementById("optCloseTrack");
+    if (!sheetBox || !closeBtn || document.getElementById("optRestoryTrack")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "optRestoryTrack";
+    btn.className = "opt-row";
+    btn.innerHTML = `<span>↻ Re-story (48h Blue Ring)</span>`;
+    btn.onclick = () => {
+      if (typeof selectedOptionTrack !== "undefined" && selectedOptionTrack) {
+        window.LSRestoryItem("restory_track", selectedOptionTrack.id, selectedOptionTrack.title);
+      }
+      if (typeof closeTrackOptions === "function") closeTrackOptions();
+    };
+    sheetBox.insertBefore(btn, closeBtn);
+  }
+
+  // 5. Collaboration & Poll UI inside Composer + Upload
+  function ensureComposerExtensions() {
+    const tools = document.querySelector(".threads-tool-icons");
+    const compMain = document.querySelector(".threads-comp-main");
+    if (!tools || !compMain || document.getElementById("lsPollToggleBtn")) return;
+
+    const pollBtn = document.createElement("button");
+    pollBtn.type = "button";
+    pollBtn.id = "lsPollToggleBtn";
+    pollBtn.className = "threads-tool-btn";
+    pollBtn.textContent = "Poll / Question";
+    pollBtn.onclick = () => {
+      composerPollEnabled = !composerPollEnabled;
+      renderComposerPollBox();
+    };
+    tools.appendChild(pollBtn);
+
+    const pollBox = document.createElement("div");
+    pollBox.id = "lsComposerPollBox";
+    pollBox.className = "ls-poll-box";
+    pollBox.style.display = "none";
+    compMain.appendChild(pollBox);
+  }
+
+  function renderComposerPollBox() {
+    const box = document.getElementById("lsComposerPollBox");
+    if (!box) return;
+    if (!composerPollEnabled) { box.style.display = "none"; return; }
+    box.style.display = "flex";
+    const maxOpts = isAdminUser() ? 99 : MAX_POLL_OPTIONS_USER;
+
+    box.innerHTML = `
+      <div style="font-size:11px;font-weight:800;color:var(--gray);">
+        QUESTION / POLL (${isAdminUser() ? "Admin: Unlimited" : `Max ${MAX_POLL_OPTIONS_USER} options`})
+      </div>
+      ${composerPollOptions.map((o, i) => `
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" placeholder="Option ${i + 1}..." value="${o.label || ""}"
+            oninput="window.__lsSetPollOpt(${i}, this.value)"
+            style="flex:1;padding:8px 10px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:12px;">
+        </div>
+      `).join("")}
+      ${composerPollOptions.length < maxOpts ? `
+        <button type="button" class="small-btn" onclick="window.__lsAddPollOpt()">+ Add Option</button>
+      ` : `<small style="color:var(--gray);">Option limit reached.</small>`}
+    `;
+  }
+
+  window.__lsSetPollOpt = (i, val) => { if (composerPollOptions[i]) composerPollOptions[i].label = val; };
+  window.__lsAddPollOpt = () => {
+    const maxOpts = isAdminUser() ? 99 : MAX_POLL_OPTIONS_USER;
+    if (composerPollOptions.length >= maxOpts) return;
+    composerPollOptions.push({ label: "", imageUrl: "", trackId: "" });
+    renderComposerPollBox();
+  };
+
+  function ensureUploadCollabBox() {
+    const pubBtn = document.getElementById("publishButton");
+    if (!pubBtn || document.getElementById("lsUploadCollabBox")) return;
+    const box = document.createElement("div");
+    box.id = "lsUploadCollabBox";
+    box.className = "field";
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <label style="margin:0;">COLLABORATION (REVENUE SPLIT)</label>
+        <button type="button" class="small-btn" id="lsToggleCollabBtn">Enable Collab</button>
+      </div>
+      <div id="lsCollabPanel" style="display:none;padding:10px;border-radius:12px;background:var(--paper-sub);border:1px solid var(--line);">
+        <input id="lsCollabSearch" type="text" placeholder="Search artist name..." style="margin-bottom:8px;">
+        <div id="lsCollabSearchResults"></div>
+        <div id="lsCollabSelectedList" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    `;
+    pubBtn.parentNode.insertBefore(box, pubBtn);
+
+    document.getElementById("lsToggleCollabBtn").onclick = () => {
+      composerCollabEnabled = !composerCollabEnabled;
+      document.getElementById("lsCollabPanel").style.display = composerCollabEnabled ? "block" : "none";
+    };
+
+    document.getElementById("lsCollabSearch").oninput = (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const resEl = document.getElementById("lsCollabSearchResults");
+      if (!q || typeof artists === "undefined") { resEl.innerHTML = ""; return; }
+      const matches = artists.filter(a => (a.name + " " + a.username).toLowerCase().includes(q)).slice(0, 5);
+      resEl.innerHTML = matches.map(a => `
+        <div class="artist-result" onclick="window.__lsAddCollab('${a.userId || a.id}')">
+          <strong>${a.name}</strong><small style="color:var(--gray);margin-left:6px;">@${a.username || ""}</small>
+        </div>
+      `).join("");
+    };
+  }
+
+  window.__lsAddCollab = (id) => {
+    if (composerCollabs.some(c => String(c.userId) === String(id))) return;
+    const art = (typeof artistByUserId === "function" ? artistByUserId(id) : null)
+      || (typeof artistById === "function" ? artistById(id) : null);
+    if (!art) return;
+    composerCollabs.push({ userId: art.userId || art.id, name: art.name, avatar: art.avatar || "", percent: 50 });
+    renderSelectedCollabs();
+  };
+
+  function renderSelectedCollabs() {
+    const el = document.getElementById("lsCollabSelectedList");
+    if (!el) return;
+    el.innerHTML = composerCollabs.map((c, idx) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+        <span>${c.name}</span>
+        <input type="number" min="1" max="99" value="${c.percent}" style="width:68px;padding:4px 6px;" onchange="window.__lsSetCollabPct(${idx}, this.value)">%
+      </div>
+    `).join("");
+  }
+  window.__lsSetCollabPct = (i, v) => { if (composerCollabs[i]) composerCollabs[i].percent = Number(v) || 0; };
+
+  // 6. Polls & Pins inside Lost Time cards
+  function getLocalPolls() { return readJson(localPollsKey, {}); }
+  function getLocalVotes() { return readJson(localVotesKey, {}); }
+
+  window.LSVoteLocalPoll = function (postId, optIdx) {
+    const me = getUid() || "guest";
+    const polls = getLocalPolls();
+    const poll = polls[postId];
+    if (!poll) return;
+    const votes = getLocalVotes();
+    const key = `${postId}:${me}`;
+    const prev = votes[key];
+    if (prev && prev.optIdx === optIdx) return;
+    if (prev && (prev.changes || 0) >= MAX_VOTE_CHANGES) {
+      if (typeof toast === "function") toast("Maximum 5 vote changes reached.");
+      return;
+    }
+    if (prev && Array.isArray(poll.counts)) {
+      poll.counts[prev.optIdx] = Math.max(0, (poll.counts[prev.optIdx] || 1) - 1);
+    }
+    poll.counts = poll.counts || poll.options.map(() => 0);
+    poll.counts[optIdx] = (poll.counts[optIdx] || 0) + 1;
+    votes[key] = { optIdx, changes: prev ? (prev.changes || 0) + 1 : 0 };
+    polls[postId] = poll;
+    writeJson(localPollsKey, polls);
+    writeJson(localVotesKey, votes);
+    enhanceTweetCards();
+  };
+
+  function enhanceTweetCards() {
+    const polls = getLocalPolls();
+    const votes = getLocalVotes();
+    const me = getUid() || "guest";
+    document.querySelectorAll(".tweet-card[id^='tweet-card-']").forEach(card => {
+      const postId = card.id.replace("tweet-card-", "");
+      const poll = polls[postId];
+      if (poll && !card.querySelector(".ls-poll-box")) {
+        const counts = poll.counts || poll.options.map(() => 0);
+        const total = counts.reduce((a, b) => a + b, 0);
+        const myVote = votes[`${postId}:${me}`];
+        const box = document.createElement("div");
+        box.className = "ls-poll-box";
+        box.innerHTML = `
+          <div class="ls-poll-q">${poll.question || "Poll"}</div>
+          ${poll.options.map((opt, idx) => {
+            const pct = total > 0 ? Math.round((counts[idx] / total) * 100) : 0;
+            const voted = myVote && myVote.optIdx === idx;
+            return `
+              <button type="button" class="ls-poll-opt ${voted ? "voted" : ""}" onclick="window.LSVoteLocalPoll('${postId}', ${idx})">
+                <span class="ls-poll-fill" style="width:${myVote ? pct : 0}%"></span>
+                <span class="ls-poll-opt-inner">
+                  ${opt.imageUrl ? `<img class="ls-poll-opt-img" src="${opt.imageUrl}" alt="">` : ""}
+                  <strong style="font-size:12.5px;">${opt.label || `Option ${idx + 1}`}</strong>
+                </span>
+                ${myVote ? `<span class="ls-poll-pct">${pct}%</span>` : ""}
+              </button>
+            `;
+          }).join("")}
+        `;
+        const actions = card.querySelector(".tweet-actions");
+        if (actions) card.insertBefore(box, actions);
+      }
+
+      const dd = document.getElementById(`tweet-dd-${postId}`);
+      if (dd && !dd.querySelector(".ls-pin-opt")) {
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = "ls-pin-opt";
+        pinBtn.textContent = isAdminUser() ? "Pin Globally / Personal" : "Pin to Channel (1 max)";
+        pinBtn.onclick = async () => {
+          const sb = getSb(), uid = getUid();
+          if (!sb || !uid) return;
+          if (isAdminUser()) {
+            await sb.from("losttime_posts").update({ pinned_globally: true, pinned_global_at: new Date().toISOString() }).eq("id", postId);
+            if (typeof toast === "function") toast("Pinned globally by Admin!");
+          } else {
+            await sb.from("losttime_posts").update({ pinned_by_owner: false, pinned_owner_at: null }).eq("user_id", uid);
+            await sb.from("losttime_posts").update({ pinned_by_owner: true, pinned_owner_at: new Date().toISOString() }).eq("id", postId);
+            if (typeof toast === "function") toast("Pinned to your channel!");
+          }
+        };
+        dd.appendChild(pinBtn);
+      }
+    });
+  }
+
+  // Hook publishTweet to attach poll & auto-story
+  if (typeof window.publishTweet === "function") {
+    const _origPubTweet = window.publishTweet;
+    window.publishTweet = async function () {
+      const beforeTop = (typeof tweets !== "undefined" && tweets[0]) ? tweets[0].id : null;
+      const pollSnap = composerPollEnabled ? {
+        question: document.getElementById("tweetContentInput")?.value.trim() || "Poll",
+        options: composerPollOptions.filter(o => (o.label || "").trim()),
+        counts: composerPollOptions.filter(o => (o.label || "").trim()).map(() => 0)
+      } : null;
+      const attachedTrk = (typeof selectedComposerTrack !== "undefined") ? selectedComposerTrack : null;
+
+      await _origPubTweet();
+
+      const afterTop = (typeof tweets !== "undefined" && tweets[0]) ? tweets[0].id : null;
+      if (afterTop && afterTop !== beforeTop) {
+        if (pollSnap && pollSnap.options.length >= 2) {
+          const polls = getLocalPolls();
+          polls[afterTop] = pollSnap;
+          writeJson(localPollsKey, polls);
+          composerPollEnabled = false;
+          composerPollOptions = [{ label: "", imageUrl: "", trackId: "" }, { label: "", imageUrl: "", trackId: "" }];
+          renderComposerPollBox();
+        }
+        await window.LSCreateAutoStory({
+          sourceType: attachedTrk ? "restory_track" : "restory_losttime",
+          sourceId: attachedTrk ? attachedTrk.id : afterTop
+        });
+        enhanceTweetCards();
+        renderAutoStoriesStrip();
+      }
+    };
+  }
+
+  // 7. Profile Sticky Collapsible Header + Stats Strip + Album CD Viewer
+  function ensureProfileHeaderEnhancements() {
+    const profileView = document.getElementById("profile");
+    if (!profileView || document.getElementById("lsProfileStickyHeader")) return;
+    const bannerUrl = (typeof currentProfile !== "undefined" && currentProfile?.banner_url) || "logo-dark.png";
+    const avUrl = (typeof currentProfile !== "undefined" && currentProfile?.avatar_url) || "logo-dark.png";
+    const totalPlays = (typeof tracks !== "undefined" ? tracks : []).reduce((s, t) => s + (Number(t.plays) || 0), 0);
+    const totalLikes = (typeof liked !== "undefined" ? liked.size : 0) + (typeof likedTweets !== "undefined" ? likedTweets.size : 0);
+
+    const sticky = document.createElement("div");
+    sticky.id = "lsProfileStickyHeader";
+    sticky.className = "ls-profile-sticky";
+    sticky.innerHTML = `
+      <div class="ls-profile-banner" style="background-image:url('${bannerUrl}')"></div>
+      <div class="ls-profile-avatar-row">
+        <img class="ls-profile-avatar-lg" src="${avUrl}" onerror="this.src='logo-dark.png'" alt="">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="small-btn" onclick="typeof openMessagesView==='function'&&openMessagesView()">Message</button>
+          <button type="button" class="small-btn" onclick="typeof navigate==='function'&&navigate('losttime')">Lost Time</button>
+        </div>
+      </div>
+      <div class="ls-stats-strip">
+        <span>▶ ${totalPlays.toLocaleString()} Plays</span>
+        <span>♡ ${totalLikes.toLocaleString()} Likes</span>
+        <span>★ Awards</span>
+      </div>
+    `;
+    profileView.prepend(sticky);
+
+    window.addEventListener("scroll", () => {
+      if (document.querySelector(".view.active")?.id !== "profile") return;
+      sticky.classList.toggle("is-compact", window.scrollY > 90);
+    }, { passive: true });
+  }
+
+  window.LSOpenAlbumModal = function (albumId) {
+    activeAlbumModalId = albumId;
+    let modal = document.getElementById("lsAlbumModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "lsAlbumModal";
+      modal.className = "ls-album-modal";
+      document.body.appendChild(modal);
+    }
+    const pool = (typeof tracks !== "undefined" ? tracks : []);
+    const albumTracks = pool.filter(t => String(t.albumId || "") === String(albumId));
+    const list = albumTracks.length ? albumTracks : pool.slice(0, 6);
+    const cover = list[0]?.cover || "logo-dark.png";
+    const isPlaying = typeof audio !== "undefined" && !audio.paused;
+
+    modal.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;max-width:880px;width:100%;margin:0 auto;">
+        <button type="button" class="small-btn" onclick="document.getElementById('lsAlbumModal').classList.remove('open')">← Back</button>
+        <strong>ALBUM VIEW</strong>
+        <button type="button" class="small-btn" onclick="if(typeof audio!=='undefined'){audio.loop=!audio.loop; toast(audio.loop?'Repeat ON':'Repeat OFF');}">↻ Repeat</button>
+      </div>
+      <div class="ls-album-layout">
+        <div class="ls-cd-case">
+          <div class="ls-cd-disc ${isPlaying ? "spinning" : ""}" style="background-image:url('${cover}')"></div>
+          <button type="button" class="primary-btn" onclick="if(typeof playIndex==='function'&&tracks.length){playIndex(0); document.querySelector('.ls-cd-disc')?.classList.add('spinning');}">▶ Play Album</button>
+        </div>
+        <div>
+          ${list.map((t, idx) => `
+            <div class="ls-album-track-row">
+              <div style="min-width:0;" onclick="if(typeof playIndex==='function'){playIndex(${pool.indexOf(t)});}">
+                <div style="font-size:13.5px;font-weight:800;">${String(idx + 1).padStart(2, "0")} • ${t.title}</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.65);">${t.artist}</div>
+              </div>
+              <button type="button" class="small-btn" onclick="if(typeof toggleLikeById==='function')toggleLikeById('${t.id}')">♡</button>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+    modal.classList.add("open");
+  };
+
+  // Boot & MutationObserver hooks
+  function boot() {
+    wirePlayerCanvasOneTap();
+    ensureRestoryOption();
+    ensureComposerExtensions();
+    ensureUploadCollabBox();
+    ensureProfileHeaderEnhancements();
+    renderAutoStoriesStrip();
+    enhanceTweetCards();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(boot, 500);
+    const obs = new MutationObserver(() => {
+      enhanceTweetCards();
+      ensureProfileHeaderEnhancements();
+      ensureRestoryOption();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
 </body>
 </html>
