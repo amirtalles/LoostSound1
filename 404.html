@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOST SOUND | Redirecting...</title>
+<script>
+(function () {
+  var path = location.pathname || "/";
+  var search = location.search || "";
+  var matchTrack = path.match(/\/track\/([^/?#]+)/i);
+  var matchPost = path.match(/\/post\/([^/?#]+)/i);
+  var matchArtist = path.match(/\/artist\/([^/?#]+)/i);
+
+  var target = "/";
+  if (matchTrack) {
+    target = "/?view=track&id=" + encodeURIComponent(matchTrack[1]);
+  } else if (matchPost) {
+    target = "/?view=losttime&post=" + encodeURIComponent(matchPost[1]);
+  } else if (matchArtist) {
+    target = "/?view=artist&artist=" + encodeURIComponent(matchArtist[1]);
+  } else {
+    target = "/?redirect=" + encodeURIComponent(path + search);
+  }
+
+  try {
+    sessionStorage.setItem("ls_spa_redirect_path", path + search);
+  } catch (e) {}
+
+  location.replace(target);
+})();
+</script>
+</head>
+<body style="background:#0d0d0d;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;">
+  <p>Loading LOST SOUND...</p>
+</body>
+</html>
